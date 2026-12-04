@@ -21,6 +21,8 @@ import {
 } from "../telemetry/runtime.js";
 import { createDayLitHandlers } from "../relationship/day-lit-handler.js";
 import { createWeeklyHandlers } from "../weekly/weekly-handler.js";
+import type { WeeklyGatewayRuntimeV1 } from "../weekly/weekly-gateway.js";
+import { PostgresWeeklyGatewayRuntime } from "../weekly/postgres-weekly-gateway-runtime.js";
 import { createAnalyticsHandlers } from "../analytics/analytics-handler.js";
 export {
   PostgresAnalyticsStore,
@@ -61,27 +63,71 @@ export function startWorkerBackgroundInfrastructure(
   });
 }
 
-export function startWorkerBackgroundRuntime(
+export async function startWorkerBackgroundRuntime(
   config: WorkerInfrastructureConfig,
   handlers: readonly QueueJobHandler[] = [],
   telemetry?: QueueTelemetrySink,
 ): Promise<WorkerInfrastructureRuntime> {
-  return startWorkerBackgroundInfrastructure(
-    config,
-    handlers.length > 0 ? handlers : createWorkerBackgroundHandlers(),
-    telemetry,
-  );
+  if (handlers.length > 0) {
+    return startWorkerBackgroundInfrastructure(config, handlers, telemetry);
+  }
+  const weekly = await PostgresWeeklyGatewayRuntime.connect({
+    applicationName: `${config.database.applicationName ?? "daily-energy:worker-background"}:weekly-gateway`,
+    connectionString: config.database.connectionString,
+    expectedDatabaseRole: BACKGROUND_WORKER_MANIFEST.databaseRole,
+    ...(config.database.connectionLimit === undefined
+      ? {}
+      : { connectionLimit: config.database.connectionLimit }),
+  });
+  let infrastructure: WorkerInfrastructureRuntime;
+  try {
+    infrastructure = await startWorkerBackgroundInfrastructure(
+      config,
+      createWorkerBackgroundHandlers(weekly),
+      telemetry,
+    );
+  } catch (error) {
+    await weekly.close();
+    throw error;
+  }
+  let closed = false;
+  return Object.freeze({
+    manifest: infrastructure.manifest,
+    async drain(): Promise<void> {
+      if (closed) {
+        return;
+      }
+      closed = true;
+      try {
+        await infrastructure.drain();
+      } finally {
+        await weekly.close();
+      }
+    },
+    rebuild(limit?: number) {
+      return infrastructure.rebuild(limit);
+    },
+    relayOnce(options?: {
+      readonly batchSize?: number;
+      readonly maxAttempts?: number;
+    }) {
+      return infrastructure.relayOnce(options);
+    },
+  });
 }
 
 export { createDayLitHandlers } from "../relationship/day-lit-handler.js";
 export { createWeeklyHandlers } from "../weekly/weekly-handler.js";
+export { PostgresWeeklyGatewayRuntime } from "../weekly/postgres-weekly-gateway-runtime.js";
 export { createAnalyticsHandlers } from "../analytics/analytics-handler.js";
 
-export function createWorkerBackgroundHandlers(): readonly QueueJobHandler[] {
+export function createWorkerBackgroundHandlers(
+  weeklyRuntime?: WeeklyGatewayRuntimeV1,
+): readonly QueueJobHandler[] {
   return Object.freeze([
     ...createAnalyticsHandlers(),
     ...createDayLitHandlers(),
-    ...createWeeklyHandlers(),
+    ...createWeeklyHandlers(weeklyRuntime),
   ]);
 }
 
