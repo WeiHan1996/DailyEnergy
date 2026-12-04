@@ -27,6 +27,7 @@
 - 合并时本文件仍写“待创建 Draft PR”，本节纠正该状态：阶段 1 Done，AI-011 整体仍为 In Progress，Issue #84 保持 Open；
 - owner 于 2026-12-04 指示“先同步状态再做阶段 2”；阶段 2 范围仍须在运行 `agent:prepare` 并读取 required sources 后，由 owner 确认目标文件清单；是否拆成独立 PR 同样由 owner 决定；
 - 本机工具链提醒：默认 PATH 的 Node 为 v26.13.0 且无 pnpm，项目固定 Node `24.18.0` / pnpm `11.17.0`（本机位于 `~/.dailyenergy-toolchain`）；验证前须使用精确版本，不用不匹配版本的结果当证据；
+- **cross-spawn 告警修复（中断阶段 2 启动）**：官方 `npm audit` 新增 `cross-spawn` >=7.0.0 <7.1.0 的 `GHSA-ghv9-86vm-4v8m`（critical）与 `GHSA-m6qr-m48x-3xhh`（high），使本 PR 的 `supply-chain` 与汇总 Gate 失败（与本 PR 的 docs 改动无关）；owner 于 2026-12-04 要求先修，[PR #221](https://github.com/WeiHan1996/DailyEnergy/pull/221) 增加 override `cross-spawn@>=7.0.0 <7.1.0: 7.1.2`（7x dist-tag），不改业务代码、不设漏洞例外；owner 批准后 final head `691a1808a5a99340fd349fa6a5c53ccdd9dd855f` / CI run `47303850344` / 11 checks 通过且 exact-head verifier 成功后 squash 合并为 `a6bc7df5a4bfd44ec28010b67824bfbe94a15702`；剩余 moderate/low 告警（qs、next、fast-uri 等）低于 CI 阈值，未处理；
 - 本机验证：Node `24.18.0` / pnpm `11.17.0` 下 `pnpm agent:validate --mode=changed` 因未跟踪的 `.idea/` 视为未知路径升级 full，并在 `format:check` 失败（本机 Windows CRLF 检出使数百个未改动文件同样不符 prettier，非本次引入）；三个改动文件单独通过 `prettier --check --end-of-line auto`，完整 Gate 以 CI 为准；
 - 本次只更新 `tasks/current.md`、`tasks/backlog.md` 与 `docs/INDEX.md`，不改代码、契约或 Accepted 文档；Production/RC 继续 `NO_GO`，真实 provider 与真实用户继续禁止。
 
