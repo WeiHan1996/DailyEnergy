@@ -1,14 +1,14 @@
 # DailyEnergy 当前任务
 
 - **文档状态**：Active
-- **最后更新**：2026-11-28
+- **最后更新**：2026-12-04
 - **当前阶段**：Phase 3 — AI 陪伴层
 - **当前任务**：AI-011 — 实现七天 AI 总结
-- **任务状态**：In Progress（阶段 1 已实现；阶段 2 数据库接线未开始）
+- **任务状态**：In Progress（阶段 1 已随 PR #219 合并；阶段 2 运行时接线待 owner 确认范围，未开始）
 - **任务 Profile**：`security`（按 `AI-*` 路由；只引用真实数据、不改 Weekly 聚合事实；`pnpm agent:prepare AI-011 --remote --deep` 于 2026-11-27 返回 READY，Remote/node/pnpm/dependencies/github 全部 PASS）
-- **工作分支**：`agent/ai011-weekly-ai-summary`，基于已验证 `main@dd3d274b3e83a725a26b478e4d525b4b51d7dad7`
+- **工作分支**：阶段 1 分支 `agent/ai011-weekly-ai-summary` 已随 PR #219 合并；阶段 2 尚无分支，本状态同步使用 `agent/status-ai011-phase1-closeout`（基于 `main@4b750c0c8e51dc665c36e1d7f3632a83c98f1a88`）
 - **任务 Issue**：[AI-011 Issue #84](https://github.com/WeiHan1996/DailyEnergy/issues/84)
-- **当前 PR**：待创建 Draft PR（见下节 AI-011 阶段 1）
+- **当前 PR**：[Draft PR #220](https://github.com/WeiHan1996/DailyEnergy/pull/220)（本状态同步，仅 docs）；阶段 1 的 PR #219 已 squash 合并为 `4b750c0c8e51dc665c36e1d7f3632a83c98f1a88`，merged-main CI run `45952777316` 11/11 SUCCESS；阶段 2 尚无 PR
 - **上一完成任务**：AI-010 Done；[PR #216](https://github.com/WeiHan1996/DailyEnergy/pull/216) final head `14e1d578a3d75d50ab1c3cc2e03b35f730448cba` / CI run `44498557766` / 11 checks 通过且 exact-head verifier 成功后 squash 合并为 `6a9f6edf1a187fb122fe0a490b41d2c4681a9508`；Issue #79 Closed；其 post-merge main CI 因无关的 effect 告警失败，由 [PR #217](https://github.com/WeiHan1996/DailyEnergy/pull/217) final head `78463419155def8b38267aae6da6183e47f085a3` / CI run `45426801973` / 11 checks 通过且 exact-head verifier 成功后 squash 合并为 `1cee30ba5435d86eb5ffa41fbc477597b4eb3a1b`；merged-main CI run `45427730633` 11/11 SUCCESS
 - **更早完成任务**：AI-009 Done；AI-009 Done；[PR #207](https://github.com/WeiHan1996/DailyEnergy/pull/207) final head `7c2509ec0e270bf4d12b51b168a1c8e296a01955` / CI run `44446439437` / 11 checks 通过且 exact-head verifier 成功后 squash 合并为 `cb9b6f8dd6f28e38c4c73d5b46ae1c63948c5d92`；merged-main CI run `44477130778` 11/11 SUCCESS；Issue #78 Closed
 - **更早完成任务**：AI-008 Done；[PR #204](https://github.com/WeiHan1996/DailyEnergy/pull/204) final head `3a5a5a08bbdcdbf7339f2fb45bf1ecd6d3d5bdd4` / CI run `34840065720` / 11 checks 通过且 exact-head verifier 成功后 squash 合并为 `cd5d27f7481d0036f3f5049a9dd920de3459c970`；merged-main CI run `34840948890` 11/11 SUCCESS；Issue #77 Closed
@@ -18,8 +18,18 @@
 - **延期任务**：C-015 保持 Blocked；production origin/image/Release Manifest bundle、处理主体/位置/受托方/跨境、最终用户说明与合格 Legal review 继续延期并阻塞 Production/RC
 - **依赖边界**：AI-011 的前置 C-013、AI-003、AI-004、AI-006、AI-009 均已 Done；AI-011 的依赖与权威来源只在收到明确启动指令后通过 `pnpm agent:prepare AI-011 --remote --deep` 恢复，不在本状态收尾中预判或实施；Daily v2 为 STAGED，Daily/Weekly v1 继续无记忆；C-015 继续独立阻塞 Production/RC
 - **环境边界**：`DEV_LITE_ACCEPTED / LOCAL_SYNTHETIC_OBJECT_ONLY / REAL_USER_DATA_PROHIBITED / PRODUCTION_INELIGIBLE`
-- **下一候选动作**：owner 审核 AI-011 阶段 1 Draft PR（含 `weekly-template-v2` 用户可见文案）；阶段 2（Weekly Gateway 运行时、事务外调用、发布复查、迟到丢弃、真实 PostgreSQL 与 registry）须在阶段 1 合并后另行确认范围，是否拆成独立 PR 由 owner 决定
+- **下一候选动作**：合并本状态同步 PR 后，在 Node `24.18.0` / pnpm `11.17.0` 下运行 `pnpm agent:prepare AI-011 --remote --deep`，读取 required sources，向 owner 提交阶段 2（Weekly Gateway 运行时、事务外调用、发布复查、迟到丢弃、真实 PostgreSQL 与 registry）的目标文件清单，确认范围后再创建阶段 2 分支编码
 - **Phase Gate 结论**：`GO_FOR_PHASE_3_DEVELOPMENT / PRODUCTION_AND_RC_NO_GO`（owner accepted；C-017 merged and closed）
+
+## 2026-12-04 AI-011 阶段 1 合并后状态同步
+
+- [PR #219](https://github.com/WeiHan1996/DailyEnergy/pull/219) 已于 2026-11-27 由 owner squash 合并为 `4b750c0c8e51dc665c36e1d7f3632a83c98f1a88`；merged-main CI run `45952777316` 11/11 SUCCESS；PR 上没有审核评论或 review，合并本身是 owner 的接受动作，下方 `weekly-template-v2` 用户可见文案不另有单独书面修改意见；
+- 合并时本文件仍写“待创建 Draft PR”，本节纠正该状态：阶段 1 Done，AI-011 整体仍为 In Progress，Issue #84 保持 Open；
+- owner 于 2026-12-04 指示“先同步状态再做阶段 2”；阶段 2 范围仍须在运行 `agent:prepare` 并读取 required sources 后，由 owner 确认目标文件清单；是否拆成独立 PR 同样由 owner 决定；
+- 本机工具链提醒：默认 PATH 的 Node 为 v26.13.0 且无 pnpm，项目固定 Node `24.18.0` / pnpm `11.17.0`（本机位于 `~/.dailyenergy-toolchain`）；验证前须使用精确版本，不用不匹配版本的结果当证据；
+- **cross-spawn 告警修复（中断阶段 2 启动）**：官方 `npm audit` 新增 `cross-spawn` >=7.0.0 <7.1.0 的 `GHSA-ghv9-86vm-4v8m`（critical）与 `GHSA-m6qr-m48x-3xhh`（high），使本 PR 的 `supply-chain` 与汇总 Gate 失败（与本 PR 的 docs 改动无关）；owner 于 2026-12-04 要求先修，[PR #221](https://github.com/WeiHan1996/DailyEnergy/pull/221) 增加 override `cross-spawn@>=7.0.0 <7.1.0: 7.1.2`（7x dist-tag），不改业务代码、不设漏洞例外；owner 批准后 final head `691a1808a5a99340fd349fa6a5c53ccdd9dd855f` / CI run `47303850344` / 11 checks 通过且 exact-head verifier 成功后 squash 合并为 `a6bc7df5a4bfd44ec28010b67824bfbe94a15702`；剩余 moderate/low 告警（qs、next、fast-uri 等）低于 CI 阈值，未处理；
+- 本机验证：Node `24.18.0` / pnpm `11.17.0` 下 `pnpm agent:validate --mode=changed` 因未跟踪的 `.idea/` 视为未知路径升级 full，并在 `format:check` 失败（本机 Windows CRLF 检出使数百个未改动文件同样不符 prettier，非本次引入）；三个改动文件单独通过 `prettier --check --end-of-line auto`，完整 Gate 以 CI 为准；
+- 本次只更新 `tasks/current.md`、`tasks/backlog.md` 与 `docs/INDEX.md`，不改代码、契约或 Accepted 文档；Production/RC 继续 `NO_GO`，真实 provider 与真实用户继续禁止。
 
 ## 2026-11-28 AI-011 阶段 1：Weekly 发布装配与回退模板 v2
 
