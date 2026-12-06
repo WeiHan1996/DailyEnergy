@@ -3,7 +3,7 @@
 - **文档状态**：Active
 - **最后更新**：2026-12-04
 - **当前阶段**：Phase 3 — AI 陪伴层
-- **当前任务**：[AI-011 七天 AI 总结](./current.md)：In Progress（阶段 1 已随 PR #219 合并；阶段 2A 在 [PR #222](https://github.com/WeiHan1996/DailyEnergy/pull/222) 以 Draft 提交，head `a564bc1`，待 CI 与 owner 审核）；AI-010 已随 PR #216 squash 合并，其 post-merge main CI 因无关的 effect 告警失败并由 PR #217 修复后恢复 11/11 SUCCESS；v1 与真实 provider 仍未启用；C-015 的 Production/Privacy/Legal 证据继续独立 Blocked
+- **当前任务**：[AI-011 七天 AI 总结](./current.md)：In Progress（阶段 1 已随 PR #219 合并；阶段 2A 在 [PR #222](https://github.com/WeiHan1996/DailyEnergy/pull/222) 以 Draft 提交，待 CI 与 owner 审核）；AI-010 已随 PR #216 squash 合并，其 post-merge main CI 因无关的 effect 告警失败并由 PR #217 修复后恢复 11/11 SUCCESS；v1 与真实 provider 仍未启用；C-015 的 Production/Privacy/Legal 证据继续独立 Blocked
 - **路线图**：[ROADMAP.md](../ROADMAP.md)
 
 ## 1. Backlog 规则
