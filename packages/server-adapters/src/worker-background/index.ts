@@ -21,7 +21,7 @@ import {
 } from "../telemetry/runtime.js";
 import { createDayLitHandlers } from "../relationship/day-lit-handler.js";
 import { createWeeklyHandlers } from "../weekly/weekly-handler.js";
-import type { WeeklyGatewayRuntimeV1 } from "../weekly/weekly-gateway.js";
+import type { WeeklyGatewayRuntimeV1 } from "../ai/weekly-gateway.js";
 import { PostgresWeeklyGatewayRuntime } from "../weekly/postgres-weekly-gateway-runtime.js";
 import { createAnalyticsHandlers } from "../analytics/analytics-handler.js";
 export {

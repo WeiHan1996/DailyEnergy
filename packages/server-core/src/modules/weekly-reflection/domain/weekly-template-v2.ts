@@ -95,8 +95,10 @@ const NEXT_WEEK_TEXT = {
     "下一周可以按自己的节奏继续记录，不必每天出现，也不用特意补记。",
   KEEP_ONE_SMALL_NOTE:
     "下一周愿意的话，可以多留下一次简短的回看记录，不用写长句。",
+  // The gateway's strict output validator reads 一…天/一…次 as a numeric
+  // literal, so this segment must not state a count no fact can back.
   NOTICE_ENERGY_TIMING:
-    "下一周可以轻轻留意一天里什么时候精力更有余量，不需要每天都记。",
+    "下一周可以轻轻留意什么时候精力更有余量，不需要每天都记。",
   NOTICE_HELPFUL_ACTIONS:
     "下一周可以继续留意哪些小事确实有帮助，不必照单全做。",
   NOTICE_MOOD_SHIFTS: "下一周可以轻轻留意心情有变化的时刻，不急着找原因。",

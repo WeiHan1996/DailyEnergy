@@ -3,7 +3,7 @@ import { Pool, type PoolClient } from "pg";
 import {
   WEEKLY_PROMPT_VERSION,
   WEEKLY_TEMPLATE_VERSION,
-} from "@daily-energy/prompt-library";
+} from "../ai/weekly-gateway.js";
 import {
   fingerprintGatewayJson,
   type GatewayCandidateV1,
@@ -35,7 +35,7 @@ import {
   createWeeklyGatewayRouteManifestV1,
   type WeeklyGatewayRuntimeOutcomeV1,
   type WeeklyGatewayRuntimeV1,
-} from "./weekly-gateway.js";
+} from "../ai/weekly-gateway.js";
 
 const ACCOUNT_GUARD_LOCK_SEED = 20_400;
 const RETENTION_POLICY_VERSION = "retention-policy-v1";

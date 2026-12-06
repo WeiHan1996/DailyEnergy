@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 
-import { WEEKLY_TEMPLATE_VERSION } from "@daily-energy/prompt-library";
+import { WEEKLY_TEMPLATE_VERSION } from "../ai/weekly-gateway.js";
 import {
   PublishedWeeklySummarySchema,
   WeeklyAggregateFactsSchema,
@@ -25,7 +25,7 @@ import {
   stableWeeklyJson,
   weeklyWindowId,
 } from "./weekly-source.js";
-import type { WeeklyGatewayRuntimeV1 } from "./weekly-gateway.js";
+import type { WeeklyGatewayRuntimeV1 } from "../ai/weekly-gateway.js";
 
 const ACCOUNT_GUARD_LOCK_SEED = 20_400;
 const RETENTION_POLICY_VERSION = "retention-policy-v1";

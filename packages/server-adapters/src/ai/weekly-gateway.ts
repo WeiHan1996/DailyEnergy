@@ -33,8 +33,19 @@ import {
   createGatewayControlledWeeklyTemplateRendererV1,
   weeklyFrozenPlanToGatewayJson,
   type WeeklyFrozenPlanV1,
-} from "../ai/controlled-weekly-template.js";
-import { createGatewayStructuredOutputValidatorV1 } from "../ai/gateway-structured-output-validator.js";
+} from "./controlled-weekly-template.js";
+import { createGatewayStructuredOutputValidatorV1 } from "./gateway-structured-output-validator.js";
+
+/**
+ * The AI adapter layer is the only place allowed to touch the prompt library,
+ * so the Weekly workload's prompt/template identities are re-exported here for
+ * the persistence and queue layers that record provenance.
+ */
+export {
+  WEEKLY_PROMPT_VERSION,
+  WEEKLY_TEMPLATE_RENDERER_VERSION,
+  WEEKLY_TEMPLATE_VERSION,
+} from "@daily-energy/prompt-library";
 
 /**
  * Frozen Weekly Gateway route.

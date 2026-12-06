@@ -7,7 +7,10 @@ import {
   assembleGatewayWeeklySummaryV1,
   deriveWeeklyAggregate,
 } from "@daily-energy/server-core/weekly-reflection";
-import type { WeeklySourceSnapshot } from "@daily-energy/shared-schemas";
+import {
+  WeeklyExpressionPayloadSchema,
+  type WeeklySourceSnapshot,
+} from "@daily-energy/shared-schemas";
 import { describe, expect, it } from "vitest";
 
 import {
@@ -88,6 +91,68 @@ function build(acceptedAt = new Date()) {
     routeManifest: manifest,
   });
   return { aggregate, frozenPlan, invocation, manifest, plan };
+}
+
+/**
+ * Mirrors the sparse-week DB fixture (3 of 7 days recorded): coverage is
+ * PARTIAL and the plan selects NOTICE_ENERGY_TIMING, the one next-week segment
+ * whose text must carry no numeric literal the frozen facts cannot back.
+ */
+function sparseSnapshot(): WeeklySourceSnapshot {
+  const recorded = new Map<
+    string,
+    NonNullable<WeeklySourceSnapshot["days"][number]["checkin"]>
+  >([
+    [
+      "2026-08-22",
+      {
+        energy: "LOW",
+        mood: "LOW",
+        revision: 1,
+        sleep: "LOW",
+        source_ref: "sparse-checkin-4",
+      },
+    ],
+    [
+      "2026-08-23",
+      {
+        energy: "STEADY",
+        mood: "STEADY",
+        revision: 1,
+        sleep: "OKAY",
+        source_ref: "sparse-checkin-5",
+      },
+    ],
+    [
+      "2026-08-24",
+      {
+        energy: "HIGH",
+        mood: "GOOD",
+        revision: 1,
+        sleep: "GOOD",
+        source_ref: "sparse-checkin-6",
+      },
+    ],
+  ]);
+  return {
+    contract: "weekly-source-snapshot",
+    days: DATES.map((productDate) => {
+      const checkin = recorded.get(productDate);
+      return checkin === undefined
+        ? { product_date: productDate, source_state: "MISSING" as const }
+        : {
+            checkin,
+            product_date: productDate,
+            source_state: "RECORDED" as const,
+          };
+    }),
+    schema_version: "1.0.0",
+    source_fingerprint: "weekly-source-ai011-sparse",
+    window_end_date: DATES[6],
+    window_id: "weekly-window-ai011-sparse",
+    window_rule_version: "window-v1",
+    window_start_date: DATES[0],
+  };
 }
 
 describe("AI-011 Weekly Gateway route", () => {
@@ -173,8 +238,10 @@ describe("AI-011 Weekly Gateway route", () => {
     if (routed.status !== "CANDIDATE_READY") {
       throw new Error("expected a controlled template candidate");
     }
-    expect(routed.candidate.generationMode).toBe("CONTROLLED_TEMPLATE");
     expect(routed.candidate.workload).toBe("WEEKLY_EXPRESSION_V1");
+    if (routed.candidate.generationMode !== "CONTROLLED_TEMPLATE") {
+      throw new Error("expected the controlled template generation mode");
+    }
     expect(routed.candidate.provenance.templateVersion).toBe(
       WEEKLY_TEMPLATE_VERSION,
     );
@@ -218,6 +285,58 @@ describe("AI-011 Weekly Gateway route", () => {
     expect(summary.validation.status).toBe("PASSED");
   });
 
+  it("renders a validated candidate for a sparse week on the NOTICE_ENERGY_TIMING plan", async () => {
+    const derivation = deriveWeeklyAggregate(sparseSnapshot());
+    const plan = derivation.expressionPlan;
+    if (plan === undefined) {
+      throw new Error("expected a Weekly expression plan for the sparse week");
+    }
+    expect(derivation.aggregate.coverage.coverage_level).toBe("PARTIAL");
+    expect(plan.next_observation_plan).toBe("NOTICE_ENERGY_TIMING");
+    const aggregate = derivation.aggregate;
+    const manifest = createWeeklyGatewayRouteManifestV1();
+    const frozenPlan = buildWeeklyGatewayFrozenPlanV1({ aggregate, plan });
+    const invocation = buildWeeklyGatewayInvocationV1({
+      acceptedAt: new Date(),
+      frozenPlan,
+      invocationId: "00000000-0000-4000-8000-000000000b31",
+      ownerIntentRef: "00000000-0000-4000-8000-000000000b32",
+      planRef: "00000000-0000-4000-8000-000000000b33",
+      preparedModelInput: buildWeeklyGatewayPreparedModelInputV1({
+        aggregate,
+        plan,
+      }),
+      routeManifest: manifest,
+    });
+    const routed = await createWeeklyGatewayOrchestratorV1({
+      guard: {
+        async read() {
+          return { status: "ALLOWED" as const };
+        },
+      },
+    }).invoke({
+      admission: WEEKLY_GATEWAY_ADMISSION,
+      frozenPlan,
+      invocation,
+      manifest,
+      runtimeProfile: "BACKGROUND",
+    });
+    if (routed.status !== "CANDIDATE_READY") {
+      throw new Error(
+        `expected a controlled template candidate, got ${routed.status}:${routed.reasonCode}`,
+      );
+    }
+    // The strict output validator reads 一…天/一…次 as a numeric literal, so the
+    // next-week segment must not state a count no frozen fact can back.
+    const payload = WeeklyExpressionPayloadSchema.parse(
+      routed.candidate.payload,
+    );
+    const weekLiteral =
+      /(?<![上下每再第])(?:[零〇一二两三四五六七八九十]+|\d+)(?=天|次)/u;
+    expect(weekLiteral.test(payload.next_week.text)).toBe(false);
+    expect(payload.opening.text).toContain("缺失的日期");
+  });
+
   it("treats a stale invocation as a terminal failure, so each attempt rebuilds one", async () => {
     const stale = build(new Date(Date.now() - 5 * 60_000));
     const routed = await createWeeklyGatewayOrchestratorV1({
@@ -247,6 +366,7 @@ describe("AI-011 Weekly Gateway route", () => {
         expectedRouteFingerprint: null,
         key: "route",
         next: {} as never,
+        ttlMs: 1_000,
       }),
     ).rejects.toThrow("WEEKLY_GATEWAY_BREAKER_UNAVAILABLE");
   });
