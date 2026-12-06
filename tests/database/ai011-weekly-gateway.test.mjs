@@ -437,8 +437,10 @@ test(
         },
       );
 
-      // Crash recovery: the worker can replay the delivery after a restart, and
-      // `afterCommit` runs again on the duplicate. Nothing is published twice.
+      // Crash recovery: after a restart the worker redelivers the same event and
+      // `afterCommit` runs again on the stored claim. The inbox returns the
+      // recorded outcome instead of running the handler, and nothing is
+      // published twice.
       await dueHandler.afterCommit(firstDue, "WEEKLY_SUMMARY_CLAIMED");
       const replay = await consume(
         queueStore,
@@ -446,7 +448,19 @@ test(
         dueHandler,
         firstDue,
       );
-      assert.equal(replay.outcomeCode, "WEEKLY_SUMMARY_EXISTS");
+      assert.equal(replay.duplicate, true);
+      assert.equal(replay.outcomeCode, "WEEKLY_SUMMARY_CLAIMED");
+      // A second event id naming the same intent settles against the published
+      // summary rather than producing another revision.
+      assert.equal(
+        (
+          await consume(queueStore, "background-weekly-summary", dueHandler, {
+            ...firstDue,
+            eventId: randomUUID(),
+          })
+        ).outcomeCode,
+        "WEEKLY_SUMMARY_EXISTS",
+      );
       assert.deepEqual(
         (
           await admin.query(
