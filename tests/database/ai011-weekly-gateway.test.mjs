@@ -362,7 +362,7 @@ test(
           `SELECT revision."summaryVersion",
                   revision."provenancePayload"->>'template_version'
                     AS "provenanceTemplateVersion",
-                  revision."provenancePayload"->>'generation_mode"
+                  revision."provenancePayload"->>'generation_mode'
                     AS "generationMode",
                   revision."expressionCorePayload"->>'summary_id'
                     AS "coreSummaryId",
