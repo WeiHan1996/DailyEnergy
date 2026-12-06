@@ -1,14 +1,14 @@
 # DailyEnergy 当前任务
 
 - **文档状态**：Active
-- **最后更新**：2026-12-04
+- **最后更新**：2026-12-06
 - **当前阶段**：Phase 3 — AI 陪伴层
 - **当前任务**：AI-011 — 实现七天 AI 总结
 - **任务状态**：In Progress（阶段 1 已随 PR #219 合并；阶段 2A 已在 [PR #222](https://github.com/WeiHan1996/DailyEnergy/pull/222) 以 Draft 提交，待 owner 审核与 CI 结果；阶段 2B 未开始）
 - **任务 Profile**：`security`（按 `AI-*` 路由；只引用真实数据、不改 Weekly 聚合事实；`pnpm agent:prepare AI-011 --remote --deep` 于 2026-11-27 返回 READY，Remote/node/pnpm/dependencies/github 全部 PASS）
 - **工作分支**：`agent/ai011-weekly-runtime-wiring`（基于 `main@d59ceff`）；阶段 1 分支 `agent/ai011-weekly-ai-summary` 已随 PR #219 合并；状态同步分支 `agent/status-ai011-phase1-closeout` 已随 PR #220 合并
 - **任务 Issue**：[AI-011 Issue #84](https://github.com/WeiHan1996/DailyEnergy/issues/84)
-- **当前 PR**：[PR #222](https://github.com/WeiHan1996/DailyEnergy/pull/222)（阶段 2A，Draft，head `b4b5be6`，待 owner 审核；合并前必须在其 exact head 上 11 项检查全绿并通过 `node tooling/ci/verify-pr-merge-gate.mjs 222 <headSha>`）；阶段 1 的 PR #219 已 squash 合并为 `4b750c0c8e51dc665c36e1d7f3632a83c98f1a88`，merged-main CI run `45952777316` 11/11 SUCCESS；状态同步 PR #220 已合并为 `d59ceff`
+- **当前 PR**：[PR #222](https://github.com/WeiHan1996/DailyEnergy/pull/222)（阶段 2A，Draft，head `a564bc1`，待 owner 审核；合并前必须在其 exact head 上 11 项检查全绿并通过 `node tooling/ci/verify-pr-merge-gate.mjs 222 <headSha>`）；阶段 1 的 PR #219 已 squash 合并为 `4b750c0c8e51dc665c36e1d7f3632a83c98f1a88`，merged-main CI run `45952777316` 11/11 SUCCESS；状态同步 PR #220 已合并为 `d59ceff`
 - **上一完成任务**：AI-010 Done；[PR #216](https://github.com/WeiHan1996/DailyEnergy/pull/216) final head `14e1d578a3d75d50ab1c3cc2e03b35f730448cba` / CI run `44498557766` / 11 checks 通过且 exact-head verifier 成功后 squash 合并为 `6a9f6edf1a187fb122fe0a490b41d2c4681a9508`；Issue #79 Closed；其 post-merge main CI 因无关的 effect 告警失败，由 [PR #217](https://github.com/WeiHan1996/DailyEnergy/pull/217) final head `78463419155def8b38267aae6da6183e47f085a3` / CI run `45426801973` / 11 checks 通过且 exact-head verifier 成功后 squash 合并为 `1cee30ba5435d86eb5ffa41fbc477597b4eb3a1b`；merged-main CI run `45427730633` 11/11 SUCCESS
 - **更早完成任务**：AI-009 Done；AI-009 Done；[PR #207](https://github.com/WeiHan1996/DailyEnergy/pull/207) final head `7c2509ec0e270bf4d12b51b168a1c8e296a01955` / CI run `44446439437` / 11 checks 通过且 exact-head verifier 成功后 squash 合并为 `cb9b6f8dd6f28e38c4c73d5b46ae1c63948c5d92`；merged-main CI run `44477130778` 11/11 SUCCESS；Issue #78 Closed
 - **更早完成任务**：AI-008 Done；[PR #204](https://github.com/WeiHan1996/DailyEnergy/pull/204) final head `3a5a5a08bbdcdbf7339f2fb45bf1ecd6d3d5bdd4` / CI run `34840065720` / 11 checks 通过且 exact-head verifier 成功后 squash 合并为 `cd5d27f7481d0036f3f5049a9dd920de3459c970`；merged-main CI run `34840948890` 11/11 SUCCESS；Issue #77 Closed
@@ -18,7 +18,7 @@
 - **延期任务**：C-015 保持 Blocked；production origin/image/Release Manifest bundle、处理主体/位置/受托方/跨境、最终用户说明与合格 Legal review 继续延期并阻塞 Production/RC
 - **依赖边界**：AI-011 的前置 C-013、AI-003、AI-004、AI-006、AI-009 均已 Done；AI-011 的依赖与权威来源只在收到明确启动指令后通过 `pnpm agent:prepare AI-011 --remote --deep` 恢复，不在本状态收尾中预判或实施；Daily v2 为 STAGED，Daily/Weekly v1 继续无记忆；C-015 继续独立阻塞 Production/RC
 - **环境边界**：`DEV_LITE_ACCEPTED / LOCAL_SYNTHETIC_OBJECT_ONLY / REAL_USER_DATA_PROHIBITED / PRODUCTION_INELIGIBLE`
-- **下一候选动作**：owner 审核阶段 2A 的 [PR #222](https://github.com/WeiHan1996/DailyEnergy/pull/222)（重点：`weekly-template-v1` → `weekly-template-v2` 的用户可见文案变化、无 attempt store 的理由、CI 的 `db-integration` lane 结果），批准后 squash 合并；阶段 2B（Source registry 与 Weekly 评测语料）另开分支与 PR，未开始
+- **下一候选动作**：确认 `a564bc1` 的 11 项检查全绿并运行 exact-head merge gate 后，由 owner 审核阶段 2A 的 [PR #222](https://github.com/WeiHan1996/DailyEnergy/pull/222)（重点：`weekly-template-v1` → `weekly-template-v2` 的用户可见文案变化、无 attempt store 的理由），批准后 squash 合并；阶段 2B（Source registry 与 Weekly 评测语料）另开分支与 PR，未开始
 - **Phase Gate 结论**：`GO_FOR_PHASE_3_DEVELOPMENT / PRODUCTION_AND_RC_NO_GO`（owner accepted；C-017 merged and closed）
 
 ## 2026-12-04 AI-011 阶段 2A：Weekly Gateway 运行时接线
@@ -35,6 +35,15 @@
 - 本机 `pnpm agent:validate --mode=changed` 仍因未跟踪的 `.idea/` 升级 full 并在 `format:check` 失败（Windows CRLF 检出，未改动文件同样失败，与本次无关），完整 Gate 以 CI 为准；
 - Source registry 保持 `720/1012 COVERED`、`292 PLANNED`：阶段 2A 没有专属 Source ID 可提升，不冒充覆盖，登记留给阶段 2B；
 - 待 owner 审核的 threat boundary：候选只在 invocation/plan/payload 与校验回执全部绑定后才可发布；发布事务内重读并重算指纹，迟到或已失效的候选整份丢弃；guard 在调用前与发布事务内各读一次；provider 调用为 0、无真实 provider/密钥；无新 migration、无新数据库权限；`weekly-template-v2` 是用户可见文案变化；Production/RC 继续 `NO_GO`。
+
+## 2026-12-06 AI-011 阶段 2A：CI 修复（模板文案与审计查询）
+
+- 首轮 CI（run `47326546961`，head `2c8a169`）5 项失败，其中 `unit-contract` 为 `weekly-gateway.test.ts` 仍按旧路径/旧字段断言，`db-integration`/`api-e2e` 为稀疏周触发 `NOTICE_ENERGY_TIMING` 段落的 `一…天` 被 AI-004 严格校验器读成数字字面量，导致 `WEEKLY_CURRENT_POINTER_MISSING`；
+- 修复 `f27fe96`：`weekly-template-v2.ts` 把该段落改为“下一周可以轻轻留意什么时候精力更有余量，不需要每天都记。”；`weekly-gateway.test.ts` 增加稀疏周回归用例（`coverage_level=PARTIAL`、`next_observation_plan=NOTICE_ENERGY_TIMING`、渲染候选不含 `天/次` 数字字面量），临时探针与 `.artifacts/` 产物已删除；该轮 CI 后仅剩 `db-integration` 与 Gate 失败；
+- 第二轮 CI（run `47666759897`，head `f27fe96`）的 `db-integration` 报 PostgreSQL `scanner_yyerror`（`scan.l:1236`），但 CI 只保留最后 30 行，`message` 被截断。逐条复核运行时 SQL 后确认语句语法有效；真正原因在用例自身的审计查询：`provenancePayload->>'generation_mode"` 把 JSON key 用双引号收尾，PostgreSQL 视为未闭合字符串字面量，在任何断言之前就终止；
+- 修复 `a564bc1`：`tests/database/ai011-weekly-gateway.test.mjs:365` 改为 `->>'generation_mode'`；只改这一处，`prettier --check` 与 `eslint` 通过；
+- 本机验证限制不变：没有本地 PostgreSQL（Docker Desktop 引擎不可用），真实 PostgreSQL 用例只能由 CI 的 `db-integration` lane 执行；本机 `database:test` 因 Windows 路径被解析成 `D:\D:\…` 失败，与本次改动无关（该步骤在 CI 一直通过）；
+- 下一步：等待 `a564bc1` 的 11 项检查全绿后运行 `node tooling/ci/verify-pr-merge-gate.mjs 222 a564bc1bf58c6163c332d369db58fe1e27c550b6`，再由 owner 明确批准 squash 合并；未获批准前不合并。
 
 ## 2026-12-04 AI-011 阶段 1 合并后状态同步
 
