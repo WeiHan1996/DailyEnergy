@@ -36,12 +36,14 @@
 - Source registry 保持 `720/1012 COVERED`、`292 PLANNED`：阶段 2A 没有专属 Source ID 可提升，不冒充覆盖，登记留给阶段 2B；
 - 待 owner 审核的 threat boundary：候选只在 invocation/plan/payload 与校验回执全部绑定后才可发布；发布事务内重读并重算指纹，迟到或已失效的候选整份丢弃；guard 在调用前与发布事务内各读一次；provider 调用为 0、无真实 provider/密钥；无新 migration、无新数据库权限；`weekly-template-v2` 是用户可见文案变化；Production/RC 继续 `NO_GO`。
 
-## 2026-12-06 AI-011 阶段 2A：CI 修复（模板文案与审计查询）
+## 2026-12-06 AI-011 阶段 2A：CI 修复（模板文案、审计查询与重放断言）
 
 - 首轮 CI（run `47326546961`，head `2c8a169`）5 项失败，其中 `unit-contract` 为 `weekly-gateway.test.ts` 仍按旧路径/旧字段断言，`db-integration`/`api-e2e` 为稀疏周触发 `NOTICE_ENERGY_TIMING` 段落的 `一…天` 被 AI-004 严格校验器读成数字字面量，导致 `WEEKLY_CURRENT_POINTER_MISSING`；
 - 修复 `f27fe96`：`weekly-template-v2.ts` 把该段落改为“下一周可以轻轻留意什么时候精力更有余量，不需要每天都记。”；`weekly-gateway.test.ts` 增加稀疏周回归用例（`coverage_level=PARTIAL`、`next_observation_plan=NOTICE_ENERGY_TIMING`、渲染候选不含 `天/次` 数字字面量），临时探针与 `.artifacts/` 产物已删除；该轮 CI 后仅剩 `db-integration` 与 Gate 失败；
 - 第二轮 CI（run `47666759897`，head `f27fe96`）的 `db-integration` 报 PostgreSQL `scanner_yyerror`（`scan.l:1236`），但 CI 只保留最后 30 行，`message` 被截断。逐条复核运行时 SQL 后确认语句语法有效；真正原因在用例自身的审计查询：`provenancePayload->>'generation_mode"` 把 JSON key 用双引号收尾，PostgreSQL 视为未闭合字符串字面量，在任何断言之前就终止；
 - 修复 `a564bc1`：`tests/database/ai011-weekly-gateway.test.mjs:365` 改为 `->>'generation_mode'`；只改这一处，`prettier --check` 与 `eslint` 通过；
+- 第三轮 CI（run `47669983162`，head `0907b4c`）语法错误已消失，改为断言失败：重放投递期望 `WEEKLY_SUMMARY_EXISTS`，实际得到 `WEEKLY_SUMMARY_CLAIMED`。根因是断言与 inbox 契约不符——`consumeInbox` 按 `("consumerCode","eventId")` 去重，命中重复时直接返回已记录的 `outcomeCode`，不会重跑 handler；同事件重放本就应返回记录的 `WEEKLY_SUMMARY_CLAIMED`；
+- 修复 `61af956`：重放改为断言 `duplicate: true` 与记录的结果（并保留“只发布一次”的计数断言），另用同一 intent 的新 `eventId` 覆盖真正会返回 `WEEKLY_SUMMARY_EXISTS` 的分支；只改用例；
 - 本机验证限制不变：没有本地 PostgreSQL（Docker Desktop 引擎不可用），真实 PostgreSQL 用例只能由 CI 的 `db-integration` lane 执行；本机 `database:test` 因 Windows 路径被解析成 `D:\D:\…` 失败，与本次改动无关（该步骤在 CI 一直通过）；
 - 下一步：11 项检查在 PR 当前 head 上全绿后运行 `node tooling/ci/verify-pr-merge-gate.mjs 222 <headSha>`，再由 owner 明确批准 squash 合并；未获批准前不合并。
 
