@@ -210,7 +210,7 @@ export class PostgresWeeklyStore implements WeeklyStore {
             ? window.hasPriorSummary
               ? ("INVALIDATED" as const)
               : ("GENERATING" as const)
-            : intent.state === "FAILED"
+            : intent.state === "TERMINAL_FAILED"
               ? ("FAILED" as const)
               : intent.state === "CANCELLED"
                 ? ("INVALIDATED" as const)

@@ -1,0 +1,679 @@
+#!/usr/bin/env node
+import assert from "node:assert/strict";
+import { createHash, randomUUID } from "node:crypto";
+import path from "node:path";
+import test from "node:test";
+
+import {
+  bootstrapTestDatabase,
+  loadPg,
+  loadTestcontainers,
+  POSTGRES_IMAGE,
+  runNode,
+} from "./container-harness.mjs";
+
+const integrationEnabled = process.env.DATABASE_INTEGRATION === "1";
+const prismaBin = path.resolve(
+  "node_modules/.bin",
+  process.platform === "win32" ? "prisma.CMD" : "prisma",
+);
+const baseNow = new Date("2026-08-24T12:00:00.000Z");
+const DAY_MS = 24 * 60 * 60_000;
+
+function bytes(value) {
+  return createHash("sha256").update(value, "utf8").digest();
+}
+
+async function connect(Client, connectionString, applicationName) {
+  const client = new Client({
+    application_name: applicationName,
+    connectionString,
+  });
+  await client.connect();
+  await client.query("SET TIME ZONE 'UTC'");
+  await client.query("SET search_path TO daily_energy, pg_catalog");
+  return client;
+}
+
+function sourceEnvelope(checkinRef, revision) {
+  return {
+    aggregateRef: checkinRef,
+    aggregateRevision: revision,
+    contract: "dailyenergy.job",
+    eventId: randomUUID(),
+    eventType: "CheckinCorrected",
+    eventVersion: "v1",
+    guardEpochs: { deletion: "0", safety: "0" },
+    occurredAt: baseNow.toISOString(),
+    queueVersion: 1,
+  };
+}
+
+async function insertCheckin(admin, accountId, productDate, values) {
+  const checkinRef = randomUUID();
+  const commandRef = randomUUID();
+  await admin.query("BEGIN");
+  try {
+    await admin.query(
+      `INSERT INTO app_morning_checkin
+        (id,"accountId","productDate","productDatePolicyVersion",revision,
+         mood,energy,sleep,"firstSubmittedAt","updatedAt","sourceCommandRef",
+         "retentionPolicyVersion","retentionScope","retentionAnchorAt")
+       VALUES ($1,$2,$3::date,'product-date-v1',1,$4,$5,$6,$7,$7,$8,
+               'retention-policy-v1','DAY',$7)`,
+      [
+        checkinRef,
+        accountId,
+        productDate,
+        values.mood,
+        values.energy,
+        values.sleep,
+        baseNow,
+        commandRef,
+      ],
+    );
+    await admin.query(
+      `INSERT INTO app_morning_checkin_revision
+        (id,"checkinId",revision,mood,energy,sleep,"commandRef",
+         "retentionPolicyVersion","retentionScope","retentionAnchorAt")
+       VALUES (gen_random_uuid(),$1,1,$2,$3,$4,$5,
+               'retention-policy-v1','DAY',$6)`,
+      [
+        checkinRef,
+        values.mood,
+        values.energy,
+        values.sleep,
+        commandRef,
+        baseNow,
+      ],
+    );
+    await admin.query("SET CONSTRAINTS ALL IMMEDIATE");
+    await admin.query("COMMIT");
+    return checkinRef;
+  } catch (error) {
+    await admin.query("ROLLBACK");
+    throw error;
+  }
+}
+
+async function correctCheckin(admin, checkinRef, revision, values) {
+  const commandRef = randomUUID();
+  await admin.query("BEGIN");
+  try {
+    await admin.query(
+      `UPDATE app_morning_checkin
+          SET revision=$2,mood=$3,energy=$4,sleep=$5,"updatedAt"=$6
+        WHERE id=$1 AND revision=$2-1`,
+      [
+        checkinRef,
+        revision,
+        values.mood,
+        values.energy,
+        values.sleep,
+        new Date(baseNow.getTime() + revision * 1_000),
+      ],
+    );
+    await admin.query(
+      `INSERT INTO app_morning_checkin_revision
+        (id,"checkinId",revision,mood,energy,sleep,"commandRef",
+         "retentionPolicyVersion","retentionScope","retentionAnchorAt")
+       VALUES (gen_random_uuid(),$1,$2,$3,$4,$5,$6,
+               'retention-policy-v1','DAY',$7)`,
+      [
+        checkinRef,
+        revision,
+        values.mood,
+        values.energy,
+        values.sleep,
+        commandRef,
+        baseNow,
+      ],
+    );
+    await admin.query("SET CONSTRAINTS ALL IMMEDIATE");
+    await admin.query("COMMIT");
+  } catch (error) {
+    await admin.query("ROLLBACK");
+    throw error;
+  }
+}
+
+/**
+ * The inbox store runs `handle` inside the savepoint and reports the outcome; it
+ * never calls `afterCommit`. The worker runtime is what calls it, so the test
+ * drives the post-commit half explicitly, exactly as `bullmq-runtime` does.
+ */
+async function consume(queueStore, consumerCode, handler, envelope) {
+  return queueStore.consumeInbox(consumerCode, envelope, (transaction) =>
+    handler.handle(envelope, transaction),
+  );
+}
+
+async function claimAndPublish(queueStore, dueHandler, envelope) {
+  const claimed = await consume(
+    queueStore,
+    "background-weekly-summary",
+    dueHandler,
+    envelope,
+  );
+  assert.equal(claimed.outcomeCode, "WEEKLY_SUMMARY_CLAIMED");
+  await dueHandler.afterCommit(envelope, claimed.outcomeCode);
+}
+
+test(
+  "AI-011 real PostgreSQL Gateway publication, replay, staleness and guard races",
+  {
+    skip: integrationEnabled
+      ? false
+      : "set DATABASE_INTEGRATION=1 to run the real PostgreSQL 18 harness",
+  },
+  async () => {
+    const { PostgreSqlContainer } = await loadTestcontainers();
+    const container = await new PostgreSqlContainer(POSTGRES_IMAGE).start();
+    const adminUrl = container.getConnectionUri();
+    const resources = [];
+    try {
+      const loginUrls = await bootstrapTestDatabase(adminUrl);
+      await runNode("tooling/database/migrate.mjs", {
+        DATABASE_URL: loginUrls.migration,
+        PRISMA_BIN: prismaBin,
+      });
+      const { Client } = loadPg();
+      const admin = await connect(Client, adminUrl, "ai011-admin");
+      resources.push(admin);
+
+      const apiAdapters =
+        await import("../../packages/server-adapters/dist/api/index.js");
+      const backgroundAdapters =
+        await import("../../packages/server-adapters/dist/worker-background/index.js");
+      const testingAdapters =
+        await import("../../packages/server-adapters/dist/testing/index.js");
+      const auth = await apiAdapters.PostgresAuthStore.connect({
+        applicationName: "ai011-auth",
+        connectionString: loginUrls.api,
+        expectedDatabaseRole: "daily_energy_api",
+      });
+      const consent = await apiAdapters.PostgresConsentProfileStore.connect({
+        applicationName: "ai011-consent",
+        connectionString: loginUrls.api,
+        expectedDatabaseRole: "daily_energy_api",
+      });
+      const weekly = await apiAdapters.PostgresWeeklyStore.connect({
+        applicationName: "ai011-weekly-query",
+        connectionString: loginUrls.api,
+        expectedDatabaseRole: "daily_energy_api",
+      });
+      const queueStore = await testingAdapters.PostgresQueueStore.connect({
+        applicationName: "ai011-background-queue",
+        connectionString: loginUrls.background,
+        expectedDatabaseRole: "daily_energy_background",
+        profile: "worker-background",
+      });
+      const gateway =
+        await backgroundAdapters.PostgresWeeklyGatewayRuntime.connect({
+          applicationName: "ai011-weekly-gateway",
+          connectionString: loginUrls.background,
+          expectedDatabaseRole: "daily_energy_background",
+        });
+      resources.push(auth, consent, weekly, queueStore, gateway);
+
+      const session = await auth.establishSession({
+        identity: {
+          keyVersion: "synthetic-key-v1",
+          providerCode: "WECHAT_MINIAPP",
+          subjectCiphertext: bytes("ai011-identity"),
+          subjectLookupToken: bytes("ai011-lookup"),
+        },
+        newAccount: {
+          ownerScopeToken: bytes("ai011-owner"),
+          stableSubjectCiphertext: bytes("ai011-subject"),
+          stableSubjectKeyVersion: "synthetic-key-v1",
+        },
+        now: baseNow,
+        session: {
+          expiresAt: new Date(baseNow.getTime() + 30 * DAY_MS),
+          issuedAt: baseNow,
+          tokenHash: bytes("ai011-session"),
+        },
+      });
+      assert.equal(session.status, "ACTIVE");
+      const accountId = session.session.accountId;
+      assert.equal(
+        (
+          await consent.acceptConsent({
+            accountId,
+            commandRef: "ai011-consent-0001",
+            normalizedPayloadFingerprint: bytes("ai011-consent"),
+            noticeVersion: "necessary-consent-v1",
+            now: new Date(baseNow.getTime() + 1),
+          })
+        ).status,
+        "ACCEPTED",
+      );
+      assert.equal(
+        (
+          await consent.completeOnboarding({
+            accountId,
+            commandRef: "ai011-onboarding-0001",
+            expressionStyle: "BALANCED",
+            normalizedPayloadFingerprint: bytes("ai011-onboarding"),
+            now: new Date(baseNow.getTime() + 2),
+          })
+        ).status,
+        "ACCEPTED",
+      );
+
+      await insertCheckin(admin, accountId, "2026-08-22", {
+        energy: "LOW",
+        mood: "LOW",
+        sleep: "LOW",
+      });
+      await insertCheckin(admin, accountId, "2026-08-23", {
+        energy: "STEADY",
+        mood: "STEADY",
+        sleep: "OKAY",
+      });
+      const currentCheckin = await insertCheckin(
+        admin,
+        accountId,
+        "2026-08-24",
+        { energy: "HIGH", mood: "GOOD", sleep: "GOOD" },
+      );
+
+      const handlers = backgroundAdapters.createWeeklyHandlers(gateway);
+      const sourceHandler = handlers.find(
+        (handler) => handler.eventType === "CheckinCorrected",
+      );
+      const dueHandler = handlers.find(
+        (handler) => handler.eventType === "WeeklySummaryDue",
+      );
+      assert.ok(sourceHandler);
+      assert.ok(dueHandler);
+      assert.equal(typeof dueHandler.afterCommit, "function");
+
+      const firstSource = sourceEnvelope(currentCheckin, 1);
+      assert.equal(
+        (
+          await consume(
+            queueStore,
+            "background-projection",
+            sourceHandler,
+            firstSource,
+          )
+        ).outcomeCode,
+        "WEEKLY_SUMMARY_QUEUED",
+      );
+      const firstIntent = (
+        await admin.query(
+          `SELECT id,"summaryVersion",state FROM app_weekly_summary_intent`,
+        )
+      ).rows[0];
+      assert.equal(firstIntent.state, "RUNNING");
+      assert.equal(firstIntent.summaryVersion, "weekly-template-v2");
+
+      const firstDue = (await queueStore.listWeeklyDue(10))[0];
+      assert.equal(firstDue.eventId, firstDue.aggregateRef);
+      assert.equal(firstDue.aggregateRef, firstIntent.id);
+
+      // The inbox transaction only claims. Nothing is published until the
+      // Gateway runtime runs, and the claim leaves no summary behind.
+      assert.equal(
+        (
+          await consume(
+            queueStore,
+            "background-weekly-summary",
+            dueHandler,
+            firstDue,
+          )
+        ).outcomeCode,
+        "WEEKLY_SUMMARY_CLAIMED",
+      );
+      const claimed = await weekly.get({
+        accountId,
+        endProductDate: "2026-08-24",
+      });
+      assert.equal(claimed.status, "FOUND");
+      assert.equal(claimed.value.summary_status, "GENERATING");
+      assert.equal(
+        (
+          await admin.query(
+            `SELECT count(*)::int AS count
+               FROM app_published_weekly_summary_revision`,
+          )
+        ).rows[0].count,
+        0,
+      );
+
+      await dueHandler.afterCommit(firstDue, "WEEKLY_SUMMARY_CLAIMED");
+      const available = await weekly.get({
+        accountId,
+        endProductDate: "2026-08-24",
+      });
+      assert.equal(available.status, "FOUND");
+      assert.equal(available.value.summary_status, "AVAILABLE");
+      assert.equal(available.value.summary.revision, 1);
+      assert.equal(
+        typeof available.value.summary.summary_id,
+        "string",
+        "the routed candidate is published as the current client summary",
+      );
+
+      const firstAudit = (
+        await admin.query(
+          `SELECT revision."summaryVersion",
+                  revision."provenancePayload"->>'template_version'
+                    AS "provenanceTemplateVersion",
+                  revision."provenancePayload"->>'generation_mode'
+                    AS "generationMode",
+                  revision."expressionCorePayload"->>'summary_id'
+                    AS "coreSummaryId",
+                  invocation.id AS "invocationId",
+                  invocation.workload::text AS workload,
+                  invocation."generationIntentId",
+                  invocation."weeklySummaryIntentId",
+                  invocation."templateVersion",
+                  invocation."schemaVersion",
+                  invocation."promptPackageVersion",
+                  invocation."routeManifestVersion",
+                  invocation."publishGuardSnapshot",
+                  invocation."retentionScope"::text AS "retentionScope",
+                  octet_length(invocation."planFingerprint") AS "planFingerprintBytes",
+                  octet_length(invocation."routeFingerprint") AS "routeFingerprintBytes",
+                  (EXTRACT(EPOCH FROM (invocation."deadlineAt"-invocation."createdAt"))
+                    *1000)::numeric(20,0)::text AS "deadlineWindowMs",
+                  (EXTRACT(EPOCH FROM (invocation."expiresAt"-invocation."createdAt"))
+                    *1000)::numeric(20,0)::text AS "retentionWindowMs"
+             FROM app_published_weekly_summary_revision revision
+             JOIN runtime_gateway_invocation invocation
+               ON invocation."weeklySummaryIntentId"=revision."summaryIntentId"
+            WHERE revision.revision=1`,
+        )
+      ).rows[0];
+      assert.equal(firstAudit.summaryVersion, "weekly-template-v2");
+      assert.equal(firstAudit.provenanceTemplateVersion, "weekly-template-v2");
+      assert.equal(firstAudit.generationMode, "CONTROLLED_TEMPLATE");
+      assert.equal(firstAudit.workload, "WEEKLY");
+      assert.equal(firstAudit.generationIntentId, null);
+      assert.equal(firstAudit.weeklySummaryIntentId, firstIntent.id);
+      assert.equal(firstAudit.templateVersion, "weekly-template-v2");
+      assert.equal(firstAudit.schemaVersion, "1.0.0");
+      assert.equal(firstAudit.routeManifestVersion, "route-ai011-v1");
+      assert.deepEqual(firstAudit.publishGuardSnapshot, {
+        deletion: "0",
+        safety: "0",
+      });
+      assert.equal(firstAudit.retentionScope, "RUNTIME");
+      assert.equal(firstAudit.planFingerprintBytes, 32);
+      assert.equal(firstAudit.routeFingerprintBytes, 32);
+      // `createdAt` is taken after the Gateway call, so the row proves the
+      // remaining deadline stays inside the 20 s budget rather than an unbounded
+      // one; the retention window is written from the same timestamp.
+      const deadlineWindowMs = Number(firstAudit.deadlineWindowMs);
+      assert.ok(deadlineWindowMs > 0);
+      assert.ok(deadlineWindowMs <= 20_000);
+      assert.equal(firstAudit.retentionWindowMs, String(30 * DAY_MS));
+
+      // Provider egress is structurally absent: one invocation, no attempt and
+      // therefore no candidate, which is the only place a provider call lands.
+      assert.deepEqual(
+        (
+          await admin.query(
+            `SELECT
+               (SELECT count(*)::int FROM runtime_gateway_invocation)
+                 AS invocations,
+               (SELECT count(*)::int FROM runtime_gateway_attempt) AS attempts,
+               (SELECT count(*)::int FROM runtime_gateway_candidate)
+                 AS candidates,
+               (SELECT count(*)::int FROM runtime_gateway_attempt
+                 WHERE "invocationId"=(
+                   SELECT id FROM runtime_gateway_invocation LIMIT 1
+                 )) AS "attemptsOnInvocation"`,
+          )
+        ).rows[0],
+        {
+          attempts: 0,
+          attemptsOnInvocation: 0,
+          candidates: 0,
+          invocations: 1,
+        },
+      );
+
+      // Crash recovery: after a restart the worker redelivers the same event and
+      // `afterCommit` runs again on the stored claim. The inbox returns the
+      // recorded outcome instead of running the handler, and nothing is
+      // published twice.
+      await dueHandler.afterCommit(firstDue, "WEEKLY_SUMMARY_CLAIMED");
+      const replay = await consume(
+        queueStore,
+        "background-weekly-summary",
+        dueHandler,
+        firstDue,
+      );
+      assert.equal(replay.duplicate, true);
+      assert.equal(replay.outcomeCode, "WEEKLY_SUMMARY_CLAIMED");
+      // A second event id naming the same intent settles against the published
+      // summary rather than producing another revision.
+      assert.equal(
+        (
+          await consume(queueStore, "background-weekly-summary", dueHandler, {
+            ...firstDue,
+            eventId: randomUUID(),
+          })
+        ).outcomeCode,
+        "WEEKLY_SUMMARY_EXISTS",
+      );
+      assert.deepEqual(
+        (
+          await admin.query(
+            `SELECT
+               (SELECT count(*)::int
+                  FROM app_published_weekly_summary_revision) AS summaries,
+               (SELECT count(*)::int FROM runtime_gateway_invocation)
+                 AS invocations,
+               (SELECT state::text FROM app_weekly_summary_intent
+                 WHERE id=$1::uuid) AS "intentState"`,
+            [firstIntent.id],
+          )
+        ).rows[0],
+        { intentState: "SUCCEEDED", invocations: 1, summaries: 1 },
+      );
+
+      // A correction that lands between the claim and the Gateway call wins: the
+      // runtime discards the superseded candidate instead of publishing it.
+      await correctCheckin(admin, currentCheckin, 2, {
+        energy: "STEADY",
+        mood: "STEADY",
+        sleep: "OKAY",
+      });
+      assert.equal(
+        (
+          await consume(
+            queueStore,
+            "background-projection",
+            sourceHandler,
+            sourceEnvelope(currentCheckin, 2),
+          )
+        ).outcomeCode,
+        "WEEKLY_SUMMARY_QUEUED",
+      );
+      const secondDue = (await queueStore.listWeeklyDue(10))[0];
+      assert.notEqual(secondDue.aggregateRef, firstIntent.id);
+      assert.equal(
+        (
+          await consume(
+            queueStore,
+            "background-weekly-summary",
+            dueHandler,
+            secondDue,
+          )
+        ).outcomeCode,
+        "WEEKLY_SUMMARY_CLAIMED",
+      );
+
+      await correctCheckin(admin, currentCheckin, 3, {
+        energy: "LOW",
+        mood: "LOW",
+        sleep: "LOW",
+      });
+      assert.equal(
+        (
+          await consume(
+            queueStore,
+            "background-projection",
+            sourceHandler,
+            sourceEnvelope(currentCheckin, 3),
+          )
+        ).outcomeCode,
+        "WEEKLY_SUMMARY_QUEUED",
+      );
+      const thirdDue = (await queueStore.listWeeklyDue(10))[0];
+      assert.notEqual(thirdDue.aggregateRef, secondDue.aggregateRef);
+
+      await dueHandler.afterCommit(secondDue, "WEEKLY_SUMMARY_CLAIMED");
+      assert.deepEqual(
+        (
+          await admin.query(
+            `SELECT state::text AS state,"terminalReasonCode"
+               FROM app_weekly_summary_intent WHERE id=$1::uuid`,
+            [secondDue.aggregateRef],
+          )
+        ).rows[0],
+        { state: "CANCELLED", terminalReasonCode: "WEEKLY_SOURCE_STALE" },
+      );
+      assert.equal(
+        (
+          await admin.query(
+            `SELECT count(*)::int AS count
+               FROM app_published_weekly_summary_revision`,
+          )
+        ).rows[0].count,
+        1,
+      );
+      assert.equal(
+        (
+          await admin.query(
+            `SELECT count(*)::int AS count FROM runtime_gateway_invocation`,
+          )
+        ).rows[0].count,
+        1,
+      );
+
+      await claimAndPublish(queueStore, dueHandler, thirdDue);
+      const revised = await weekly.get({
+        accountId,
+        endProductDate: "2026-08-24",
+      });
+      assert.equal(revised.status, "FOUND");
+      assert.equal(revised.value.summary_status, "AVAILABLE");
+      assert.equal(revised.value.summary.revision, 2);
+      assert.equal(
+        (
+          await admin.query(
+            `SELECT "summaryVersion"
+               FROM app_published_weekly_summary_revision
+              WHERE revision=2`,
+          )
+        ).rows[0].summaryVersion,
+        "weekly-template-v2",
+      );
+
+      // A safety overlay that arrives between the claim and the Gateway call
+      // blocks publication without touching the published revision.
+      await correctCheckin(admin, currentCheckin, 4, {
+        energy: "HIGH",
+        mood: "GOOD",
+        sleep: "GOOD",
+      });
+      assert.equal(
+        (
+          await consume(
+            queueStore,
+            "background-projection",
+            sourceHandler,
+            sourceEnvelope(currentCheckin, 4),
+          )
+        ).outcomeCode,
+        "WEEKLY_SUMMARY_QUEUED",
+      );
+      const fourthDue = (await queueStore.listWeeklyDue(10))[0];
+      assert.equal(
+        (
+          await consume(
+            queueStore,
+            "background-weekly-summary",
+            dueHandler,
+            fourthDue,
+          )
+        ).outcomeCode,
+        "WEEKLY_SUMMARY_CLAIMED",
+      );
+      await admin.query(
+        `INSERT INTO restricted_safety_state
+          (id,"accountId",state,revision,"guardEpoch","updatedAt",
+           "retentionPolicyVersion","retentionScope","retentionAnchorAt")
+         VALUES (gen_random_uuid(),$1,'ACTIVE',1,1,$2,'retention-policy-v1',
+                 'SAFETY',$2)`,
+        [accountId, new Date(baseNow.getTime() + 20_000)],
+      );
+      await dueHandler.afterCommit(fourthDue, "WEEKLY_SUMMARY_CLAIMED");
+      assert.deepEqual(
+        (
+          await admin.query(
+            `SELECT state::text AS state,"terminalReasonCode"
+               FROM app_weekly_summary_intent WHERE id=$1::uuid`,
+            [fourthDue.aggregateRef],
+          )
+        ).rows[0],
+        { state: "CANCELLED", terminalReasonCode: "WEEKLY_GUARD_BLOCKED" },
+      );
+      // The safety overlay is a guard failure, so the client view refuses at the
+      // guard instead of returning a projection of blocked content.
+      const afterOverlay = await weekly.get({
+        accountId,
+        endProductDate: "2026-08-24",
+      });
+      assert.equal(afterOverlay.status, "SAFETY_BLOCKED");
+
+      assert.deepEqual(
+        (
+          await admin.query(
+            `SELECT
+               (SELECT count(*)::int
+                  FROM app_published_weekly_summary_revision) AS summaries,
+               (SELECT count(*)::int FROM runtime_gateway_invocation)
+                 AS invocations,
+               (SELECT count(*)::int FROM runtime_gateway_attempt) AS attempts,
+               (SELECT count(*)::int FROM app_weekly_summary_intent
+                 WHERE state='SUCCEEDED') AS succeeded,
+               (SELECT count(*)::int FROM app_weekly_summary_intent
+                 WHERE state='CANCELLED') AS cancelled,
+               (SELECT count(*)::int FROM app_weekly_window
+                 WHERE "currentSummaryRef" IS NOT NULL) AS "currentPointers"`,
+          )
+        ).rows[0],
+        {
+          attempts: 0,
+          cancelled: 2,
+          // The fourth source revision cleared the window pointer, so the last
+          // published revision is retained as history but is no longer current.
+          currentPointers: 0,
+          invocations: 2,
+          succeeded: 2,
+          summaries: 2,
+        },
+      );
+    } finally {
+      await Promise.all(
+        resources
+          .reverse()
+          .map((resource) =>
+            typeof resource.close === "function"
+              ? resource.close().catch(() => undefined)
+              : typeof resource.end === "function"
+                ? resource.end().catch(() => undefined)
+                : Promise.resolve(),
+          ),
+      );
+      await container.stop();
+    }
+  },
+);

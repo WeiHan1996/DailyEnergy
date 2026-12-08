@@ -1,5 +1,6 @@
 import { createHash } from "node:crypto";
 
+import { WEEKLY_TEMPLATE_VERSION } from "../ai/weekly-gateway.js";
 import {
   PublishedWeeklySummarySchema,
   WeeklyAggregateFactsSchema,
@@ -24,10 +25,14 @@ import {
   stableWeeklyJson,
   weeklyWindowId,
 } from "./weekly-source.js";
+import type { WeeklyGatewayRuntimeV1 } from "../ai/weekly-gateway.js";
 
 const ACCOUNT_GUARD_LOCK_SEED = 20_400;
 const RETENTION_POLICY_VERSION = "retention-policy-v1";
 const RUNTIME_TTL_MS = 30 * 24 * 60 * 60_000;
+/** Phase 1 handler-local publication version; the Gateway path writes v2. */
+const LEGACY_SUMMARY_VERSION = "weekly-template-v1";
+const REASON_CODE_LIMIT = 64;
 
 interface SourceEventRow extends Readonly<Record<string, unknown>> {
   readonly accountId: string;
@@ -72,33 +77,74 @@ interface IntentRow extends Readonly<Record<string, unknown>> {
   readonly windowStartDate: string;
 }
 
-export function createWeeklyHandlers(): readonly QueueJobHandler[] {
+export function createWeeklyHandlers(
+  runtime?: WeeklyGatewayRuntimeV1,
+): readonly QueueJobHandler[] {
+  const intentSummaryVersion =
+    runtime === undefined ? LEGACY_SUMMARY_VERSION : WEEKLY_TEMPLATE_VERSION;
   return Object.freeze([
-    sourceHandler("CheckinCorrected"),
-    sourceHandler("DailyResultPublished"),
-    sourceHandler("WeeklySourceChanged"),
-    Object.freeze({
-      eventType: "WeeklySummaryDue",
-      eventVersion: "v1" as const,
-      handle: handleSummaryDue,
-    }),
+    sourceHandler("CheckinCorrected", intentSummaryVersion),
+    sourceHandler("DailyResultPublished", intentSummaryVersion),
+    sourceHandler("WeeklySourceChanged", intentSummaryVersion),
+    summaryDueHandler(runtime),
   ]);
 }
 
 function sourceHandler(
   eventType:
     "CheckinCorrected" | "DailyResultPublished" | "WeeklySourceChanged",
+  intentSummaryVersion: string,
 ): QueueJobHandler {
   return Object.freeze({
     eventType,
     eventVersion: "v1" as const,
-    handle: handleSourceChanged,
+    handle: (envelope: VersionedJobEnvelope, transaction: QueueTransaction) =>
+      handleSourceChanged(envelope, transaction, intentSummaryVersion),
+  });
+}
+
+/**
+ * Two modes, one intent table.
+ *
+ * Without a runtime the handler publishes in place from the controlled
+ * template, which is the AI-011 phase 1 behaviour. With a runtime the handler
+ * only claims the intent inside the inbox transaction and hands the work to the
+ * Gateway runtime in `afterCommit`, so that the Gateway call and its publish
+ * transaction never hold the inbox transaction open. `afterCommit` runs on
+ * duplicate deliveries as well, which is what recovers a worker that crashed
+ * between the inbox commit and the publish.
+ */
+function summaryDueHandler(runtime?: WeeklyGatewayRuntimeV1): QueueJobHandler {
+  const base = {
+    eventType: "WeeklySummaryDue",
+    eventVersion: "v1" as const,
+    handle: runtime === undefined ? handleSummaryDue : claimSummaryDue,
+  };
+  if (runtime === undefined) {
+    return Object.freeze(base);
+  }
+  return Object.freeze({
+    ...base,
+    async afterCommit(
+      envelope: VersionedJobEnvelope,
+      outcomeCode: string,
+    ): Promise<void> {
+      if (outcomeCode !== "WEEKLY_SUMMARY_CLAIMED") {
+        return;
+      }
+      await runtime.executeIntent({
+        guardEpochs: envelope.guardEpochs,
+        intentId: envelope.aggregateRef,
+        intentRevision: envelope.aggregateRevision,
+      });
+    },
   });
 }
 
 async function handleSourceChanged(
   envelope: VersionedJobEnvelope,
   transaction: QueueTransaction,
+  intentSummaryVersion: string,
 ): Promise<string> {
   const sourceEvent = await resolveSourceEvent(envelope, transaction);
   if (sourceEvent === undefined) {
@@ -238,10 +284,17 @@ async function handleSourceChanged(
     `INSERT INTO daily_energy.app_weekly_summary_intent
       (id,"windowId","sourceFingerprint",revision,state,"summaryVersion",
        "updatedAt","retentionPolicyVersion","retentionScope","retentionAnchorAt")
-     VALUES ($1::uuid,$2::uuid,$3,1,'RUNNING','weekly-template-v1',
-             $5::timestamptz,$4,'DAY',$5::timestamptz)
+     VALUES ($1::uuid,$2::uuid,$3,1,'RUNNING',$5,
+             $6::timestamptz,$4,'DAY',$6::timestamptz)
      ON CONFLICT ("windowId","sourceFingerprint") DO NOTHING`,
-    [intentId, window.windowId, fingerprint, RETENTION_POLICY_VERSION, now],
+    [
+      intentId,
+      window.windowId,
+      fingerprint,
+      RETENTION_POLICY_VERSION,
+      intentSummaryVersion,
+      now,
+    ],
   );
   await insertSummaryDueOutbox(transaction, {
     intentId,
@@ -251,24 +304,41 @@ async function handleSourceChanged(
   return "WEEKLY_SUMMARY_QUEUED";
 }
 
-async function handleSummaryDue(
+interface SummaryClaimV1 {
+  readonly aggregate: ReturnType<typeof WeeklyAggregateFactsSchema.parse>;
+  readonly intent: IntentRow;
+  readonly plan: ReturnType<typeof WeeklyExpressionPlanSchema.parse>;
+}
+
+type SummaryInspectionV1 =
+  | { readonly claim: SummaryClaimV1; readonly kind: "READY" }
+  | { readonly kind: "SETTLED"; readonly outcome: string };
+
+/**
+ * Everything both modes must agree on before any expression is produced: the
+ * intent is still live, the account may publish, the intent still matches the
+ * queued revision and guard epochs, and the frozen aggregate and plan are
+ * internally consistent. Every rejection here settles the intent, so a stale
+ * source can never be published later by a retry.
+ */
+async function inspectSummaryDue(
   envelope: VersionedJobEnvelope,
   transaction: QueueTransaction,
-): Promise<string> {
+): Promise<SummaryInspectionV1> {
   const intent = await readIntent(transaction, envelope.aggregateRef, true);
   if (intent === undefined) {
-    return "SOURCE_MISSING";
+    return { kind: "SETTLED", outcome: "SOURCE_MISSING" };
   }
   await lockAccount(transaction, intent.accountId);
   const current = await readIntent(transaction, envelope.aggregateRef, true);
   if (current === undefined) {
-    return "SOURCE_MISSING";
+    return { kind: "SETTLED", outcome: "SOURCE_MISSING" };
   }
   if (current.state === "SUCCEEDED") {
-    return "WEEKLY_SUMMARY_EXISTS";
+    return { kind: "SETTLED", outcome: "WEEKLY_SUMMARY_EXISTS" };
   }
-  if (current.state === "CANCELLED" || current.state === "FAILED") {
-    return "WEEKLY_SUMMARY_TERMINAL";
+  if (current.state === "CANCELLED" || current.state === "TERMINAL_FAILED") {
+    return { kind: "SETTLED", outcome: "WEEKLY_SUMMARY_TERMINAL" };
   }
   const guard = await readWeeklyGuard(
     transaction,
@@ -277,7 +347,7 @@ async function handleSummaryDue(
   );
   if (guard.status !== "ALLOWED") {
     await cancelIntent(transaction, current, "WEEKLY_GUARD_BLOCKED");
-    return "SOURCE_BLOCKED";
+    return { kind: "SETTLED", outcome: "SOURCE_BLOCKED" };
   }
   if (
     envelope.aggregateRevision !== current.intentRevision ||
@@ -285,10 +355,10 @@ async function handleSummaryDue(
     !epochsMatch(envelope.guardEpochs, guard)
   ) {
     await cancelIntent(transaction, current, "WEEKLY_SOURCE_STALE");
-    return "SOURCE_STALE";
+    return { kind: "SETTLED", outcome: "SOURCE_STALE" };
   }
-  let aggregate: ReturnType<typeof WeeklyAggregateFactsSchema.parse>;
-  let plan: ReturnType<typeof WeeklyExpressionPlanSchema.parse>;
+  let aggregate: SummaryClaimV1["aggregate"];
+  let plan: SummaryClaimV1["plan"];
   try {
     aggregate = WeeklyAggregateFactsSchema.parse(current.aggregateFactsPayload);
     plan = WeeklyExpressionPlanSchema.parse(current.expressionPlanPayload);
@@ -301,7 +371,48 @@ async function handleSummaryDue(
   ) {
     throw new QueueTerminalError("TERMINAL_WEEKLY_BINDING_INVALID");
   }
-  const expression = renderControlledWeeklyExpression(aggregate, plan);
+  return {
+    claim: { aggregate, intent: current, plan },
+    kind: "READY",
+  };
+}
+
+/**
+ * Gateway mode. The inbox transaction only proves the intent is still worth
+ * publishing for; the expression and the publication happen in
+ * `afterCommit`, in the runtime's own transactions.
+ */
+async function claimSummaryDue(
+  envelope: VersionedJobEnvelope,
+  transaction: QueueTransaction,
+): Promise<string> {
+  try {
+    const inspection = await inspectSummaryDue(envelope, transaction);
+    return inspection.kind === "SETTLED"
+      ? inspection.outcome
+      : "WEEKLY_SUMMARY_CLAIMED";
+  } catch (error) {
+    if (!(error instanceof QueueTerminalError)) {
+      throw error;
+    }
+    await markIntentTerminal(transaction, envelope.aggregateRef, error.code);
+    return "WEEKLY_SUMMARY_INTENT_TERMINAL";
+  }
+}
+
+async function handleSummaryDue(
+  envelope: VersionedJobEnvelope,
+  transaction: QueueTransaction,
+): Promise<string> {
+  const inspection = await inspectSummaryDue(envelope, transaction);
+  if (inspection.kind === "SETTLED") {
+    return inspection.outcome;
+  }
+  const current = inspection.claim.intent;
+  const expression = renderControlledWeeklyExpression(
+    inspection.claim.aggregate,
+    inspection.claim.plan,
+  );
   const now = await databaseNow(transaction);
   const previous = await transaction.execute<{
     readonly revision: number;
@@ -322,7 +433,7 @@ async function handleSummaryDue(
     aggregate_facts_ref: current.snapshotId,
     contract: "weekly-summary",
     expression,
-    expression_plan: plan,
+    expression_plan: inspection.claim.plan,
     expression_version: "weekly-expression-v1",
     privacy_fallbacks: {},
     provenance: {
@@ -334,7 +445,7 @@ async function handleSummaryDue(
     published_at: now.toISOString(),
     schema_version: "1.0.0",
     source_dependencies: [],
-    source_fingerprint: aggregate.source_fingerprint,
+    source_fingerprint: inspection.claim.aggregate.source_fingerprint,
     summary_id: summaryId,
     summary_revision: summaryRevision,
     ...(previous.rows[0] === undefined
@@ -513,6 +624,25 @@ async function cancelIntent(
       WHERE id=$1::uuid AND revision=$3
         AND state IN ('RUNNING','RETRYABLE_FAILED')`,
     [intent.intentId, reasonCode, intent.intentRevision],
+  );
+}
+
+/**
+ * Settles an intent whose frozen inputs can never become publishable. This runs
+ * inside the inbox transaction on the success path, so it survives: a terminal
+ * queue outcome alone would leave the intent RUNNING forever.
+ */
+async function markIntentTerminal(
+  transaction: QueueTransaction,
+  intentId: string,
+  reasonCode: string,
+): Promise<void> {
+  await transaction.execute(
+    `UPDATE daily_energy.app_weekly_summary_intent
+        SET state='TERMINAL_FAILED',revision=revision+1,"terminalReasonCode"=$2,
+            "updatedAt"=now()
+      WHERE id=$1::uuid AND state IN ('RUNNING','RETRYABLE_FAILED')`,
+    [intentId, reasonCode.slice(0, REASON_CODE_LIMIT)],
   );
 }
 
