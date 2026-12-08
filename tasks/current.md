@@ -4,9 +4,9 @@
 - **最后更新**：2026-12-08
 - **当前阶段**：Phase 3 — AI 陪伴层
 - **当前任务**：AI-011 — 实现七天 AI 总结
-- **任务状态**：In Progress（阶段 1 已随 PR #219 合并；阶段 2A 已随 [PR #222](https://github.com/WeiHan1996/DailyEnergy/pull/222) squash 合并；阶段 2B 未开始）
+- **任务状态**：In Progress（阶段 1 已随 PR #219 合并；阶段 2A 已随 [PR #222](https://github.com/WeiHan1996/DailyEnergy/pull/222) squash 合并；阶段 2B 已在 Draft PR 提交，待 CI 与 owner 审核）
 - **任务 Profile**：`security`（按 `AI-*` 路由；只引用真实数据、不改 Weekly 聚合事实；`pnpm agent:prepare AI-011 --remote --deep` 于 2026-11-27 返回 READY，Remote/node/pnpm/dependencies/github 全部 PASS）
-- **工作分支**：`agent/status-ai011-phase2a-closeout`（状态同步，基于 `main@7717e59`）；阶段 2A 分支 `agent/ai011-weekly-runtime-wiring` 已随 PR #222 合并；阶段 1 分支 `agent/ai011-weekly-ai-summary` 已随 PR #219 合并；状态同步分支 `agent/status-ai011-phase1-closeout` 已随 PR #220 合并
+- **工作分支**：`agent/ai011-source-registry-weekly-corpus`（阶段 2B，叠在状态同步分支 `agent/status-ai011-phase2a-closeout` / PR #223 之上；#223 合并后需 rebase 到 main）；状态同步分支基于 `main@7717e59`；阶段 2A 分支 `agent/ai011-weekly-runtime-wiring` 已随 PR #222 合并；阶段 1 分支 `agent/ai011-weekly-ai-summary` 已随 PR #219 合并；状态同步分支 `agent/status-ai011-phase1-closeout` 已随 PR #220 合并
 - **任务 Issue**：[AI-011 Issue #84](https://github.com/WeiHan1996/DailyEnergy/issues/84)
 - **当前 PR**：无（阶段 2A 的 [PR #222](https://github.com/WeiHan1996/DailyEnergy/pull/222) 在 exact head `9bdfc2da0c5e83bbe3e3816c28a015c61a04e6c5` / CI run `47671229077` / 11 checks 通过且 exact-head verifier 成功后 squash 合并为 `7717e5962ae5a3a8afed21a9122446c7ac351590`；merged-main CI run `48002335919` 11/11 SUCCESS）；阶段 1 的 PR #219 已 squash 合并为 `4b750c0c8e51dc665c36e1d7f3632a83c98f1a88`，merged-main CI run `45952777316` 11/11 SUCCESS；状态同步 PR #220 已合并为 `d59ceff`
 - **上一完成任务**：AI-010 Done；[PR #216](https://github.com/WeiHan1996/DailyEnergy/pull/216) final head `14e1d578a3d75d50ab1c3cc2e03b35f730448cba` / CI run `44498557766` / 11 checks 通过且 exact-head verifier 成功后 squash 合并为 `6a9f6edf1a187fb122fe0a490b41d2c4681a9508`；Issue #79 Closed；其 post-merge main CI 因无关的 effect 告警失败，由 [PR #217](https://github.com/WeiHan1996/DailyEnergy/pull/217) final head `78463419155def8b38267aae6da6183e47f085a3` / CI run `45426801973` / 11 checks 通过且 exact-head verifier 成功后 squash 合并为 `1cee30ba5435d86eb5ffa41fbc477597b4eb3a1b`；merged-main CI run `45427730633` 11/11 SUCCESS
@@ -18,7 +18,7 @@
 - **延期任务**：C-015 保持 Blocked；production origin/image/Release Manifest bundle、处理主体/位置/受托方/跨境、最终用户说明与合格 Legal review 继续延期并阻塞 Production/RC
 - **依赖边界**：AI-011 的前置 C-013、AI-003、AI-004、AI-006、AI-009 均已 Done；AI-011 的依赖与权威来源只在收到明确启动指令后通过 `pnpm agent:prepare AI-011 --remote --deep` 恢复，不在本状态收尾中预判或实施；Daily v2 为 STAGED，Daily/Weekly v1 继续无记忆；C-015 继续独立阻塞 Production/RC
 - **环境边界**：`DEV_LITE_ACCEPTED / LOCAL_SYNTHETIC_OBJECT_ONLY / REAL_USER_DATA_PROHIBITED / PRODUCTION_INELIGIBLE`
-- **下一候选动作**：阶段 2B（Source registry 与 Weekly 评测语料）另开分支与 PR，开工前先运行 `pnpm agent:prepare AI-011 --remote --deep`；另有一个待处理小项：`docs/ai/weekly-summary-schema.md:509,726` 的示例含“一天”，会被严格 Weekly 校验器拒绝，需在阶段 2B 或单独文档修正中处理
+- **下一候选动作**：先由 owner 审核并合并状态同步 PR #223，再 rebase 并审核阶段 2B Draft PR；2B 合并后 AI-011 的自动化部分收尾，剩余 Weekly 条目（G12-B08、E16-P11、E16-R09、E16-O09）需要真实 provider 与 MODEL/HUMAN/LOAD 证据，继续 PLANNED；另有一个待处理小项：`docs/ai/weekly-summary-schema.md:509,726` 的示例含“一天”，会被严格 Weekly 校验器拒绝，需在阶段 2B 或单独文档修正中处理
 - **Phase Gate 结论**：`GO_FOR_PHASE_3_DEVELOPMENT / PRODUCTION_AND_RC_NO_GO`（owner accepted；C-017 merged and closed）
 
 ## 2026-12-04 AI-011 阶段 2A：Weekly Gateway 运行时接线
@@ -46,6 +46,17 @@
 - 修复 `61af956`：重放改为断言 `duplicate: true` 与记录的结果（并保留“只发布一次”的计数断言），另用同一 intent 的新 `eventId` 覆盖真正会返回 `WEEKLY_SUMMARY_EXISTS` 的分支；只改用例；
 - 本机验证限制不变：没有本地 PostgreSQL（Docker Desktop 引擎不可用），真实 PostgreSQL 用例只能由 CI 的 `db-integration` lane 执行；本机 `database:test` 因 Windows 路径被解析成 `D:\D:\…` 失败，与本次改动无关（该步骤在 CI 一直通过）；
 - 下一步：11 项检查在 PR 当前 head 上全绿后运行 `node tooling/ci/verify-pr-merge-gate.mjs 222 <headSha>`，再由 owner 明确批准 squash 合并；未获批准前不合并。
+
+## 2026-12-08 AI-011 阶段 2B：FAILED 路径证明与 Source registry 登记
+
+- owner 于 2026-12-08 指示“Start 2B”，并选择“窄范围：证明 FAILED 路径”；授权不包含真实 provider、密钥、真实用户、Production、RC、Alpha 或公网服务操作；
+- `pnpm agent:prepare AI-011 --remote` 先后因本地 main 落后和 `tasks/current.md` 仍把已合并的 PR #222 记为当前 PR 返回 BLOCKED；前者用 fast-forward 修正本地 ref，后者由状态同步 PR #223 修正，本分支叠在其上；
+- 目标文件：新增 `tests/registry/ai011-evidence-manifest.json`；修改 `tests/registry/source-sets.json`（登记 manifest）、`tests/registry/coverage-registry.json`（由 `registry:write` 生成）、`tests/registry/source-registry.test.mjs` 与 `tests/phase-gate/phase-gate.test.mjs`（计数 720/292 → 722/290，并断言 AI-011 只登记 `G12-F05`、`P13-W17`，且 `G12-B08`/`E16-P11`/`E16-R09`/`E16-O09` 仍为 PLANNED）、`weekly-aggregate.test.ts` 与 `ai011-weekly-gateway.test.mjs`；不改 migration、数据库权限、运行时代码、`docs/ai/evaluation-corpus.json` 及其指纹、`weekly-template-v1/v2`；
+- 新证明：单元用例证明 FAILED 视图只拿掉表达，与其他状态视图仅 `summary_status` 不同，七槽位、四指标、缺失日不补齐且不外泄原因/指纹/来源；真实 PostgreSQL 用例新增一个阶段：冻结 plan 不可解析时 claim 把 intent 置为 `TERMINAL_FAILED`（`TERMINAL_WEEKLY_CONTRACT_INVALID`），真实 store 返回 `FAILED` 视图，provider/attempt 为 0；
+- Source registry：`722/1012 COVERED`、`290 PLANNED`、`0 NA_WITH_REASON`、`0 UNMAPPED`；`G12-F05` 与 `P13-W17` 提升为 COVERED；
+- 诚实边界：该证明覆盖“冻结 plan 不可恢复”这一条 FAILED 路径，不冒充“provider 多次失败后全路径失败”；后者需要真实 attempt store，留给真实 provider 任务。`G12-B08` 需要容量池，`E16-P11/R09/O09` 需要 MODEL/HUMAN/LOAD，均保持 PLANNED；
+- 本机验证：`weekly-aggregate.test.ts` 7/7、`registry:check` 与 `registry:test` 5/5、phase-gate 12/12 通过，prettier 与 eslint 通过；真实 PostgreSQL 用例仍只能由 CI 的 `db-integration` 执行（本机无 Docker 引擎）；
+- 未处理：`docs/ai/weekly-summary-schema.md:509,726` 示例含“一天”，严格 Weekly 校验器会拒绝，需单独文档修正；
 
 ## 2026-12-08 AI-011 阶段 2A post-merge 收尾
 
