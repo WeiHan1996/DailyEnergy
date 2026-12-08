@@ -576,8 +576,10 @@ test(
         "weekly-template-v2",
       );
 
-      // A safety overlay that arrives between the claim and the Gateway call
-      // blocks publication without touching the published revision.
+      // G12-F05 / P13-W17: when no expression path can be produced the summary
+      // is FAILED, yet the seven slots, metrics and counts stay readable. A frozen
+      // plan that no longer parses is the one failure the runtime cannot recover
+      // from, so it must settle the intent instead of leaving it RUNNING.
       await correctCheckin(admin, currentCheckin, 4, {
         energy: "HIGH",
         mood: "GOOD",
@@ -590,6 +592,73 @@ test(
             "background-projection",
             sourceHandler,
             sourceEnvelope(currentCheckin, 4),
+          )
+        ).outcomeCode,
+        "WEEKLY_SUMMARY_QUEUED",
+      );
+      const failedDue = (await queueStore.listWeeklyDue(10))[0];
+      await admin.query(
+        `UPDATE app_weekly_source_snapshot SET "expressionPlanPayload"='{}'::jsonb
+          WHERE "sourceFingerprint"=(
+            SELECT "sourceFingerprint" FROM app_weekly_summary_intent
+             WHERE id=$1::uuid)`,
+        [failedDue.aggregateRef],
+      );
+      assert.equal(
+        (
+          await consume(
+            queueStore,
+            "background-weekly-summary",
+            dueHandler,
+            failedDue,
+          )
+        ).outcomeCode,
+        "WEEKLY_SUMMARY_INTENT_TERMINAL",
+      );
+      await dueHandler.afterCommit(failedDue, "WEEKLY_SUMMARY_INTENT_TERMINAL");
+      assert.deepEqual(
+        (
+          await admin.query(
+            `SELECT state::text AS state,"terminalReasonCode"
+               FROM app_weekly_summary_intent WHERE id=$1::uuid`,
+            [failedDue.aggregateRef],
+          )
+        ).rows[0],
+        {
+          state: "TERMINAL_FAILED",
+          terminalReasonCode: "TERMINAL_WEEKLY_CONTRACT_INVALID",
+        },
+      );
+      const failedView = await weekly.get({
+        accountId,
+        endProductDate: "2026-08-24",
+      });
+      assert.equal(failedView.status, "FOUND");
+      assert.equal(failedView.value.summary_status, "FAILED");
+      assert.equal(failedView.value.summary, undefined);
+      assert.equal(failedView.value.days.length, 7);
+      assert.equal(failedView.value.metrics.length, 4);
+      assert.equal(failedView.value.coverage.real_state_day_count, 3);
+      assert.equal(failedView.value.coverage.missing_dates.length, 4);
+      assert.doesNotMatch(
+        JSON.stringify(failedView.value),
+        /TERMINAL_|CONTRACT_INVALID|expressionPlan/u,
+      );
+
+      // A safety overlay that arrives between the claim and the Gateway call
+      // blocks publication without touching the published revision.
+      await correctCheckin(admin, currentCheckin, 5, {
+        energy: "HIGH",
+        mood: "GOOD",
+        sleep: "GOOD",
+      });
+      assert.equal(
+        (
+          await consume(
+            queueStore,
+            "background-projection",
+            sourceHandler,
+            sourceEnvelope(currentCheckin, 5),
           )
         ).outcomeCode,
         "WEEKLY_SUMMARY_QUEUED",
@@ -646,6 +715,8 @@ test(
                  WHERE state='SUCCEEDED') AS succeeded,
                (SELECT count(*)::int FROM app_weekly_summary_intent
                  WHERE state='CANCELLED') AS cancelled,
+               (SELECT count(*)::int FROM app_weekly_summary_intent
+                 WHERE state='TERMINAL_FAILED') AS failed,
                (SELECT count(*)::int FROM app_weekly_window
                  WHERE "currentSummaryRef" IS NOT NULL) AS "currentPointers"`,
           )
@@ -653,7 +724,10 @@ test(
         {
           attempts: 0,
           cancelled: 2,
-          // The fourth source revision cleared the window pointer, so the last
+          // The unparseable plan settled as TERMINAL_FAILED and never reached a
+          // provider, an attempt or a published revision.
+          failed: 1,
+          // The fifth source revision cleared the window pointer, so the last
           // published revision is retained as history but is no longer current.
           currentPointers: 0,
           invocations: 2,

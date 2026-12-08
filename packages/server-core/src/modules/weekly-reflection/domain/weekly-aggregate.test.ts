@@ -231,6 +231,43 @@ describe("weekly-aggregate-v1", () => {
     );
   });
 
+  it("keeps the seven slots, metrics and counts readable when every expression path failed", () => {
+    const derivation = deriveWeeklyAggregate(
+      source(
+        DATES.map((date, index) =>
+          index < 5 ? recordedDay(date, index) : missingDay(date),
+        ),
+      ),
+    );
+    expect(derivation.expressionPlan).toBeDefined();
+    const failed = createClientWeeklySummaryView({
+      aggregate: derivation.aggregate,
+      summaryStatus: "FAILED",
+    });
+    const invalidated = createClientWeeklySummaryView({
+      aggregate: derivation.aggregate,
+      summaryStatus: "INVALIDATED",
+    });
+    expect(ClientWeeklySummaryViewSchema.safeParse(failed).success).toBe(true);
+    expect(failed.summary_status).toBe("FAILED");
+    expect(failed.summary).toBeUndefined();
+    // FAILED withholds only the expression: the factual layer is byte-equal to
+    // the one any other status carries, and missing days are not back-filled.
+    expect({ ...failed, summary_status: "X" }).toEqual({
+      ...invalidated,
+      summary_status: "X",
+    });
+    expect(failed.days).toHaveLength(7);
+    expect(failed.metrics).toHaveLength(4);
+    expect(failed.coverage.missing_dates).toEqual([DATES[5], DATES[6]]);
+    expect(failed.days.slice(5).every((day) => day.state === "MISSING")).toBe(
+      true,
+    );
+    expect(JSON.stringify(failed)).not.toMatch(
+      /TERMINAL_|reason|error|source_fingerprint|source_ref|provider|model/u,
+    );
+  });
+
   it("is byte-stable for the same accepted source", () => {
     const input = source(DATES.map((date, index) => recordedDay(date, index)));
     expect(JSON.stringify(deriveWeeklyAggregate(input))).toBe(
