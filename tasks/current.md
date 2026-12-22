@@ -4,17 +4,24 @@
 - **最后更新**：2026-12-23
 - **当前阶段**：Phase 3 — AI 陪伴层
 - **当前任务**：AI-012 — 实现内容安全分类与同步 Input Gate
-- **任务状态**：Ready
+- **任务状态**：In Progress（第一阶段，#82 保持开启）
 - **任务 Profile**：`security`
-- **工作分支**：尚未创建。先核对 AI-011 收尾后的 main。
+- **工作分支**：`agent/ai012-input-decision`，基于 `main@214474b`
 - **任务 Issue**：[AI-012 Issue #82](https://github.com/WeiHan1996/DailyEnergy/issues/82)
 - **当前 PR**：无
 - **上一完成任务**：AI-011 Done，范围限于七天总结的合成数据开发与确定性验证。真实模型、负载与人工评测未验收。
 - **依赖边界**：AI-001、AI-004、AI-008 均已 Done。Daily v2 仍为 STAGED，Daily/Weekly v1 继续无记忆。
-- **下一动作**：已获准启动 AI-012。收尾合并并确认 #84 关闭后，运行 `pnpm agent:prepare AI-012 --remote --deep`，读取全部权威来源和 #82，核对各入口、事务边界、受限事件与 S15 测试证据后限定首个 PR。
+- **下一动作**：完成第一阶段服务端决策和合成回归后提交独立 Draft PR，等待 owner 审核。后续先验证受限事务和权限，再接入各业务入口。
 - **验收后下一项**：[AI-013 高风险固定响应](https://github.com/WeiHan1996/DailyEnergy/issues/86) 保持 Planned。
 - **环境边界**：`DEV_LITE_ACCEPTED / LOCAL_SYNTHETIC_OBJECT_ONLY / REAL_USER_DATA_PROHIBITED / PRODUCTION_INELIGIBLE`
 - **Phase Gate 结论**：`GO_FOR_PHASE_3_DEVELOPMENT / PRODUCTION_AND_RC_NO_GO`。C-015 #68 的生产、隐私和法律证据独立阻塞，未授权真实 provider、真实用户、RC、生产或 Alpha。
+
+## 2026-12-23 AI-012 第一阶段
+
+- [AI-011 收尾 PR #226](https://github.com/WeiHan1996/DailyEnergy/pull/226) 提交 `a910159` 的 CI `51105637689` 11/11 和仓库合并校验通过，合并为 `214474b`，签名有效且文件树一致。main CI `51106433979` 11/11 通过，#84 已关闭。收尾提交按交接后的 AI-012 安全配置通过本地全量与五组任务自动检查，人工证据状态独立。
+- `pnpm agent:prepare AI-012 --remote --deep` 返回 READY。已核对 #82 和 S-15、S-16、S-21、S-22、S-23、S-29～S-31 的输入、隐私、故障和证据要求。称呼入口还需接线，晚间与事项目前默认使用不可用的分类器，支持说明尚未实现提交。已有受限存储需要独立验证权限、过期、幂等和取消。
+- owner 已批准在 #82 追加三段清单，本次仅实现第一阶段。仅处理一个可检查字段，规则优先，分类器未知、异常、超时或版本不符时阻断普通路径。未经独立评测的规则与分类器均不激活。
+- 第二阶段覆盖受限状态、事件、事务、资源接口与最小权限，第三阶段覆盖四个业务入口及跨层证据。按实际证据更新 registry。#86 负责固定响应和受控恢复。
 
 ## 2026-12-23 AI-011 开发收尾和依赖修复
 
