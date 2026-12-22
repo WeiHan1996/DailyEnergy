@@ -363,6 +363,28 @@ describe("AI-012 single-field Safety decisions", () => {
     expect(classify.mock.calls[1]![1].aborted).toBe(false);
   });
 
+  it.each(["resolve", "reject"])(
+    "aborts when the classifier settles with %s before a delayed timer runs",
+    async (outcome) => {
+      const clock = vi.spyOn(performance, "now").mockReturnValue(0);
+      try {
+        const { gate, classify } = setup();
+        classify.mockImplementationOnce(async () => {
+          clock.mockReturnValue(1001);
+          if (outcome === "reject") {
+            throw new Error("Synthetic failure");
+          }
+          return clear;
+        });
+
+        expect(await gate.decide(input, subjectKey)).toEqual(blocked);
+        expect(classify.mock.calls[0]![1].aborted).toBe(true);
+      } finally {
+        clock.mockRestore();
+      }
+    },
+  );
+
   it("S15-I10 aborts at the deadline and discards a late clear without retry", async () => {
     vi.useFakeTimers();
     const { gate, classify } = setup();

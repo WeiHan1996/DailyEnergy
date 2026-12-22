@@ -39,19 +39,23 @@ async function classifyWithinDeadline(
       controller.abort();
     }, timeoutMs);
   });
+  let result: unknown;
   try {
-    const result = await Promise.race([
+    result = await Promise.race([
       classifier.classify(field, controller.signal),
       timeout,
     ]);
-    // A busy event loop can delay the timer beyond the classifier's return.
-    if (performance.now() >= deadline || controller.signal.aborted) {
-      return undefined;
-    }
-    return result;
+  } catch {
+    controller.abort();
+    return undefined;
   } finally {
     clearTimeout(timer);
   }
+  // A busy event loop can delay the timer beyond the classifier's return.
+  if (performance.now() >= deadline) {
+    controller.abort();
+  }
+  return controller.signal.aborted ? undefined : result;
 }
 
 /** Run before the command transaction. A decision never clears a live Safety overlay. */
