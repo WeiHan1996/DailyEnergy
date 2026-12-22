@@ -1,7 +1,7 @@
 # DailyEnergy 文档索引
 
 - **文档状态**：Active
-- **最后更新**：2026-09-08
+- **最后更新**：2026-12-23
 - **当前阶段**：Phase 3 — AI 陪伴层
 - **路线图**：[ROADMAP.md](../ROADMAP.md)
 - **当前任务**：[tasks/current.md](../tasks/current.md)
@@ -179,17 +179,17 @@ ROADMAP 属于长期计划，审核后使用 Accepted；AGENTS、INDEX 和 tasks
 
 ### 7.6 工程架构与交付
 
-| 文件                                                                                                                                                                                                   | 状态        | 目的                                                                                                                | 主要依赖                                                      |
-| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ----------- | ------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------- |
-| [docs/technical/architecture.md](./technical/architecture.md)                                                                                                                                          | Accepted    | 系统上下文、运行时、事务、outbox/inbox、Worker 与故障恢复                                                           | Gateway、database、API、ADR-0006                              |
-| [docs/technical/repository-structure.md](./technical/repository-structure.md)                                                                                                                          | Accepted    | Monorepo 目录、app/package/module、public exports 与依赖 Gate                                                       | architecture、ADR-0006                                        |
-| [docs/technical/testing.md](./technical/testing.md)                                                                                                                                                    | Accepted    | 静态、单元、数据库、契约、端到端、恢复与 AI 测试矩阵；public `main` 平台强制合并控制                                | schemas、API、architecture、repository-structure              |
-| [docs/technical/deployment.md](./technical/deployment.md)                                                                                                                                              | Accepted    | 环境、Compose、配置/密钥、release 容器与 TLS proxy 能力收敛、current reconciliation、发布、迁移、回滚、备份与恢复   | architecture、repository-structure、testing、privacy          |
-| [docs/technical/observability.md](./technical/observability.md)                                                                                                                                        | Accepted    | 日志、Trace、指标、SLO、告警、Runbook 与 AI/基础设施成本                                                            | metrics、Gateway、privacy、incident、architecture、deployment |
-| [docs/technical/database-implementation.md](./technical/database-implementation.md)                                                                                                                    | Implemented | PostgreSQL 18 / Prisma 7、迁移、角色、seed、drift、SQL/TX 与恢复证据                                                | database、testing、deployment、ADR-0005、Issue #44            |
-| [docker/observability/contract.json](../docker/observability/contract.json)                                                                                                                            | Implemented | E-013 vendor-neutral 信号、字段/平面/基数、期限、成本与 Production blocked Gate                                     | observability、privacy、deployment                            |
-| [tests/README.md](../tests/README.md)                                                                                                                                                                  | Active      | E-010 registry/harness、E-011/E-016 CI/仓库控制、E-013/E-014 Gate、E-017 DEV_LITE 与 AI-005～AI-008 确定性证据入口  | testing、deployment、现有 DB/queue/API/Admin/miniapp evidence |
-| [Phase 1](https://github.com/WeiHan1996/DailyEnergy/milestone/1) / [Phase 2](https://github.com/WeiHan1996/DailyEnergy/milestone/2) / [Phase 3](https://github.com/WeiHan1996/DailyEnergy/milestone/3) | Active      | 54 个 Issues 绑定三个真实 Milestone；AI-010 已完成，AI-011 In Progress（阶段 1 已合并）；C-015 外部证据独立 Blocked | Accepted Phase 0B/1/2 specs、Phase 2 Gate、AI-010 #79         |
+| 文件                                                                                                                                                                                                   | 状态        | 目的                                                                                                               | 主要依赖                                                      |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ----------- | ------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------- |
+| [docs/technical/architecture.md](./technical/architecture.md)                                                                                                                                          | Accepted    | 系统上下文、运行时、事务、outbox/inbox、Worker 与故障恢复                                                          | Gateway、database、API、ADR-0006                              |
+| [docs/technical/repository-structure.md](./technical/repository-structure.md)                                                                                                                          | Accepted    | Monorepo 目录、app/package/module、public exports 与依赖 Gate                                                      | architecture、ADR-0006                                        |
+| [docs/technical/testing.md](./technical/testing.md)                                                                                                                                                    | Accepted    | 静态、单元、数据库、契约、端到端、恢复与 AI 测试矩阵；public `main` 平台强制合并控制                               | schemas、API、architecture、repository-structure              |
+| [docs/technical/deployment.md](./technical/deployment.md)                                                                                                                                              | Accepted    | 环境、Compose、配置/密钥、release 容器与 TLS proxy 能力收敛、current reconciliation、发布、迁移、回滚、备份与恢复  | architecture、repository-structure、testing、privacy          |
+| [docs/technical/observability.md](./technical/observability.md)                                                                                                                                        | Accepted    | 日志、Trace、指标、SLO、告警、Runbook 与 AI/基础设施成本                                                           | metrics、Gateway、privacy、incident、architecture、deployment |
+| [docs/technical/database-implementation.md](./technical/database-implementation.md)                                                                                                                    | Implemented | PostgreSQL 18 / Prisma 7、迁移、角色、seed、drift、SQL/TX 与恢复证据                                               | database、testing、deployment、ADR-0005、Issue #44            |
+| [docker/observability/contract.json](../docker/observability/contract.json)                                                                                                                            | Implemented | E-013 vendor-neutral 信号、字段/平面/基数、期限、成本与 Production blocked Gate                                    | observability、privacy、deployment                            |
+| [tests/README.md](../tests/README.md)                                                                                                                                                                  | Active      | E-010 registry/harness、E-011/E-016 CI/仓库控制、E-013/E-014 Gate、E-017 DEV_LITE 与 AI-005～AI-008 确定性证据入口 | testing、deployment、现有 DB/queue/API/Admin/miniapp evidence |
+| [Phase 1](https://github.com/WeiHan1996/DailyEnergy/milestone/1) / [Phase 2](https://github.com/WeiHan1996/DailyEnergy/milestone/2) / [Phase 3](https://github.com/WeiHan1996/DailyEnergy/milestone/3) | Active      | 54 个 Issues 绑定三个真实 Milestone；AI-011 开发已完成，AI-012 Ready；C-015 外部证据独立 Blocked                   | Accepted Phase 0B/1/2 specs、Phase 2 Gate、AI-012 #82         |
 
 ### 7.7 Phase Gate
 
@@ -262,22 +262,12 @@ Phase 1 开始后逐步增加：
 
 ## 12. 当前读取顺序
 
-Phase 0B、Phase 1 和 Phase 2 已结束；D-001～D-005、E-001～E-017、C-001～C-014/C-016/C-017 与 AI-001～AI-010 已完成。AI-011 In Progress，阶段 1（Weekly 发布装配与回退模板 v2）已随 PR #219 合并，阶段 2（运行时接线）待 owner 确认范围后开始。C-015 的 Production/Privacy/Legal 外部证据继续 Blocked，Production/RC 保持 `NO_GO`。读取顺序：
+Phase 0B、Phase 1 和 Phase 2 已结束。D-001～D-005、E-001～E-017、C-001～C-014/C-016/C-017 与 AI-001～AI-011 已完成开发。[七天总结 Schema](./ai/weekly-summary-schema.md) 的表达和客户端示例已与严格校验器对齐。AI-012 为 Ready。C-015 的外部证据继续 Blocked，Production/RC 保持 `NO_GO`。
 
-1. AGENTS.md；
-2. README.md；
-3. ROADMAP.md；
-4. 本文；
-5. tasks/current.md；
-6. [已关闭 C-003 Issue #55](https://github.com/WeiHan1996/DailyEnergy/issues/55)与
-   [已合并 PR #154](https://github.com/WeiHan1996/DailyEnergy/pull/154)；
-7. `docs/agent/PROJECT_CONTEXT.md` 与 Agent 工作流规范；恢复开发时再对获授权任务运行
-   `pnpm agent:prepare <TASK_ID> --remote --deep` 并读取全部 required sources；
-8. [D-003 Accepted 高保真](./design/core-flow-high-fidelity.md)、[D-004 Accepted Developer Handoff](./design/developer-handoff.md)、
-   [页面与路由清单](./design/screen-inventory.md)、[页面详细规格](./design/screen-specs.md)、
-   [交互状态](./design/interaction-states.md)、[内容布局](./design/content-layout.md)与 [S-04 Prototype Validation](./design/prototype-validation.md)；
-9. [测试策略](./technical/testing.md)、`apps/miniapp/README.md`、Accepted analytics/隐私/Safety 规范及相关实现边界；
-10. tasks/backlog.md（仅在需要重排优先级时）。
+1. 阅读根目录 `AGENTS.md`、[项目上下文](./agent/PROJECT_CONTEXT.md) 和 [当前任务](../tasks/current.md)。
+2. 运行 `pnpm agent:prepare AI-012 --remote --deep`，读取全部 required sources 和 [Issue #82](https://github.com/WeiHan1996/DailyEnergy/issues/82)。
+3. 核对 [Safety](./ai/safety.md)、[事故响应](./operations/incident-response.md)、[状态机](./product/state-machine.md)、[测试策略](./technical/testing.md)、相关 Accepted ADR、可执行契约及测试证据。
+4. 需要核对依赖或优先级时阅读 [Backlog](../tasks/backlog.md)。
 
 E-001～E-004 已分别随 PR #89、#91、#93、#96 合并并进入 Done；E-008 已随
 PR #97 squash 合并并关闭 Issue #46。E-005 已随
