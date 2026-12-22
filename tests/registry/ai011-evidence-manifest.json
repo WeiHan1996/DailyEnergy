@@ -1,0 +1,53 @@
+{
+  "manifest_version": "ai-011-evidence-v1",
+  "scope": "AI-011 Weekly Gateway runtime FAILED path: an unrecoverable frozen plan settles the intent as TERMINAL_FAILED with zero provider calls and the client keeps the seven slots, metrics and counts without any expression",
+  "authority": [
+    "docs/ai/weekly-summary-schema.md",
+    "docs/ai/gateway.md",
+    "docs/ai/safety.md",
+    "docs/technical/testing.md"
+  ],
+  "proofs": {
+    "T-AI011-FAILED-VIEW-AI-EVAL-001": {
+      "file": "packages/server-core/src/modules/weekly-reflection/domain/weekly-aggregate.test.ts",
+      "selector": "keeps the seven slots, metrics and counts readable when every expression path failed",
+      "level": "AI_EVAL",
+      "assertions": [
+        "a FAILED client view carries no summary and parses the strict client Schema",
+        "the FAILED view equals any other status view in every field except summary_status, so only the expression is withheld",
+        "missing days stay MISSING and are not back-filled, and the view exposes no reason code, error, fingerprint, source reference, provider or model"
+      ]
+    },
+    "T-AI011-FAILED-DB-INTEGRATION-001": {
+      "file": "tests/database/ai011-weekly-gateway.test.mjs",
+      "selector": "AI-011 real PostgreSQL Gateway publication, replay, staleness and guard races",
+      "level": "INTEGRATION",
+      "assertions": [
+        "against real PostgreSQL 18 an unparseable frozen plan settles the intent as TERMINAL_FAILED with a bounded reason code instead of staying RUNNING",
+        "the real store projects that intent as summary_status FAILED with seven day slots, four metrics and exact coverage counts and no summary or internal reason",
+        "the failed intent makes zero provider calls: no gateway attempt, and no extra invocation or published revision is written"
+      ]
+    }
+  },
+  "entries": [
+    {
+      "source_id": "G12-F05",
+      "status": "COVERED",
+      "proof_ids": [
+        "T-AI011-FAILED-VIEW-AI-EVAL-001",
+        "T-AI011-FAILED-DB-INTEGRATION-001"
+      ]
+    },
+    {
+      "source_id": "P13-W17",
+      "status": "COVERED",
+      "proof_ids": ["T-AI011-FAILED-VIEW-AI-EVAL-001"]
+    }
+  ],
+  "pending_evidence": {
+    "weekly_capacity": "G12-B08 (weekly pool must not exhaust the Daily reserve) stays PLANNED: the runtime makes zero provider calls and has no capacity pool to measure.",
+    "weekly_model_human_load": "E16-P11, E16-R09 and E16-O09 need MODEL/HUMAN/LOAD evidence against a real provider and stay PLANNED; no real provider, key or user data is authorized.",
+    "all_paths_failed_with_provider": "The FAILED proof covers an unrecoverable frozen plan. A provider-attempt failure sequence ending in FAILED requires the real attempt store and stays with the real-provider task.",
+    "production_authorization": "NOT_GRANTED"
+  }
+}

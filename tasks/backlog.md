@@ -3,7 +3,7 @@
 - **文档状态**：Active
 - **最后更新**：2026-12-08
 - **当前阶段**：Phase 3 — AI 陪伴层
-- **当前任务**：[AI-011 七天 AI 总结](./current.md)：In Progress（阶段 1 已随 PR #219 合并；阶段 2A 已随 [PR #222](https://github.com/WeiHan1996/DailyEnergy/pull/222) 合并，阶段 2B 未开始）；AI-010 已随 PR #216 squash 合并，其 post-merge main CI 因无关的 effect 告警失败并由 PR #217 修复后恢复 11/11 SUCCESS；v1 与真实 provider 仍未启用；C-015 的 Production/Privacy/Legal 证据继续独立 Blocked
+- **当前任务**：[AI-011 七天 AI 总结](./current.md)：In Progress（阶段 1 已随 PR #219 合并；阶段 2A 已随 [PR #222](https://github.com/WeiHan1996/DailyEnergy/pull/222) 合并，阶段 2B Draft PR 待 CI 与 owner 审核）；AI-010 已随 PR #216 squash 合并，其 post-merge main CI 因无关的 effect 告警失败并由 PR #217 修复后恢复 11/11 SUCCESS；v1 与真实 provider 仍未启用；C-015 的 Production/Privacy/Legal 证据继续独立 Blocked
 - **路线图**：[ROADMAP.md](../ROADMAP.md)
 
 ## 1. Backlog 规则
@@ -235,7 +235,7 @@ on-call/delivery/TTL、微信 DevTools/真机和完整 incident/manual RC 仍为
 | [AI-008](https://github.com/WeiHan1996/DailyEnergy/issues/77) | 重要事项           | Done        | PR #204 squash 合并为 `cd5d27f7`；merged-main CI 11/11；Issue #77 Closed         |
 | [AI-009](https://github.com/WeiHan1996/DailyEnergy/issues/78) | 结构化记忆         | Done        | PR #207 squash 合并为 `cb9b6f8d`；merged-main CI 11/11；Issue #78 Closed         |
 | [AI-010](https://github.com/WeiHan1996/DailyEnergy/issues/79) | 第 3 天风格校准    | Done        | PR #216 squash 合并为 `6a9f6edf`；main CI 由 #217 修复后 11/11；Issue #79 Closed |
-| [AI-011](https://github.com/WeiHan1996/DailyEnergy/issues/84) | 七天 AI 总结       | In Progress | 阶段 1 已合并（PR #219）；阶段 2A 已合并（PR #222）；阶段 2B 未开始            |
+| [AI-011](https://github.com/WeiHan1996/DailyEnergy/issues/84) | 七天 AI 总结       | In Progress | 阶段 1 已合并（PR #219）；阶段 2A 已合并（PR #222）；阶段 2B Draft PR 待审核     |
 | [AI-012](https://github.com/WeiHan1996/DailyEnergy/issues/82) | 内容安全分类       | Planned     | 专业边界与敏感内容                                                               |
 | [AI-013](https://github.com/WeiHan1996/DailyEnergy/issues/86) | 高风险固定响应     | Planned     | 退出普通运势流程                                                                 |
 | [AI-014](https://github.com/WeiHan1996/DailyEnergy/issues/81) | 自动人格评价       | Planned     | 质量评分和回归                                                                   |

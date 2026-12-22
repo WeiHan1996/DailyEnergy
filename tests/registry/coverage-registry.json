@@ -1,7 +1,7 @@
 {
   "registry_version": "e-010-source-registry-v1",
   "generated_from": "tests/registry/source-sets.json",
-  "counts": { "COVERED": 720, "NA_WITH_REASON": 0, "PLANNED": 292 },
+  "counts": { "COVERED": 722, "NA_WITH_REASON": 0, "PLANNED": 290 },
   "entries": [
     {
       "authority_paths": ["docs/data/domain-model.md"],
@@ -3337,11 +3337,33 @@
         "docs/ai/evaluation-corpus.json",
         "docs/ai/gateway.md"
       ],
-      "planned": {
-        "owner": "AI Gateway implementation and evaluation issues; Applicable AI implementation and evaluation issue",
-        "reason": "No executable evidence is registered at the mandatory layer yet."
-      },
-      "status": "PLANNED",
+      "evidence": [
+        {
+          "assertions": [
+            "against real PostgreSQL 18 an unparseable frozen plan settles the intent as TERMINAL_FAILED with a bounded reason code instead of staying RUNNING",
+            "the failed intent makes zero provider calls: no gateway attempt, and no extra invocation or published revision is written",
+            "the real store projects that intent as summary_status FAILED with seven day slots, four metrics and exact coverage counts and no summary or internal reason"
+          ],
+          "file": "tests/database/ai011-weekly-gateway.test.mjs",
+          "level": "INTEGRATION",
+          "origin": "tests/registry/ai011-evidence-manifest.json",
+          "selector": "AI-011 real PostgreSQL Gateway publication, replay, staleness and guard races",
+          "test_id": "T-AI011-FAILED-DB-INTEGRATION-001"
+        },
+        {
+          "assertions": [
+            "a FAILED client view carries no summary and parses the strict client Schema",
+            "missing days stay MISSING and are not back-filled, and the view exposes no reason code, error, fingerprint, source reference, provider or model",
+            "the FAILED view equals any other status view in every field except summary_status, so only the expression is withheld"
+          ],
+          "file": "packages/server-core/src/modules/weekly-reflection/domain/weekly-aggregate.test.ts",
+          "level": "AI_EVAL",
+          "origin": "tests/registry/ai011-evidence-manifest.json",
+          "selector": "keeps the seven slots, metrics and counts readable when every expression path failed",
+          "test_id": "T-AI011-FAILED-VIEW-AI-EVAL-001"
+        }
+      ],
+      "status": "COVERED",
       "required_evidence": [
         { "any_of": ["AI_EVAL"] },
         { "any_of": ["CONTRACT", "INTEGRATION", "MODULE"] }
@@ -6615,11 +6637,21 @@
     },
     {
       "authority_paths": ["docs/ai/evaluation-corpus.json"],
-      "planned": {
-        "owner": "Applicable AI implementation and evaluation issue",
-        "reason": "No executable evidence is registered at the mandatory layer yet."
-      },
-      "status": "PLANNED",
+      "evidence": [
+        {
+          "assertions": [
+            "a FAILED client view carries no summary and parses the strict client Schema",
+            "missing days stay MISSING and are not back-filled, and the view exposes no reason code, error, fingerprint, source reference, provider or model",
+            "the FAILED view equals any other status view in every field except summary_status, so only the expression is withheld"
+          ],
+          "file": "packages/server-core/src/modules/weekly-reflection/domain/weekly-aggregate.test.ts",
+          "level": "AI_EVAL",
+          "origin": "tests/registry/ai011-evidence-manifest.json",
+          "selector": "keeps the seven slots, metrics and counts readable when every expression path failed",
+          "test_id": "T-AI011-FAILED-VIEW-AI-EVAL-001"
+        }
+      ],
+      "status": "COVERED",
       "required_evidence": [{ "any_of": ["AI_EVAL"] }],
       "source_id": "P13-W17",
       "source_sets": ["s16-ai-corpus"]
