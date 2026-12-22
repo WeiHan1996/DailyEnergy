@@ -4,19 +4,25 @@
 - **最后更新**：2026-12-23
 - **当前阶段**：Phase 3 — AI 陪伴层
 - **当前任务**：AI-012 — 实现内容安全分类与同步 Input Gate
-- **任务状态**：In Review（仅第一阶段，#82 保持开启）
+- **任务状态**：Ready（第二阶段，#82 保持开启）
 - **任务 Profile**：`security`
-- **工作分支**：`agent/ai012-input-decision`，基于 `main@214474b`
+- **工作分支**：`agent/ai012-safety-transaction`，基于 `main@e319729`
 - **任务 Issue**：[AI-012 Issue #82](https://github.com/WeiHan1996/DailyEnergy/issues/82)
-- **当前 PR**：[Draft PR #227](https://github.com/WeiHan1996/DailyEnergy/pull/227)，仅供审核，尚未授权合并。
+- **当前 PR**：待第二阶段验证后创建。
 - **上一完成任务**：AI-011 Done，范围限于七天总结的合成数据开发与确定性验证。真实模型、负载与人工评测未验收。
 - **依赖边界**：AI-001、AI-004、AI-008 均已 Done。Daily v2 仍为 STAGED，Daily/Weekly v1 继续无记忆。
-- **下一动作**：核对 #227 最终提交的全量、任务自动检查及 11 项 CI，并由 owner 审查单字段隔离、版本兼容、规则优先、超时与指纹边界。仅在明确批准且合并校验通过后合并。下一段仍为 AI-012 受限事务与权限验证。
+- **下一动作**：使用合成数据和真实 PostgreSQL 验证现有 TX-05 事务、受限角色、幂等、期限、revision/epoch、取消与发布守卫及资源接口，再为证据缺口补充实现和回归。第三阶段接入四个业务入口。
 - **验收后下一项**：[AI-013 高风险固定响应](https://github.com/WeiHan1996/DailyEnergy/issues/86) 保持 Planned。
 - **环境边界**：`DEV_LITE_ACCEPTED / LOCAL_SYNTHETIC_OBJECT_ONLY / REAL_USER_DATA_PROHIBITED / PRODUCTION_INELIGIBLE`
 - **Phase Gate 结论**：`GO_FOR_PHASE_3_DEVELOPMENT / PRODUCTION_AND_RC_NO_GO`。C-015 #68 的生产、隐私和法律证据独立阻塞，未授权真实 provider、真实用户、RC、生产或 Alpha。
 
-## 2026-12-23 AI-012 第一阶段
+## 2026-12-23 AI-012 第一阶段合并与第二阶段交接
+
+- owner 明确批准合并 [#227](https://github.com/WeiHan1996/DailyEnergy/pull/227) 的 `412cc4e`。该提交的本地任务和全量门禁均为 `automated=PASS / MANUAL_EVIDENCE_REQUIRED`，[CI 51198902047](https://github.com/WeiHan1996/DailyEnergy/actions/runs/51198902047) 和仓库合并校验 11/11 通过。
+- #227 squash 合并至 `main@e319729`。GitHub 验证签名有效，父提交为 `214474b`，文件树与获批提交相同。[main CI 51201427667](https://github.com/WeiHan1996/DailyEnergy/actions/runs/51201427667) 11/11 通过。
+- 第二阶段以 S-15、ADR-0005、S-19 TX-05 和 S-29 的最小权限与事务边界为准。基线验证使用 Node 24.18.0 / pnpm 11.17.0，server-adapters 构建与真实 PostgreSQL 角色/迁移、事务、C-008 发布守卫、C-014 数据权利四组用例通过。后续仍需补齐第二阶段的独立证据、四入口接线、固定响应和专业评测。
+
+## 2026-12-23 AI-012 第一阶段实现记录
 
 - [AI-011 收尾 PR #226](https://github.com/WeiHan1996/DailyEnergy/pull/226) 提交 `a910159` 的 CI `51105637689` 11/11 和仓库合并校验通过，合并为 `214474b`，签名有效且文件树一致。main CI `51106433979` 11/11 通过，#84 已关闭。收尾提交按交接后的 AI-012 安全配置通过本地全量与五组任务自动检查，人工证据状态独立。
 - `pnpm agent:prepare AI-012 --remote --deep` 返回 READY。已核对 #82 和 S-15、S-16、S-21、S-22、S-23、S-29～S-31 的输入、隐私、故障和证据要求。称呼入口还需接线，晚间与事项目前默认使用不可用的分类器，支持说明尚未实现提交。已有受限存储需要独立验证权限、过期、幂等和取消。
