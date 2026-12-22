@@ -4,17 +4,29 @@
 - **最后更新**：2026-12-23
 - **当前阶段**：Phase 3 — AI 陪伴层
 - **当前任务**：AI-012 — 实现内容安全分类与同步 Input Gate
-- **任务状态**：Ready
+- **任务状态**：In Review（仅第一阶段，#82 保持开启）
 - **任务 Profile**：`security`
-- **工作分支**：尚未创建。先核对 AI-011 收尾后的 main。
+- **工作分支**：`agent/ai012-input-decision`，基于 `main@214474b`
 - **任务 Issue**：[AI-012 Issue #82](https://github.com/WeiHan1996/DailyEnergy/issues/82)
-- **当前 PR**：无
+- **当前 PR**：[Draft PR #227](https://github.com/WeiHan1996/DailyEnergy/pull/227)，仅供审核，尚未授权合并。
 - **上一完成任务**：AI-011 Done，范围限于七天总结的合成数据开发与确定性验证。真实模型、负载与人工评测未验收。
 - **依赖边界**：AI-001、AI-004、AI-008 均已 Done。Daily v2 仍为 STAGED，Daily/Weekly v1 继续无记忆。
-- **下一动作**：已获准启动 AI-012。收尾合并并确认 #84 关闭后，运行 `pnpm agent:prepare AI-012 --remote --deep`，读取全部权威来源和 #82，核对各入口、事务边界、受限事件与 S15 测试证据后限定首个 PR。
+- **下一动作**：核对 #227 最终提交的全量、任务自动检查及 11 项 CI，并由 owner 审查单字段隔离、版本兼容、规则优先、超时与指纹边界。仅在明确批准且合并校验通过后合并。下一段仍为 AI-012 受限事务与权限验证。
 - **验收后下一项**：[AI-013 高风险固定响应](https://github.com/WeiHan1996/DailyEnergy/issues/86) 保持 Planned。
 - **环境边界**：`DEV_LITE_ACCEPTED / LOCAL_SYNTHETIC_OBJECT_ONLY / REAL_USER_DATA_PROHIBITED / PRODUCTION_INELIGIBLE`
 - **Phase Gate 结论**：`GO_FOR_PHASE_3_DEVELOPMENT / PRODUCTION_AND_RC_NO_GO`。C-015 #68 的生产、隐私和法律证据独立阻塞，未授权真实 provider、真实用户、RC、生产或 Alpha。
+
+## 2026-12-23 AI-012 第一阶段
+
+- [AI-011 收尾 PR #226](https://github.com/WeiHan1996/DailyEnergy/pull/226) 提交 `a910159` 的 CI `51105637689` 11/11 和仓库合并校验通过，合并为 `214474b`，签名有效且文件树一致。main CI `51106433979` 11/11 通过，#84 已关闭。收尾提交按交接后的 AI-012 安全配置通过本地全量与五组任务自动检查，人工证据状态独立。
+- `pnpm agent:prepare AI-012 --remote --deep` 返回 READY。已核对 #82 和 S-15、S-16、S-21、S-22、S-23、S-29～S-31 的输入、隐私、故障和证据要求。称呼入口还需接线，晚间与事项目前默认使用不可用的分类器，支持说明尚未实现提交。已有受限存储需要独立验证权限、过期、幂等和取消。
+- owner 已批准在 #82 追加三段清单，本次仅实现第一阶段。仅处理一个可检查字段，规则优先，分类器未知、异常、超时或版本不符时阻断普通路径。未经独立评测的规则与分类器均不激活。
+- 本段完成 `@daily-energy/server-core/safety` 与 `./safety/spi`。先按字段契约检查长度、Unicode 和 NFC，命令标识与主体密钥留在本地。仅向分类器传当前字段和必要元数据。已命中的多类别规则不会被分类器故障覆盖。返回值冻结且无原文，超时后取消并丢弃迟到结果。
+- 新增合成测试 18/18，server-core 共 217/217，类型、构建、格式、ESLint 和仓库边界检查通过。dependency-cruiser 提示可能漏扫 TypeScript，已核对编译导入与子路径导出。全量、任务和 CI 收据见 #227。人工威胁审查待完成，生产授权未授予。
+- 规则和分类器通过接口注入，回归使用合成替身。未接入真实分类器、业务入口、受限数据库或普通生成。实际语义识别率、业务零写入、专业评测及生产装配仍待验，未提升 S15 覆盖。现有 registry 仍为 722/1012 COVERED、290 PLANNED。
+- 第二阶段覆盖受限状态、事件、事务、资源接口与最小权限，第三阶段覆盖四个业务入口及跨层证据。按实际证据更新 registry。#86 负责固定响应和受控恢复。
+- 审查确认 #227 提交 `30fdb8b` 基于 `main@214474b`，[CI 51195407164](https://github.com/WeiHan1996/DailyEnergy/actions/runs/51195407164) 11/11 通过。另复现事件循环延迟定时器时，超时结果被丢弃但分类器未收到取消信号。已修正到期结果和分类器异常的取消路径，新增两项合成回归在修复前均失败，修复后 server-core 219/219 通过。修订后的提交需要独立 CI 和 owner 威胁审查。
+- 修订后本地全量检查曾在既有 AI-011 PostgreSQL 周总结测试的 `deadlineWindowMs <= 20_000` 断言失败，单独重跑该测试 1/1 通过。周总结代码与断言均未修改。全量检查生成的 Prisma 文件不随本阶段提交。
 
 ## 2026-12-23 AI-011 开发收尾和依赖修复
 

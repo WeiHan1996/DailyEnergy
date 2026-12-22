@@ -44,6 +44,14 @@
       "types": "./dist/modules/memory/public/index.d.ts",
       "import": "./dist/modules/memory/public/index.js"
     },
+    "./safety": {
+      "types": "./dist/modules/safety/public/index.d.ts",
+      "import": "./dist/modules/safety/public/index.js"
+    },
+    "./safety/spi": {
+      "types": "./dist/modules/safety/spi/index.d.ts",
+      "import": "./dist/modules/safety/spi/index.js"
+    },
     "./weekly-reflection": {
       "types": "./dist/modules/weekly-reflection/public/index.d.ts",
       "import": "./dist/modules/weekly-reflection/public/index.js"
