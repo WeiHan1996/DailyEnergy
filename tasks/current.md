@@ -1,26 +1,41 @@
 # DailyEnergy 当前任务
 
 - **文档状态**：Active
-- **最后更新**：2026-12-08
+- **最后更新**：2026-12-23
 - **当前阶段**：Phase 3 — AI 陪伴层
-- **当前任务**：AI-011 — 实现七天 AI 总结
-- **任务状态**：In Progress（阶段 1 已随 PR #219 合并；阶段 2A 已随 [PR #222](https://github.com/WeiHan1996/DailyEnergy/pull/222) squash 合并；阶段 2B 已在 Draft PR 提交，待 CI 与 owner 审核）
-- **任务 Profile**：`security`（按 `AI-*` 路由；只引用真实数据、不改 Weekly 聚合事实；`pnpm agent:prepare AI-011 --remote --deep` 于 2026-11-27 返回 READY，Remote/node/pnpm/dependencies/github 全部 PASS）
-- **工作分支**：`agent/ai011-source-registry-weekly-corpus`（阶段 2B，基于已含状态同步 PR #223 的 `main@0744b12`）；状态同步分支 `agent/status-ai011-phase2a-closeout` 已随 PR #223 squash 合并为 `0744b1270a096b5f22f302b24dfcb78c5f1c193f`；阶段 2A 分支 `agent/ai011-weekly-runtime-wiring` 已随 PR #222 合并；阶段 1 分支 `agent/ai011-weekly-ai-summary` 已随 PR #219 合并；状态同步分支 `agent/status-ai011-phase1-closeout` 已随 PR #220 合并
-- **任务 Issue**：[AI-011 Issue #84](https://github.com/WeiHan1996/DailyEnergy/issues/84)
-- **当前 PR**：[PR #224](https://github.com/WeiHan1996/DailyEnergy/pull/224)（阶段 2B，Draft，待 CI 与 owner 审核；合并前必须在其 exact head 上 11 项检查全绿并通过 `node tooling/ci/verify-pr-merge-gate.mjs 224 <headSha>`）
-- **已合并 PR**：状态同步 PR #223 在 exact head `1cb8240172cb5322f8586777e936401ff74ae9f2` / CI run `48002922124` / 11 checks 通过且 exact-head verifier 成功后 squash 合并为 `0744b1270a096b5f22f302b24dfcb78c5f1c193f`；阶段 2A 的 [PR #222](https://github.com/WeiHan1996/DailyEnergy/pull/222) 在 exact head `9bdfc2da0c5e83bbe3e3816c28a015c61a04e6c5` / CI run `47671229077` / 11 checks 通过且 exact-head verifier 成功后 squash 合并为 `7717e5962ae5a3a8afed21a9122446c7ac351590`；merged-main CI run `48002335919` 11/11 SUCCESS）；阶段 1 的 PR #219 已 squash 合并为 `4b750c0c8e51dc665c36e1d7f3632a83c98f1a88`，merged-main CI run `45952777316` 11/11 SUCCESS；状态同步 PR #220 已合并为 `d59ceff`
-- **上一完成任务**：AI-010 Done；[PR #216](https://github.com/WeiHan1996/DailyEnergy/pull/216) final head `14e1d578a3d75d50ab1c3cc2e03b35f730448cba` / CI run `44498557766` / 11 checks 通过且 exact-head verifier 成功后 squash 合并为 `6a9f6edf1a187fb122fe0a490b41d2c4681a9508`；Issue #79 Closed；其 post-merge main CI 因无关的 effect 告警失败，由 [PR #217](https://github.com/WeiHan1996/DailyEnergy/pull/217) final head `78463419155def8b38267aae6da6183e47f085a3` / CI run `45426801973` / 11 checks 通过且 exact-head verifier 成功后 squash 合并为 `1cee30ba5435d86eb5ffa41fbc477597b4eb3a1b`；merged-main CI run `45427730633` 11/11 SUCCESS
-- **更早完成任务**：AI-009 Done；AI-009 Done；[PR #207](https://github.com/WeiHan1996/DailyEnergy/pull/207) final head `7c2509ec0e270bf4d12b51b168a1c8e296a01955` / CI run `44446439437` / 11 checks 通过且 exact-head verifier 成功后 squash 合并为 `cb9b6f8dd6f28e38c4c73d5b46ae1c63948c5d92`；merged-main CI run `44477130778` 11/11 SUCCESS；Issue #78 Closed
+- **当前任务**：AI-012 — 实现内容安全分类与同步 Input Gate
+- **任务状态**：Ready
+- **任务 Profile**：`security`
+- **工作分支**：尚未创建。先核对 AI-011 收尾后的 main。
+- **任务 Issue**：[AI-012 Issue #82](https://github.com/WeiHan1996/DailyEnergy/issues/82)
+- **当前 PR**：无
+- **上一完成任务**：AI-011 Done，范围限于七天总结的合成数据开发与确定性验证。真实模型、负载与人工评测未验收。
+- **依赖边界**：AI-001、AI-004、AI-008 均已 Done。Daily v2 仍为 STAGED，Daily/Weekly v1 继续无记忆。
+- **下一动作**：已获准启动 AI-012。收尾合并并确认 #84 关闭后，运行 `pnpm agent:prepare AI-012 --remote --deep`，读取全部权威来源和 #82，核对各入口、事务边界、受限事件与 S15 测试证据后限定首个 PR。
+- **验收后下一项**：[AI-013 高风险固定响应](https://github.com/WeiHan1996/DailyEnergy/issues/86) 保持 Planned。
+- **环境边界**：`DEV_LITE_ACCEPTED / LOCAL_SYNTHETIC_OBJECT_ONLY / REAL_USER_DATA_PROHIBITED / PRODUCTION_INELIGIBLE`
+- **Phase Gate 结论**：`GO_FOR_PHASE_3_DEVELOPMENT / PRODUCTION_AND_RC_NO_GO`。C-015 #68 的生产、隐私和法律证据独立阻塞，未授权真实 provider、真实用户、RC、生产或 Alpha。
+
+## 2026-12-23 AI-011 开发收尾和依赖修复
+
+- owner 已批准先修复部署依赖告警，再合并阶段 2B，最后用独立 PR 修正周总结示例、回归测试与任务记录，校验通过后合并并关闭 [AI-011 #84](https://github.com/WeiHan1996/DailyEnergy/issues/84)。
+- [PR #225](https://github.com/WeiHan1996/DailyEnergy/pull/225) 仅将 Prisma 间接依赖 mysql2 从 3.22.0 固定到 3.25.0，消除 GHSA-f763-mv98-7rv9，部署依赖审计 critical/high 均为 0。提交 `51ed2db` 的 CI `51099804136` 和合并校验通过，squash 为 `943a281`，main CI `51100996934` 11/11 通过。
+- [PR #224](https://github.com/WeiHan1996/DailyEnergy/pull/224) 同步修复后，提交 `ee00405` 的 CI `51101932911` 11/11 通过，合并校验通过。squash 为 `62df942`，文件树一致，main CI `51103574460` 11/11 通过。此前阶段 1 和 2A 分别随 #219、#222 合并。
+- 首次本地全量校验在数据库阶段失败，截断输出未能确认根因。单独重跑 PostgreSQL 集成 94/94、全量与任务自动校验通过。证据登记与阶段校验共 17/17 通过，722/1012 COVERED、290 PLANNED。安全任务的人工证据状态仍独立记录。
+- 收尾分支 `agent/ai011-weekly-closeout` 基于 `62df942`。修正七天总结规范第 13.3、15.2 节及对应测试数据，按 5 次晨间精力、3 次晚间感受和 2 个缺失日绑定事实，客户端按实际顺序展示。未修改运行时代码、版本、Prompt 指纹或评测语料。
+- 周总结契约 12/12、测试工具 13/13 和共享包类型检查通过。用测试数据及按七个日期重建的聚合分别调用现有严格校验器，正例和客户端投影一致，标题数字、无依据的“一天”、错误开场引用、错误精力次数均被拒绝。
+- 尚待独立验证的有 G12-B08 容量池与 AI-016、E16-P11/E16-R09 模型和人工评测、E16-O09 真实负载，以及真实尝试记录与多次调用失败路径。当前 Weekly 真实 provider 调用为 0。冻结计划不可解析只证明一种 FAILED 路径。
+- 另行跟进 main 的 Prisma Schema 与生成客户端差异。全量校验会重写 18 个生成文件，其中包括记忆安全和来源依赖字段。本次未提交这些文件。
+
+## 先前交接与延期事项
+
+- **更早完成任务**：AI-010 Done；[PR #216](https://github.com/WeiHan1996/DailyEnergy/pull/216) final head `14e1d578a3d75d50ab1c3cc2e03b35f730448cba` / CI run `44498557766` / 11 checks 通过且 exact-head verifier 成功后 squash 合并为 `6a9f6edf1a187fb122fe0a490b41d2c4681a9508`；Issue #79 Closed；其 post-merge main CI 因无关的 effect 告警失败，由 [PR #217](https://github.com/WeiHan1996/DailyEnergy/pull/217) final head `78463419155def8b38267aae6da6183e47f085a3` / CI run `45426801973` / 11 checks 通过且 exact-head verifier 成功后 squash 合并为 `1cee30ba5435d86eb5ffa41fbc477597b4eb3a1b`；merged-main CI run `45427730633` 11/11 SUCCESS
+- **更早完成任务**：AI-009 Done；[PR #207](https://github.com/WeiHan1996/DailyEnergy/pull/207) final head `7c2509ec0e270bf4d12b51b168a1c8e296a01955` / CI run `44446439437` / 11 checks 通过且 exact-head verifier 成功后 squash 合并为 `cb9b6f8dd6f28e38c4c73d5b46ae1c63948c5d92`；merged-main CI run `44477130778` 11/11 SUCCESS；Issue #78 Closed
 - **更早完成任务**：AI-008 Done；[PR #204](https://github.com/WeiHan1996/DailyEnergy/pull/204) final head `3a5a5a08bbdcdbf7339f2fb45bf1ecd6d3d5bdd4` / CI run `34840065720` / 11 checks 通过且 exact-head verifier 成功后 squash 合并为 `cd5d27f7481d0036f3f5049a9dd920de3459c970`；merged-main CI run `34840948890` 11/11 SUCCESS；Issue #77 Closed
 - **开工控制合并**：[PR #182](https://github.com/WeiHan1996/DailyEnergy/pull/182) exact head `6d37f79dff906244615302ef70af81586541f687` / CI run `33974824119` / 11 checks 通过后 squash 合并为 `d9b696d2fc264168b462edacfcfd1505097bfee2`；merged-main CI run `33975208632` 11/11 SUCCESS
 - **Stacked 基线**：[C-015 PR #170](https://github.com/WeiHan1996/DailyEnergy/pull/170) 已在 exact head `c3c716605cb458ddcd88cf9bd2cbdc06d130c968` / CI run `33713182325` / 11 checks 验证后 squash 合并为 `0de26bf56f226246825a9a34fdd2a8967574dcda`；merged-main CI run `33736831445` 11/11 SUCCESS
 - **已完成的中断任务**：E-017 Done；PR #179 squash 合并为 `ab3dd7768d939588d4992c149cb1990fbfff648d`，merged-main CI run `33971805374` 11/11 SUCCESS，Issue #171 Closed；阿里云环境仅为 `DEV_LITE_ACCEPTED / LOCAL_SYNTHETIC_OBJECT_ONLY / PRODUCTION_INELIGIBLE`
 - **延期任务**：C-015 保持 Blocked；production origin/image/Release Manifest bundle、处理主体/位置/受托方/跨境、最终用户说明与合格 Legal review 继续延期并阻塞 Production/RC
-- **依赖边界**：AI-011 的前置 C-013、AI-003、AI-004、AI-006、AI-009 均已 Done；AI-011 的依赖与权威来源只在收到明确启动指令后通过 `pnpm agent:prepare AI-011 --remote --deep` 恢复，不在本状态收尾中预判或实施；Daily v2 为 STAGED，Daily/Weekly v1 继续无记忆；C-015 继续独立阻塞 Production/RC
-- **环境边界**：`DEV_LITE_ACCEPTED / LOCAL_SYNTHETIC_OBJECT_ONLY / REAL_USER_DATA_PROHIBITED / PRODUCTION_INELIGIBLE`
-- **下一候选动作**：由 owner 审核阶段 2B 的 [PR #224](https://github.com/WeiHan1996/DailyEnergy/pull/224)（需 CI 11 项在 exact head 全绿并通过 merge gate）；2B 合并后 AI-011 的自动化部分收尾，剩余 Weekly 条目（G12-B08、E16-P11、E16-R09、E16-O09）需要真实 provider 与 MODEL/HUMAN/LOAD 证据，继续 PLANNED；另有一个待处理小项：`docs/ai/weekly-summary-schema.md:509,726` 的示例含“一天”，会被严格 Weekly 校验器拒绝，需在阶段 2B 或单独文档修正中处理
-- **Phase Gate 结论**：`GO_FOR_PHASE_3_DEVELOPMENT / PRODUCTION_AND_RC_NO_GO`（owner accepted；C-017 merged and closed）
 
 ## 2026-12-04 AI-011 阶段 2A：Weekly Gateway 运行时接线
 

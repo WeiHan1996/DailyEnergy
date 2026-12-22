@@ -3,7 +3,7 @@
 - **文档状态**：Accepted
 - **接受日期**：2026-07-20
 - **所属任务**：S-08 — 晚间反馈与七天总结 Schema
-- **最后更新**：2026-07-20
+- **最后更新**：2026-12-23
 - **适用范围**：REC-001 最近七个产品日期的真实记录、确定性聚合、阶段/完整回望、总结表达、客户端视图和源记录变更失效
 - **上游规范**：[用户旅程](../product/journey.md)、[第一阶段 MVP](../product/mvp.md)、[产品状态机](../product/state-machine.md)、[业务规则](../product/business-rules.md)、[页面规格](../design/screen-specs.md)、[交互状态](../design/interaction-states.md)、[内容布局](../design/content-layout.md)、[今日内容 Schema](./daily-content-schema.md)、[晚间反馈 Schema](./evening-feedback-schema.md)
 - **下游任务**：S-09 可执行共享 Schema、S-11 聚合规则、S-12～S-15 AI 与 Safety、S-17～S-21 数据与隐私、S-24～S-25 埋点与指标
@@ -484,33 +484,35 @@ WeeklyAggregateFacts 至少包含：
 
 ### 13.3 正常表达示例
 
+本例与第 15.2 节使用同一组记录。晨间精力有 5 次有效观测，晚间整体感受有 3 次。
+
 ```json
 {
-  "title": "这七天，先看见真实留下的部分",
+  "title": "这段时间，先看见留下的记录",
   "opening": {
-    "text": "这七天里，你留下了 5 天真实状态，也点亮了其中 4 天。缺失的日期会继续留空。",
-    "fact_refs": ["fact.coverage.real_days", "fact.light.count"]
+    "text": "这段时间里有 5 天留下了真实记录，2 天没有记录，缺失的日期会如实留空。",
+    "fact_refs": ["fact.coverage.real_days", "fact.coverage.disclosure"]
   },
   "observations": [
     {
-      "text": "基于 4 次可用的精力记录，后几次相对偏低；这只是这段时间的记录方向，不代表固定状态。",
+      "text": "基于 5 次可用的晨间精力记录，后几次相对更低。这只是记录方向，不代表固定状态。",
       "fact_refs": ["fact.energy.direction", "fact.energy.observed_count"]
     },
     {
-      "text": "你有 3 天留下了晚间回看，这三次的整体感受大致相近；样本不多，先把它看作一段记录。",
-      "fact_refs": ["fact.feedback.count", "fact.evening.direction"]
+      "text": "基于 3 次可用的晚间整体感受记录，几次整体相近。这只是记录方向，不代表固定状态。",
+      "fact_refs": ["fact.evening.direction", "fact.evening.observed_count"]
     }
   ],
   "helpful_pattern": {
-    "text": "目前更有信号的是先减少切换，但样本还不多，不必把它当成固定答案。",
+    "text": "2 次记录里，“减少切换”这类小事被你标为有帮助，样本有限，不当作固定答案。",
     "fact_refs": ["fact.helpfulness.top_action_kind"]
   },
   "next_week": {
-    "text": "下一周可以轻轻留意：一天里什么时候更容易觉得有余量，不需要每天都记。",
+    "text": "下一周可以轻轻留意什么时候精力更有余量，不需要每天都记。",
     "fact_refs": ["plan.notice_energy_timing"]
   },
   "closing": {
-    "text": "已经留下的这些，就足够成为下一次回看的起点。",
+    "text": "已经留下的这些记录就够用了，缺失的日期继续留空，不用补。",
     "fact_refs": ["fact.coverage.level"]
   }
 }
@@ -600,7 +602,8 @@ WeeklyAggregateFacts 至少包含：
     {
       "product_date": "2026-07-15",
       "state": "MISSING",
-      "is_lit": false
+      "is_lit": false,
+      "helpfulness": "UNRATED"
     },
     {
       "product_date": "2026-07-16",
@@ -632,7 +635,8 @@ WeeklyAggregateFacts 至少包含：
     {
       "product_date": "2026-07-18",
       "state": "MISSING",
-      "is_lit": false
+      "is_lit": false,
+      "helpfulness": "UNRATED"
     },
     {
       "product_date": "2026-07-19",
@@ -719,12 +723,13 @@ WeeklyAggregateFacts 至少包含：
     "summary_id": "ws_example_revision_1",
     "revision": 1,
     "kind": "PARTIAL_REVIEW",
-    "title": "这七天，先看见真实留下的部分",
+    "title": "这段时间，先看见留下的记录",
     "paragraphs": [
-      "这七天里，你留下了 5 天真实状态，也点亮了其中 4 天。缺失的日期会继续留空。",
-      "基于 4 次可用的情绪记录和 5 次精力记录，后几次相对偏低；这只是这段时间的记录方向，不代表固定状态。",
-      "你有两次觉得减少切换的建议有帮助。下一周可以轻轻留意一天里什么时候更容易觉得有余量，不需要每天都记。",
-      "已经留下的这些，就足够成为下一次回看的起点。"
+      "这段时间里有 5 天留下了真实记录，2 天没有记录，缺失的日期会如实留空。",
+      "基于 5 次可用的晨间精力记录，后几次相对更低。这只是记录方向，不代表固定状态。",
+      "基于 3 次可用的晚间整体感受记录，几次整体相近。这只是记录方向，不代表固定状态。",
+      "2 次记录里，“减少切换”这类小事被你标为有帮助，样本有限，不当作固定答案。",
+      "下一周可以轻轻留意什么时候精力更有余量，不需要每天都记。已经留下的这些记录就够用了，缺失的日期继续留空，不用补。"
     ]
   },
   "summary_status": "AVAILABLE",

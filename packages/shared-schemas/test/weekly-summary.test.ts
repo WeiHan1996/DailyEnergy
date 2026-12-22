@@ -20,6 +20,38 @@ import {
 } from "./fixtures.js";
 
 describe("weekly summary contracts", () => {
+  it("binds example counts and references to the selected facts", () => {
+    const { title, opening, observations, next_week } = weeklyExpressionFixture;
+    const { coverage, metrics } = clientWeeklySummaryViewFixture;
+    const plan = weeklyExpressionPlanFixture;
+    expect(title).not.toMatch(/[0-9零一二三四五六七八九十]/u);
+    expect(next_week.text).not.toContain("一天");
+    expect(opening.fact_refs).toEqual([
+      plan.headline_fact_id,
+      plan.source_disclosure_fact_id,
+    ]);
+    expect(opening.text.match(/\d+/gu)).toEqual([
+      String(coverage.real_state_day_count),
+      String(coverage.missing_dates.length),
+    ]);
+    expect(observations).toHaveLength(plan.observation_fact_ids.length);
+    for (const [index, metricId] of [
+      "MORNING_ENERGY",
+      "EVENING_OVERALL",
+    ].entries()) {
+      const metric = metrics.find(({ id }) => id === metricId)!;
+      const direction = plan.observation_fact_ids[index]!;
+      const observation = observations[index]!;
+      expect(observation.fact_refs).toEqual([
+        direction,
+        direction.replace(".direction", ".observed_count"),
+      ]);
+      expect(observation.text.match(/\d+/gu)).toEqual([
+        String(metric.observed_count),
+      ]);
+    }
+  });
+
   it("accepts all Accepted weekly examples and executable layers", () => {
     expect(
       WeeklySourceSnapshotSchema.safeParse(weeklySourceSnapshotFixture).success,

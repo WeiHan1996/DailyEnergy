@@ -351,31 +351,31 @@ export const weeklySourceSnapshotFixture = {
 };
 
 export const weeklyExpressionFixture = {
-  title: "这七天，先看见真实留下的部分",
+  title: "这段时间，先看见留下的记录",
   opening: {
-    text: "这七天里，你留下了 5 天真实状态，也点亮了其中 4 天。缺失的日期会继续留空。",
-    fact_refs: ["fact.coverage.real_days", "fact.light.count"],
+    text: "这段时间里有 5 天留下了真实记录，2 天没有记录，缺失的日期会如实留空。",
+    fact_refs: ["fact.coverage.real_days", "fact.coverage.disclosure"],
   },
   observations: [
     {
-      text: "基于 4 次可用的精力记录，后几次相对偏低；这只是这段时间的记录方向，不代表固定状态。",
+      text: "基于 5 次可用的晨间精力记录，后几次相对更低。这只是记录方向，不代表固定状态。",
       fact_refs: ["fact.energy.direction", "fact.energy.observed_count"],
     },
     {
-      text: "你有 3 天留下了晚间回看，这三次的整体感受大致相近；样本不多，先把它看作一段记录。",
-      fact_refs: ["fact.feedback.count", "fact.evening.direction"],
+      text: "基于 3 次可用的晚间整体感受记录，几次整体相近。这只是记录方向，不代表固定状态。",
+      fact_refs: ["fact.evening.direction", "fact.evening.observed_count"],
     },
   ],
   helpful_pattern: {
-    text: "目前更有信号的是先减少切换，但样本还不多，不必把它当成固定答案。",
+    text: "2 次记录里，“减少切换”这类小事被你标为有帮助，样本有限，不当作固定答案。",
     fact_refs: ["fact.helpfulness.top_action_kind"],
   },
   next_week: {
-    text: "下一周可以轻轻留意：一天里什么时候更容易觉得有余量，不需要每天都记。",
+    text: "下一周可以轻轻留意什么时候精力更有余量，不需要每天都记。",
     fact_refs: ["plan.notice_energy_timing"],
   },
   closing: {
-    text: "已经留下的这些，就足够成为下一次回看的起点。",
+    text: "已经留下的这些记录就够用了，缺失的日期继续留空，不用补。",
     fact_refs: ["fact.coverage.level"],
   },
 };
@@ -390,7 +390,12 @@ export const weeklyClientDays = [
     helpfulness: "HELPFUL",
     task_status: "COMPLETED",
   },
-  { product_date: "2026-07-15", state: "MISSING", is_lit: false },
+  {
+    product_date: "2026-07-15",
+    state: "MISSING",
+    is_lit: false,
+    helpfulness: "UNRATED",
+  },
   {
     product_date: "2026-07-16",
     state: "RECORDED",
@@ -408,7 +413,12 @@ export const weeklyClientDays = [
     helpfulness: "HELPFUL",
     task_status: "SKIPPED",
   },
-  { product_date: "2026-07-18", state: "MISSING", is_lit: false },
+  {
+    product_date: "2026-07-18",
+    state: "MISSING",
+    is_lit: false,
+    helpfulness: "UNRATED",
+  },
   {
     product_date: "2026-07-19",
     state: "RECORDED",
@@ -521,11 +531,13 @@ export const weeklyAggregateFactsFixture = {
   },
   approved_fact_catalog: [
     "fact.coverage.real_days",
+    "fact.coverage.missing_days",
     "fact.light.count",
     "fact.energy.direction",
     "fact.energy.observed_count",
     "fact.feedback.count",
     "fact.evening.direction",
+    "fact.evening.observed_count",
     "fact.helpfulness.top_action_kind",
     "plan.notice_energy_timing",
     "fact.coverage.level",
@@ -648,12 +660,13 @@ export const clientWeeklySummaryViewFixture = {
     summary_id: "ws_example_revision_1",
     revision: 1,
     kind: "PARTIAL_REVIEW",
-    title: "这七天，先看见真实留下的部分",
+    title: weeklyExpressionFixture.title,
     paragraphs: [
-      "这七天里，你留下了 5 天真实状态，也点亮了其中 4 天。缺失的日期会继续留空。",
-      "基于 4 次可用的情绪记录和 5 次精力记录，后几次相对偏低；这只是这段时间的记录方向，不代表固定状态。",
-      "你有两次觉得减少切换的建议有帮助。下一周可以轻轻留意一天里什么时候更容易觉得有余量，不需要每天都记。",
-      "已经留下的这些，就足够成为下一次回看的起点。",
+      weeklyExpressionFixture.opening.text,
+      ...weeklyExpressionFixture.observations.map(({ text }) => text),
+      weeklyExpressionFixture.helpful_pattern.text,
+      weeklyExpressionFixture.next_week.text +
+        weeklyExpressionFixture.closing.text,
     ],
   },
   summary_status: "AVAILABLE",
