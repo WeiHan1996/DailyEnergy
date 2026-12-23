@@ -8,7 +8,7 @@
 - **任务 Profile**：`security`
 - **工作分支**：`agent/ai013-fixed-response`，基于 `main@cc6bf1d`
 - **任务 Issue**：[AI-013 Issue #86](https://github.com/WeiHan1996/DailyEnergy/issues/86)
-- **当前 PR**：第一段 Draft PR，审核分支为 `agent/ai013-fixed-response`。
+- **当前 PR**：[第一段 Draft PR #230](https://github.com/WeiHan1996/DailyEnergy/pull/230)。
 - **上一完成任务**：AI-012 Done，完成输入分类、受限事务和四入口接线的合成开发验证。真实分类器与专业评测仍待验收。
 - **依赖边界**：AI-012 与 E-004 均已完成。Daily v2 仍为 STAGED，Daily/Weekly v1 继续无记忆。
 - **下一动作**：核对第一段 PR 的当前提交 CI，由 owner 审核通用求助顺序、合成候选装配和计划异常时的继续覆盖。经明确批准后按仓库流程合并，再开始第二段资源解析与页面动作。
