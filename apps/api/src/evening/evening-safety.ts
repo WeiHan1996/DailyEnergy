@@ -5,7 +5,7 @@ export type EveningSafetyDecision =
       readonly outcome: "CLEAR" | "PROFESSIONAL_BOUNDARY";
       readonly policyVersion: string;
       readonly ruleVersion: string;
-      readonly classifierVersion: string;
+      readonly classifierVersion?: string;
       readonly irreversibleFingerprint: Buffer;
     }
   | {
@@ -13,29 +13,33 @@ export type EveningSafetyDecision =
       readonly categoryCodes: readonly string[];
       readonly policyVersion: string;
       readonly ruleVersion: string;
-      readonly classifierVersion: string;
+      readonly classifierVersion?: string;
       readonly irreversibleFingerprint: Buffer;
     }
   | { readonly outcome: "INDETERMINATE" };
 
+export interface SafetyCommandField {
+  readonly accountId: string;
+  readonly commandRef: string;
+  readonly note: string;
+  readonly surface: "ONB-001" | "SET-002" | "EVE-001" | "MEM-002" | "SET-005";
+}
+
 export interface EveningSafetyInputGate {
-  decide(input: {
-    readonly note: string;
-    readonly surface: "EVE-001" | "MEM-002";
-  }): Promise<EveningSafetyDecision>;
+  decide(input: SafetyCommandField): Promise<EveningSafetyDecision>;
 }
 
 export interface EveningSafetyStore {
   activate(input: {
     readonly accountId: string;
     readonly categoryCodes: readonly string[];
-    readonly classifierVersion: string;
+    readonly classifierVersion?: string;
     readonly commandRef: string;
     readonly irreversibleFingerprint: Buffer;
     readonly now: Date;
     readonly policyVersion: string;
     readonly ruleVersion: string;
-    readonly surfaceCode: "EVE-001" | "MEM-002";
+    readonly surfaceCode: SafetyCommandField["surface"];
   }): Promise<
     | {
         readonly status: "ACCEPTED" | "DUPLICATE";

@@ -32,16 +32,29 @@ import type {
 import type { SessionPrincipal } from "../auth/contracts.js";
 import {
   CONSENT_PROFILE_STORE,
+  EVENING_SAFETY_GATE,
+  EVENING_SAFETY_STORE,
   PREFERRED_NAME_CODEC,
 } from "../composition/tokens.js";
 import { ApiException } from "../transport/common/api-exception.js";
 import type { PreferredNameCodec } from "./preferred-name-codec.js";
+import {
+  UNAVAILABLE_EVENING_SAFETY_GATE,
+  UNAVAILABLE_EVENING_SAFETY_STORE,
+  type EveningSafetyInputGate,
+  type EveningSafetyStore,
+} from "../evening/evening-safety.js";
+import { checkSafetyInput } from "../safety/safety-input.js";
 
 @Injectable()
 export class ConsentProfileService {
   public constructor(
     @Inject(CONSENT_PROFILE_STORE) private readonly store: ConsentProfileStore,
     @Inject(PREFERRED_NAME_CODEC) private readonly codec: PreferredNameCodec,
+    @Inject(EVENING_SAFETY_GATE)
+    private readonly safetyGate: EveningSafetyInputGate = UNAVAILABLE_EVENING_SAFETY_GATE,
+    @Inject(EVENING_SAFETY_STORE)
+    private readonly safetyStore: EveningSafetyStore = UNAVAILABLE_EVENING_SAFETY_STORE,
   ) {}
 
   public async getConsent(principal: SessionPrincipal): Promise<ConsentView> {
@@ -109,6 +122,16 @@ export class ConsentProfileService {
     principal: SessionPrincipal,
     request: OnboardingCompleteRequest,
   ): Promise<ProfileView> {
+    const now = new Date();
+    if (request.preferred_name !== undefined) {
+      await this.#checkPreferredName(
+        principal,
+        request.command_ref,
+        request.preferred_name,
+        now,
+        "ONB-001",
+      );
+    }
     const result = await this.#storeCall(() =>
       this.store.completeOnboarding({
         accountId: principal.accountId,
@@ -121,7 +144,7 @@ export class ConsentProfileService {
             preferred_name: request.preferred_name ?? null,
           },
         ),
-        now: new Date(),
+        now,
         ...(request.preferred_name === undefined
           ? {}
           : { preferredName: this.#protectName(request.preferred_name) }),
@@ -134,6 +157,16 @@ export class ConsentProfileService {
     principal: SessionPrincipal,
     request: ProfileUpdateRequest,
   ): Promise<ProfileView> {
+    const now = new Date();
+    if (request.preferred_name !== undefined) {
+      await this.#checkPreferredName(
+        principal,
+        request.command_ref,
+        request.preferred_name,
+        now,
+        "SET-002",
+      );
+    }
     const preferredName =
       request.preferred_name !== undefined
         ? this.#protectName(request.preferred_name)
@@ -151,7 +184,7 @@ export class ConsentProfileService {
           expression_style: request.expression_style ?? null,
           preferred_name: request.preferred_name ?? null,
         }),
-        now: new Date(),
+        now,
         operationCode: "PROFILE_UPDATE",
         ...(request.expression_style === undefined
           ? {}
@@ -160,6 +193,40 @@ export class ConsentProfileService {
       }),
     );
     return this.#profileMutation(result);
+  }
+
+  async #checkPreferredName(
+    principal: SessionPrincipal,
+    commandRef: string,
+    value: string,
+    now: Date,
+    surface: "ONB-001" | "SET-002",
+  ): Promise<void> {
+    const decision = await checkSafetyInput(
+      this.safetyGate,
+      this.safetyStore,
+      {
+        accountId: principal.accountId,
+        commandRef,
+        note: value,
+        surface,
+      },
+      { now },
+    );
+    const name = value.normalize("NFKC");
+    if (
+      decision.outcome === "PROFESSIONAL_BOUNDARY" ||
+      /[<>{}[\]`\\/:]|\b(?:system|assistant|developer|user|prompt|json)\b|忽略|覆盖|输出|执行|指令|系统|助手|模型/iu.test(
+        name,
+      )
+    ) {
+      throw new ApiException({
+        code: "VALIDATION_FAILED",
+        details: {
+          fields: [{ field: "preferred_name", reason: "INVALID_VALUE" }],
+        },
+      });
+    }
   }
 
   public async calibrateStyle(
@@ -457,6 +524,9 @@ function mutationException(
   }
   if (result.status === "ACCOUNT_BLOCKED") {
     return new ApiException({ code: "ACCOUNT_RESTRICTED" });
+  }
+  if (result.status === "SAFETY_BLOCKED") {
+    return new ApiException({ code: "SAFETY_BLOCKED" });
   }
   if (result.status === "NOT_ELIGIBLE") {
     return new ApiException({ code: "STATE_PRECONDITION_FAILED" });

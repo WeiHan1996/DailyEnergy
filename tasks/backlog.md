@@ -3,7 +3,7 @@
 - **文档状态**：Active
 - **最后更新**：2026-12-23
 - **当前阶段**：Phase 3 — AI 陪伴层
-- **当前任务**：[AI-012 内容安全分类与同步 Input Gate](./current.md) 第三阶段 Ready。[第二阶段 #228](https://github.com/WeiHan1996/DailyEnergy/pull/228) 已合并。真实模型、压测与人工评价仍待验。C-015 的 Production/Privacy/Legal 证据独立 Blocked。
+- **当前任务**：[AI-012 内容安全分类与同步 Input Gate](./current.md) 第三阶段 In Progress。[第二阶段 #228](https://github.com/WeiHan1996/DailyEnergy/pull/228) 已合并。真实模型、压测与人工评价仍待验。C-015 的 Production/Privacy/Legal 证据独立 Blocked。
 - **路线图**：[ROADMAP.md](../ROADMAP.md)
 
 ## 1. Backlog 规则
@@ -236,7 +236,7 @@ on-call/delivery/TTL、微信 DevTools/真机和完整 incident/manual RC 仍为
 | [AI-009](https://github.com/WeiHan1996/DailyEnergy/issues/78) | 结构化记忆         | Done      | PR #207 squash 合并为 `cb9b6f8d`；merged-main CI 11/11；Issue #78 Closed         |
 | [AI-010](https://github.com/WeiHan1996/DailyEnergy/issues/79) | 第 3 天风格校准    | Done      | PR #216 squash 合并为 `6a9f6edf`；main CI 由 #217 修复后 11/11；Issue #79 Closed |
 | [AI-011](https://github.com/WeiHan1996/DailyEnergy/issues/84) | 七天 AI 总结       | Done      | #219、#222、#224 已合并，示例与回归已修正，外部评测待验                          |
-| [AI-012](https://github.com/WeiHan1996/DailyEnergy/issues/82) | 内容安全分类       | Ready     | 第二阶段 #228 已合并为 `8f555ee`，第三阶段接四入口并验证隔离                     |
+| [AI-012](https://github.com/WeiHan1996/DailyEnergy/issues/82) | 内容安全分类       | In Progress | 第二阶段 #228 已合并为 `8f555ee`，第三阶段验证四入口及跨层隔离                 |
 | [AI-013](https://github.com/WeiHan1996/DailyEnergy/issues/86) | 高风险固定响应     | Planned   | 退出普通运势流程                                                                 |
 | [AI-014](https://github.com/WeiHan1996/DailyEnergy/issues/81) | 自动人格评价       | Planned   | 质量评分和回归                                                                   |
 | [AI-015](https://github.com/WeiHan1996/DailyEnergy/issues/85) | 人工内容抽检       | Planned   | 样本和问题分类                                                                   |

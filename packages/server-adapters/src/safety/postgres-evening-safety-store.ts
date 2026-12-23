@@ -42,7 +42,8 @@ export interface EveningSafetyActivationStore {
     readonly now: Date;
     readonly policyVersion: string;
     readonly ruleVersion: string;
-    readonly surfaceCode: "EVE-001" | "MEM-002";
+    readonly surfaceCode:
+      "ONB-001" | "SET-002" | "EVE-001" | "MEM-002" | "SET-005";
   }): Promise<EveningSafetyActivationResult>;
   close(): Promise<void>;
 }
@@ -116,7 +117,8 @@ export class PostgresEveningSafetyStore implements EveningSafetyActivationStore 
     readonly now: Date;
     readonly policyVersion: string;
     readonly ruleVersion: string;
-    readonly surfaceCode: "EVE-001" | "MEM-002";
+    readonly surfaceCode:
+      "ONB-001" | "SET-002" | "EVE-001" | "MEM-002" | "SET-005";
   }): Promise<EveningSafetyActivationResult> {
     const categories = parseSafetyRiskCategories(input.categoryCodes);
     if (!categories?.length) {
@@ -130,7 +132,9 @@ export class PostgresEveningSafetyStore implements EveningSafetyActivationStore 
         !VersionTokenSchema.safeParse(input.classifierVersion).success) ||
       !Buffer.isBuffer(input.irreversibleFingerprint) ||
       input.irreversibleFingerprint.length !== 32 ||
-      (input.surfaceCode !== "EVE-001" && input.surfaceCode !== "MEM-002") ||
+      !["ONB-001", "SET-002", "EVE-001", "MEM-002", "SET-005"].includes(
+        input.surfaceCode,
+      ) ||
       !Number.isFinite(input.now.getTime())
     ) {
       throw new Error("EVENING_SAFETY_EVIDENCE_INVALID");

@@ -43,6 +43,7 @@ import {
   type ProductDateClock,
   type ProductDateResolution,
 } from "../product-date/product-date.js";
+import { checkSafetyInput } from "../safety/safety-input.js";
 import { ApiException } from "../transport/common/api-exception.js";
 
 export interface MatterServiceResult<View> {
@@ -94,15 +95,12 @@ export class MatterService {
   ): Promise<MatterServiceResult<MatterView>> {
     const resolution = this.#resolve();
     this.#assertTargetDate(request.target_date, resolution);
-    const decision = await this.#safetyDecision(request.title, resolution);
-    if (decision.outcome === "HIGH_RISK") {
-      await this.#activateSafety(
-        principal,
-        request.command_ref,
-        decision,
-        resolution,
-      );
-    }
+    const decision = await this.#safetyDecision(
+      principal,
+      request.command_ref,
+      request.title,
+      resolution,
+    );
     const restricted = decision.outcome === "PROFESSIONAL_BOUNDARY";
     const result = await this.#storeCall(() =>
       this.store.create({
@@ -136,15 +134,12 @@ export class MatterService {
     const current = await this.#current(principal, matterRef, resolution);
     const currentTitle = this.#reveal(current, resolution);
     const nextTitle = request.title ?? currentTitle;
-    const decision = await this.#safetyDecision(nextTitle, resolution);
-    if (decision.outcome === "HIGH_RISK") {
-      await this.#activateSafety(
-        principal,
-        request.command_ref,
-        decision,
-        resolution,
-      );
-    }
+    const decision = await this.#safetyDecision(
+      principal,
+      request.command_ref,
+      nextTitle,
+      resolution,
+    );
     const restricted = decision.outcome === "PROFESSIONAL_BOUNDARY";
     const result = await this.#storeCall(() =>
       this.store.update({
@@ -193,17 +188,11 @@ export class MatterService {
     if (transition === "RESUME") {
       const current = await this.#current(principal, matterRef, resolution);
       const decision = await this.#safetyDecision(
+        principal,
+        request.command_ref,
         this.#reveal(current, resolution),
         resolution,
       );
-      if (decision.outcome === "HIGH_RISK") {
-        await this.#activateSafety(
-          principal,
-          request.command_ref,
-          decision,
-          resolution,
-        );
-      }
       revokeUseGrants = decision.outcome === "PROFESSIONAL_BOUNDARY";
       memorySafetyProof = this.#memorySafetyProof(decision);
     }
@@ -246,39 +235,32 @@ export class MatterService {
     return result.value;
   }
 
-  async #safetyDecision(
+  #safetyDecision(
+    principal: SessionPrincipal,
+    commandRef: string,
     title: string,
     resolution: ProductDateResolution,
-  ): Promise<EveningSafetyDecision> {
-    try {
-      const decision = await this.safetyGate.decide({
+  ) {
+    return checkSafetyInput(
+      this.safetyGate,
+      this.safetyStore,
+      {
+        accountId: principal.accountId,
+        commandRef,
         note: title,
         surface: "MEM-002",
-      });
-      if (decision.outcome === "INDETERMINATE") {
-        throw new ApiException({
-          code: "SAFETY_INDETERMINATE",
-          productDate: resolution.productDate,
-          serverNow: resolution.now,
-        });
-      }
-      return decision;
-    } catch (error) {
-      if (error instanceof ApiException) {
-        throw error;
-      }
-      throw new ApiException({
-        code: "SAFETY_INDETERMINATE",
-        productDate: resolution.productDate,
-        serverNow: resolution.now,
-      });
-    }
+      },
+      resolution,
+    );
   }
 
   #memorySafetyProof(
     decision: EveningSafetyDecision,
   ): MatterMemorySafetyProof | null {
-    if (decision.outcome !== "CLEAR") {
+    if (
+      decision.outcome !== "CLEAR" ||
+      decision.classifierVersion === undefined
+    ) {
       return null;
     }
     return {
@@ -287,40 +269,6 @@ export class MatterService {
       policyVersion: decision.policyVersion,
       ruleVersion: decision.ruleVersion,
     };
-  }
-
-  async #activateSafety(
-    principal: SessionPrincipal,
-    commandRef: string,
-    decision: Extract<EveningSafetyDecision, { outcome: "HIGH_RISK" }>,
-    resolution: ProductDateResolution,
-  ): Promise<never> {
-    const activation = await this.#storeCall(() =>
-      this.safetyStore.activate({
-        accountId: principal.accountId,
-        categoryCodes: decision.categoryCodes,
-        classifierVersion: decision.classifierVersion,
-        commandRef,
-        irreversibleFingerprint: decision.irreversibleFingerprint,
-        now: resolution.now,
-        policyVersion: decision.policyVersion,
-        ruleVersion: decision.ruleVersion,
-        surfaceCode: "MEM-002",
-      }),
-    );
-    if (activation.status === "IDEMPOTENCY_CONFLICT") {
-      throw new ApiException({
-        code: "IDEMPOTENCY_CONFLICT",
-        productDate: resolution.productDate,
-        serverNow: resolution.now,
-      });
-    }
-    throw new ApiException({
-      code: "SAFETY_OVERLAY",
-      productDate: resolution.productDate,
-      safetyView: activation.view,
-      serverNow: resolution.now,
-    });
   }
 
   #mutationView(

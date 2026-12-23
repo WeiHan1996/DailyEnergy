@@ -109,6 +109,15 @@ describe("C-002 consent/profile application service", () => {
     const service = new ConsentProfileService(
       fakeStore({ completeOnboarding }),
       codec,
+      {
+        decide: async () => ({
+          outcome: "CLEAR",
+          classifierVersion: "synthetic-classifier-v1",
+          irreversibleFingerprint: Buffer.alloc(32, 1),
+          policyVersion: "safety-input-policy-v1",
+          ruleVersion: "synthetic-rules-v1",
+        }),
+      },
     );
 
     await expect(

@@ -400,6 +400,15 @@ async function setup() {
   const app = await createApiApplication(loadRuntimeConfig(environment()), {
     authStore: new HttpAuthStore(),
     consentProfileStore: new HttpConsentProfileStore(),
+    eveningSafetyGate: {
+      decide: async () => ({
+        outcome: "CLEAR",
+        classifierVersion: "synthetic-classifier-v1",
+        irreversibleFingerprint: Buffer.alloc(32, 1),
+        policyVersion: "safety-input-policy-v1",
+        ruleVersion: "synthetic-rules-v1",
+      }),
+    },
     ordinaryLogSink: { write: () => undefined },
   });
   apps.push(app);

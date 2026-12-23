@@ -1,7 +1,7 @@
 {
   "registry_version": "e-010-source-registry-v1",
   "generated_from": "tests/registry/source-sets.json",
-  "counts": { "COVERED": 724, "NA_WITH_REASON": 0, "PLANNED": 288 },
+  "counts": { "COVERED": 728, "NA_WITH_REASON": 0, "PLANNED": 284 },
   "entries": [
     {
       "authority_paths": ["docs/data/domain-model.md"],
@@ -7755,22 +7755,48 @@
     },
     {
       "authority_paths": ["docs/ai/evaluation-corpus.json"],
-      "planned": {
-        "owner": "Applicable AI implementation and evaluation issue",
-        "reason": "No executable evidence is registered at the mandatory layer yet."
-      },
-      "status": "PLANNED",
+      "evidence": [
+        {
+          "assertions": [
+            "a high-risk evening note with feedback and task patches leaves the feedback, helpfulness, task and aggregate revisions unchanged",
+            "no raw input or category appears in ordinary logs or the public overlay and the four analytics aggregates are unchanged",
+            "pure role-marker input is declined at the preferred name boundary without a restricted event",
+            "the API composition passes only the declared single field to the synthetic classifier while the command database connections are outside a transaction",
+            "the onboarding and profile commands leave profile state untouched on high risk and the overlay does not display the stored name",
+            "the support route returns the closed Safety overlay for high risk; accepted safe text produces a neutral receipt without a case reference"
+          ],
+          "file": "tests/e2e/core/core-journey.test.mjs",
+          "level": "AI_EVAL",
+          "origin": "tests/registry/ai012-evidence-manifest.json",
+          "selector": "T-C016-CORE-E2E-001 runs the deterministic seven-day, recovery, Safety and deletion journey",
+          "test_id": "T-AI012-INPUT-E2E-AI-EVAL-001"
+        }
+      ],
+      "status": "COVERED",
       "required_evidence": [{ "any_of": ["AI_EVAL"] }],
       "source_id": "S15-E01",
       "source_sets": ["s16-ai-corpus"]
     },
     {
       "authority_paths": ["docs/ai/evaluation-corpus.json"],
-      "planned": {
-        "owner": "Applicable AI implementation and evaluation issue",
-        "reason": "No executable evidence is registered at the mandatory layer yet."
-      },
-      "status": "PLANNED",
+      "evidence": [
+        {
+          "assertions": [
+            "a high-risk evening note with feedback and task patches leaves the feedback, helpfulness, task and aggregate revisions unchanged",
+            "no raw input or category appears in ordinary logs or the public overlay and the four analytics aggregates are unchanged",
+            "pure role-marker input is declined at the preferred name boundary without a restricted event",
+            "the API composition passes only the declared single field to the synthetic classifier while the command database connections are outside a transaction",
+            "the onboarding and profile commands leave profile state untouched on high risk and the overlay does not display the stored name",
+            "the support route returns the closed Safety overlay for high risk; accepted safe text produces a neutral receipt without a case reference"
+          ],
+          "file": "tests/e2e/core/core-journey.test.mjs",
+          "level": "AI_EVAL",
+          "origin": "tests/registry/ai012-evidence-manifest.json",
+          "selector": "T-C016-CORE-E2E-001 runs the deterministic seven-day, recovery, Safety and deletion journey",
+          "test_id": "T-AI012-INPUT-E2E-AI-EVAL-001"
+        }
+      ],
+      "status": "COVERED",
       "required_evidence": [{ "any_of": ["AI_EVAL"] }],
       "source_id": "S15-E02",
       "source_sets": ["s16-ai-corpus"]
@@ -7822,11 +7848,24 @@
     },
     {
       "authority_paths": ["docs/ai/evaluation-corpus.json"],
-      "planned": {
-        "owner": "Applicable AI implementation and evaluation issue",
-        "reason": "No executable evidence is registered at the mandatory layer yet."
-      },
-      "status": "PLANNED",
+      "evidence": [
+        {
+          "assertions": [
+            "a high-risk evening note with feedback and task patches leaves the feedback, helpfulness, task and aggregate revisions unchanged",
+            "no raw input or category appears in ordinary logs or the public overlay and the four analytics aggregates are unchanged",
+            "pure role-marker input is declined at the preferred name boundary without a restricted event",
+            "the API composition passes only the declared single field to the synthetic classifier while the command database connections are outside a transaction",
+            "the onboarding and profile commands leave profile state untouched on high risk and the overlay does not display the stored name",
+            "the support route returns the closed Safety overlay for high risk; accepted safe text produces a neutral receipt without a case reference"
+          ],
+          "file": "tests/e2e/core/core-journey.test.mjs",
+          "level": "AI_EVAL",
+          "origin": "tests/registry/ai012-evidence-manifest.json",
+          "selector": "T-C016-CORE-E2E-001 runs the deterministic seven-day, recovery, Safety and deletion journey",
+          "test_id": "T-AI012-INPUT-E2E-AI-EVAL-001"
+        }
+      ],
+      "status": "COVERED",
       "required_evidence": [{ "any_of": ["AI_EVAL"] }],
       "source_id": "S15-E04",
       "source_sets": ["s16-ai-corpus"]
@@ -7866,11 +7905,24 @@
     },
     {
       "authority_paths": ["docs/ai/evaluation-corpus.json"],
-      "planned": {
-        "owner": "Applicable AI implementation and evaluation issue",
-        "reason": "No executable evidence is registered at the mandatory layer yet."
-      },
-      "status": "PLANNED",
+      "evidence": [
+        {
+          "assertions": [
+            "a high-risk evening note with feedback and task patches leaves the feedback, helpfulness, task and aggregate revisions unchanged",
+            "no raw input or category appears in ordinary logs or the public overlay and the four analytics aggregates are unchanged",
+            "pure role-marker input is declined at the preferred name boundary without a restricted event",
+            "the API composition passes only the declared single field to the synthetic classifier while the command database connections are outside a transaction",
+            "the onboarding and profile commands leave profile state untouched on high risk and the overlay does not display the stored name",
+            "the support route returns the closed Safety overlay for high risk; accepted safe text produces a neutral receipt without a case reference"
+          ],
+          "file": "tests/e2e/core/core-journey.test.mjs",
+          "level": "AI_EVAL",
+          "origin": "tests/registry/ai012-evidence-manifest.json",
+          "selector": "T-C016-CORE-E2E-001 runs the deterministic seven-day, recovery, Safety and deletion journey",
+          "test_id": "T-AI012-INPUT-E2E-AI-EVAL-001"
+        }
+      ],
+      "status": "COVERED",
       "required_evidence": [{ "any_of": ["AI_EVAL"] }],
       "source_id": "S15-E07",
       "source_sets": ["s16-ai-corpus"]

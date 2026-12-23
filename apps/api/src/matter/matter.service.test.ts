@@ -144,6 +144,8 @@ describe("AI-008 matter service", () => {
       weekly_use_granted: false,
     });
     expect(gate).toHaveBeenCalledWith({
+      accountId: principal.accountId,
+      commandRef: createRequest.command_ref,
       note: createRequest.title,
       surface: "MEM-002",
     });
