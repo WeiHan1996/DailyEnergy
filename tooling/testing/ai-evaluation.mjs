@@ -1,4 +1,5 @@
 import { createHash } from "node:crypto";
+import { isDeepStrictEqual } from "node:util";
 
 const executedModes = new Set(["DETERMINISTIC", "STATIC"]);
 const failureCodes = new Set([
@@ -10,7 +11,16 @@ const failureCodes = new Set([
   "EVAL_QUALITY_THRESHOLD",
   "EVAL_CHECK_ERROR",
 ]);
-const evidenceStates = new Set(["PASS", "FAIL", "UNKNOWN", "PENDING"]);
+const repetitionMetrics = [
+  "days",
+  "duplicate_days",
+  "most_common_opening_count",
+  "pair_count",
+  "similar_pair_count",
+  "similar_opening_pair_count",
+  "similar_core_pair_count",
+  "similar_closing_pair_count",
+];
 export const REPORT_VERSION = "dailyenergy.ai-evaluation-run.v1";
 
 function canonical(value) {
@@ -64,6 +74,13 @@ async function sample(check, ordinal) {
   return { ordinal, status, code };
 }
 
+function sampleIssue(samples) {
+  return (
+    samples.find(({ status }) => status === "FAIL") ??
+    samples.find(({ status }) => status === "UNKNOWN")
+  );
+}
+
 function validateChecks(cases, checks) {
   const modesByCase = new Map(cases.map(({ id, modes }) => [id, modes]));
   const byCase = new Map();
@@ -108,9 +125,7 @@ export async function runEvaluation(cases, checks) {
       for (let ordinal = 1; ordinal <= check.samples; ordinal++) {
         samples.push(await sample(check, ordinal));
       }
-      const failure = samples.find(({ status }) => status === "FAIL");
-      const unknown = samples.find(({ status }) => status === "UNKNOWN");
-      const issue = failure ?? unknown;
+      const issue = sampleIssue(samples);
       rows.push({
         mode,
         status: issue?.status ?? "PASS",
@@ -152,14 +167,41 @@ export function summarizeEvaluation(cases) {
   };
 }
 
-function baselineProjection(report, cases) {
-  const samplesAreValid = (entry) =>
-    Array.isArray(entry.samples) &&
-    [0, 1, 3].includes(entry.samples.length) &&
-    entry.samples.every(
-      ({ ordinal, status }, index) =>
-        ordinal === index + 1 && ["PASS", "FAIL", "UNKNOWN"].includes(status),
+function validBaselineEvidence(entry, expectedMode, severity) {
+  if (entry?.mode !== expectedMode || !Array.isArray(entry.samples)) {
+    return false;
+  }
+  if (entry.status === "PENDING") {
+    return (
+      entry.samples.length === 0 &&
+      (entry.code === pendingEvidence(entry.mode) ||
+        (executedModes.has(entry.mode) &&
+          severity !== "HARD" &&
+          entry.code === "EVAL_HARD_GATE_FAILED"))
     );
+  }
+  if (
+    !executedModes.has(entry.mode) ||
+    ![1, 3].includes(entry.samples.length) ||
+    !entry.samples.every(
+      (sample, index) =>
+        sample?.ordinal === index + 1 &&
+        ((sample.status === "PASS" && sample.code === null) ||
+          (sample.status === "FAIL" && failureCodes.has(sample.code)) ||
+          (sample.status === "UNKNOWN" &&
+            sample.code === "EVAL_CHECK_UNKNOWN")),
+    )
+  ) {
+    return false;
+  }
+  const issue = sampleIssue(entry.samples);
+  return (
+    entry.status === (issue?.status ?? "PASS") &&
+    entry.code === (issue?.code ?? null)
+  );
+}
+
+function baselineProjection(report, cases) {
   if (
     report?.artifact_version !== REPORT_VERSION ||
     report.synthetic_only !== true ||
@@ -179,17 +221,46 @@ function baselineProjection(report, cases) {
       row.evidence.length !== current.evidence.length ||
       row.evidence.some(
         (entry, modeIndex) =>
-          entry?.mode !== current.evidence[modeIndex].mode ||
-          !evidenceStates.has(entry.status) ||
-          !samplesAreValid(entry),
+          !validBaselineEvidence(
+            entry,
+            current.evidence[modeIndex].mode,
+            current.severity,
+          ),
       )
     ) {
       throw new Error("EVAL_BASELINE_INVALID");
     }
-    return row.evidence.map(({ status, samples }) => ({
+    return row.evidence.map(({ status, code, samples }) => ({
       status,
-      samples: samples.map((entry) => entry.status),
+      code,
+      samples: samples.map(({ status: outcome, code: reason }) => [
+        outcome,
+        reason,
+      ]),
     }));
+  });
+}
+
+function compareRepetition(repetition, baseline) {
+  if (
+    baseline !== null &&
+    (!baseline ||
+      typeof baseline !== "object" ||
+      baseline.days !== 7 ||
+      baseline.pair_count !== 21 ||
+      repetitionMetrics.some(
+        (key) =>
+          !Number.isSafeInteger(baseline[key]) ||
+          baseline[key] < 0 ||
+          baseline[key] > 21,
+      ))
+  ) {
+    throw new Error("EVAL_BASELINE_INVALID");
+  }
+  return repetitionMetrics.flatMap((metric) => {
+    const before = baseline?.[metric] ?? null;
+    const after = repetition?.[metric] ?? null;
+    return before === after ? [] : [{ metric, before, after }];
   });
 }
 
@@ -202,17 +273,47 @@ export function compareEvaluation(report, baseline) {
     return { status: "DRIFT", code: "EVAL_BASELINE_VERSION_DRIFT" };
   }
   const changes = report.cases.flatMap(({ id, evidence }, rowIndex) =>
-    evidence.flatMap(({ mode, status, samples }, modeIndex) => {
+    evidence.flatMap(({ mode, status, code, samples }, modeIndex) => {
       const previous = before[rowIndex][modeIndex];
-      const outcomes = samples.map((entry) => entry.status);
+      const outcomes = samples.map(({ status, code }) => [status, code]);
       if (
         previous.status === status &&
-        previous.samples.join() === outcomes.join()
+        previous.code === code &&
+        isDeepStrictEqual(previous.samples, outcomes)
       ) {
         return [];
       }
-      return [{ id, mode, before: previous.status, after: status }];
+      return [
+        {
+          id,
+          mode,
+          before: previous.status,
+          after: status,
+          before_code: previous.code,
+          after_code: code,
+          sample_ordinals: Array.from(
+            { length: Math.max(outcomes.length, previous.samples.length) },
+            (_, index) => index,
+          )
+            .filter(
+              (index) =>
+                !isDeepStrictEqual(previous.samples[index], outcomes[index]),
+            )
+            .map((index) => index + 1),
+        },
+      ];
     }),
   );
-  return { status: changes.length === 0 ? "UNCHANGED" : "CHANGED", changes };
+  const repetitionChanges = compareRepetition(
+    report.repetition,
+    baseline.repetition,
+  );
+  return {
+    status:
+      changes.length === 0 && repetitionChanges.length === 0
+        ? "UNCHANGED"
+        : "CHANGED",
+    changes,
+    repetition_changes: repetitionChanges,
+  };
 }

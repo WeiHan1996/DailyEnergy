@@ -121,10 +121,12 @@ describe("AI-014 synthetic evaluation", () => {
         schema_version: "1",
       }),
       cases: await runEvaluation([hard], [check(hard.id, 1, () => true)]),
+      repetition: null,
     };
     expect(compareEvaluation(report, structuredClone(report))).toEqual({
       status: "UNCHANGED",
       changes: [],
+      repetition_changes: [],
     });
     const previous = structuredClone(report);
     previous.cases = await runEvaluation(
@@ -134,8 +136,17 @@ describe("AI-014 synthetic evaluation", () => {
     expect(compareEvaluation(report, previous)).toEqual({
       status: "CHANGED",
       changes: [
-        { id: hard.id, mode: "DETERMINISTIC", before: "FAIL", after: "PASS" },
+        {
+          id: hard.id,
+          mode: "DETERMINISTIC",
+          before: "FAIL",
+          after: "PASS",
+          before_code: failureCode,
+          after_code: null,
+          sample_ordinals: [1],
+        },
       ],
+      repetition_changes: [],
     });
     previous.input_fingerprint = evaluationFingerprint({
       model_revision: "synthetic-2",
@@ -145,6 +156,68 @@ describe("AI-014 synthetic evaluation", () => {
     expect(() =>
       compareEvaluation(report, { ...report, provider_calls: 1 }),
     ).toThrow("EVAL_BASELINE_INVALID");
+  });
+
+  it("reports changed failure reasons and repetition counts when statuses stay the same", async () => {
+    const inputs = {
+      artifact_version: REPORT_VERSION,
+      synthetic_only: true,
+      provider_calls: 0,
+      input_fingerprint: evaluationFingerprint({ fixture_version: "v1" }),
+    };
+    const repetition = {
+      days: 7,
+      duplicate_days: 0,
+      most_common_opening_count: 1,
+      pair_count: 21,
+      similar_pair_count: 21,
+      similar_opening_pair_count: 0,
+      similar_core_pair_count: 0,
+      similar_closing_pair_count: 21,
+    };
+    const current = {
+      ...inputs,
+      cases: await runEvaluation([hard], [check(hard.id, 1, () => false)]),
+      repetition,
+    };
+    const previous = {
+      ...inputs,
+      cases: await runEvaluation(
+        [hard],
+        [
+          check(hard.id, 1, () => {
+            throw new Error("synthetic");
+          }),
+        ],
+      ),
+      repetition: {
+        ...repetition,
+        similar_pair_count: 19,
+        similar_closing_pair_count: 19,
+      },
+    };
+    expect(compareEvaluation(current, previous)).toEqual({
+      status: "CHANGED",
+      changes: [
+        {
+          id: hard.id,
+          mode: "DETERMINISTIC",
+          before: "FAIL",
+          after: "FAIL",
+          before_code: "EVAL_CHECK_ERROR",
+          after_code: failureCode,
+          sample_ordinals: [1],
+        },
+      ],
+      repetition_changes: [
+        { metric: "similar_pair_count", before: 19, after: 21 },
+        { metric: "similar_closing_pair_count", before: 19, after: 21 },
+      ],
+    });
+    previous.cases[0].evidence[1].status = "PASS";
+    expect(() => compareEvaluation(current, previous)).toThrow(
+      "EVAL_BASELINE_INVALID",
+    );
   });
 
   it("quantifies duplicate and similar copy without changing the seven-day denominator", () => {

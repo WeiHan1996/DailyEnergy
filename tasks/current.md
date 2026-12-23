@@ -10,7 +10,7 @@
 - **任务 Issue**：[AI-014 Issue #81](https://github.com/WeiHan1996/DailyEnergy/issues/81)
 - **当前 PR**：[Draft PR #235](https://github.com/WeiHan1996/DailyEnergy/pull/235)。
 - **上一完成任务**：AI-013 合成开发 Done，完成固定响应、合成资源与受控恢复。真实资源、专业文案、DevTools 自动化与真机证据独立待验。
-- **下一动作**：核对 #235 最终提交的本地门禁与 CI，请项目所有者审核合成输入和报告的威胁边界。复核后按 #81 继续补剩余合成断言和模板相似度证据。
+- **下一动作**：请项目所有者审核 #235 的合成输入、路由替身和报告威胁边界。复核后按 #81 补剩余合成断言和模板相似度证据。
 - **验收后下一项**：AI-015 保持 Planned，届时核对依赖和人工抽检授权。
 - **环境边界**：`DEV_LITE_ACCEPTED / LOCAL_SYNTHETIC_OBJECT_ONLY / REAL_USER_DATA_PROHIBITED / PRODUCTION_INELIGIBLE`
 - **Phase Gate 结论**：`GO_FOR_PHASE_3_DEVELOPMENT / PRODUCTION_AND_RC_NO_GO`。C-015 #68 的生产、隐私和法律证据独立阻塞，未授权真实 provider、真实用户、RC、生产或 Alpha。
@@ -27,6 +27,12 @@
 - 全 269 项中已执行 12 个本地模式，11 通过、1 失败，242 个本地模式等待夹具。E16-R03 中 21/21 对收尾文案相似度超过 0.80，整篇重复为 0，最频繁开场占 1/7。登记新增 7 项 Source ID，合计 738/1012 COVERED、274 PLANNED。
 - 首批实现 `610e251` 在独立工作树用 Node 24.18.0 / pnpm 11.17.0 通过全量自动门禁，终态 `MANUAL_EVIDENCE_REQUIRED`。最终提交的本地与 GitHub 证据见 #235。工作区微信私有配置保留原样。
 - Issue #81 保持开启。真实 MODEL/LOAD、judge 校准、专业 Safety、双人盲评与生产授权待独立证据，发布保持 `BLOCKED`。
+
+## AI-014 工程复核
+
+- `7ca797e` 的本地全量和任务门禁自动项通过，同一 [CI 51256057841](https://github.com/WeiHan1996/DailyEnergy/actions/runs/51256057841) 11/11 通过。工程复核发现旧基线比较没识别同状态下的失败码和重复度变化，也接受汇总与样本矛盾的基线。
+- #235 已补逐次失败码、样本序号与重复度计数差异，以及基线一致性校验。读取外部基线时只比较固定状态、原因码和数值，不把基线原始内容带进报告。修订提交的验证收据见 PR。
+- 待项目所有者确认的边界为纯仓库内合成夹具、内存 Gateway 替身、仅含脱敏元数据的本地报告和持续阻断发布。`E16-R03` 与未接入的本地模式继续保留实际状态，AI-015 保持 Planned。
 
 ## 2026-12-23 AI-013 开发收尾
 
