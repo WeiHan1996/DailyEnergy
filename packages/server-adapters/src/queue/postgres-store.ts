@@ -499,7 +499,16 @@ export class PostgresQueueStore {
          FROM selected ORDER BY "requestedAt",id LIMIT $1`,
       [limit, asOf],
     );
-    return result.rows.map((row) =>
+    const safetyRetention = await this.#pool.query<{
+      dueAt: Date;
+      revision: number;
+      rowRef: string;
+      stateRef: string;
+    }>(`SELECT * FROM daily_energy.list_ai012_safety_retention_due($1,$2)`, [
+      asOf,
+      limit,
+    ]);
+    const taskDue = result.rows.map((row) =>
       dueEnvelope(
         row.eventType,
         row.id,
@@ -509,6 +518,22 @@ export class PostgresQueueStore {
         revisionScopedEventId(row.id, row.revision),
       ),
     );
+    // A hold can begin between discovery and execution. A later minute can
+    // rediscover the same row after that hold ends, even if an inbox receipt exists.
+    const minute = Math.floor(asOf.getTime() / 60_000);
+    const safetyDue = safetyRetention.rows.map((row) =>
+      dueEnvelope(
+        "SafetyRetentionDue",
+        row.stateRef,
+        row.revision,
+        row.dueAt,
+        {},
+        revisionScopedEventId(`safety:${row.rowRef}:${minute}`, row.revision),
+      ),
+    );
+    return [...taskDue, ...safetyDue]
+      .sort((left, right) => left.occurredAt.localeCompare(right.occurredAt))
+      .slice(0, limit);
   }
 
   async close(): Promise<void> {

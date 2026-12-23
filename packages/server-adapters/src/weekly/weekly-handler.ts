@@ -325,7 +325,7 @@ async function inspectSummaryDue(
   envelope: VersionedJobEnvelope,
   transaction: QueueTransaction,
 ): Promise<SummaryInspectionV1> {
-  const intent = await readIntent(transaction, envelope.aggregateRef, true);
+  const intent = await readIntent(transaction, envelope.aggregateRef, false);
   if (intent === undefined) {
     return { kind: "SETTLED", outcome: "SOURCE_MISSING" };
   }

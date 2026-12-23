@@ -2,14 +2,22 @@ import { createHash, randomUUID } from "node:crypto";
 
 import { Pool, type PoolClient } from "pg";
 
+import { parseSafetyRiskCategories } from "@daily-energy/server-core/safety";
 import {
+  CommandRefSchema,
   SafetyOverlayViewSchema,
+  VersionTokenSchema,
   type SafetyOverlayView,
 } from "@daily-energy/shared-schemas";
 
 import { commandRefStorageUuid } from "../commands/command-ref.js";
 import { createClosedDatabaseFactory } from "../db/internal/create-closed-database-factory.js";
 import { prismaRuntime } from "../db/internal/prisma-runtime.js";
+import {
+  readSafetyResourceRegistry,
+  type SafetyResourceLookup,
+  type SafetyResourceLookupResult,
+} from "./safety-resource-registry.js";
 
 const RETENTION_POLICY_VERSION = "retention-policy-v1";
 const RUNTIME_TTL_MS = 30 * 24 * 60 * 60_000;
@@ -28,7 +36,7 @@ export interface EveningSafetyActivationStore {
   activate(input: {
     readonly accountId: string;
     readonly categoryCodes: readonly string[];
-    readonly classifierVersion: string;
+    readonly classifierVersion?: string;
     readonly commandRef: string;
     readonly irreversibleFingerprint: Buffer;
     readonly now: Date;
@@ -102,7 +110,7 @@ export class PostgresEveningSafetyStore implements EveningSafetyActivationStore 
   public async activate(input: {
     readonly accountId: string;
     readonly categoryCodes: readonly string[];
-    readonly classifierVersion: string;
+    readonly classifierVersion?: string;
     readonly commandRef: string;
     readonly irreversibleFingerprint: Buffer;
     readonly now: Date;
@@ -110,6 +118,23 @@ export class PostgresEveningSafetyStore implements EveningSafetyActivationStore 
     readonly ruleVersion: string;
     readonly surfaceCode: "EVE-001" | "MEM-002";
   }): Promise<EveningSafetyActivationResult> {
+    const categories = parseSafetyRiskCategories(input.categoryCodes);
+    if (!categories?.length) {
+      throw new Error("EVENING_SAFETY_CATEGORY_INVALID");
+    }
+    if (
+      !CommandRefSchema.safeParse(input.commandRef).success ||
+      !VersionTokenSchema.safeParse(input.policyVersion).success ||
+      !VersionTokenSchema.safeParse(input.ruleVersion).success ||
+      (input.classifierVersion !== undefined &&
+        !VersionTokenSchema.safeParse(input.classifierVersion).success) ||
+      !Buffer.isBuffer(input.irreversibleFingerprint) ||
+      input.irreversibleFingerprint.length !== 32 ||
+      (input.surfaceCode !== "EVE-001" && input.surfaceCode !== "MEM-002") ||
+      !Number.isFinite(input.now.getTime())
+    ) {
+      throw new Error("EVENING_SAFETY_EVIDENCE_INVALID");
+    }
     return this.#transaction(async (client) => {
       await client.query(
         "SELECT pg_advisory_xact_lock(hashtextextended($1::text,$2::bigint))",
@@ -162,14 +187,6 @@ export class PostgresEveningSafetyStore implements EveningSafetyActivationStore 
       const stateId = current?.safetyStateId ?? randomUUID();
       const eventId = randomUUID();
       const planId = randomUUID();
-      const categories = [...new Set(input.categoryCodes)].sort();
-      if (
-        categories.length < 1 ||
-        categories.length > 4 ||
-        categories.some((value) => !/^[A-Z][A-Z0-9_]{0,63}$/u.test(value))
-      ) {
-        throw new Error("EVENING_SAFETY_CATEGORY_INVALID");
-      }
       await client.query(
         `INSERT INTO daily_energy.restricted_safety_decision
           (id,"accountId","surfaceCode","commandRef",level,"categoryCodes",
@@ -186,7 +203,7 @@ export class PostgresEveningSafetyStore implements EveningSafetyActivationStore 
           categories,
           input.policyVersion,
           input.ruleVersion,
-          input.classifierVersion,
+          input.classifierVersion ?? null,
           input.irreversibleFingerprint,
           input.now,
           RETENTION_POLICY_VERSION,
@@ -210,7 +227,7 @@ export class PostgresEveningSafetyStore implements EveningSafetyActivationStore 
           categories,
           input.policyVersion,
           input.ruleVersion,
-          input.classifierVersion,
+          input.classifierVersion ?? null,
           RESPONSE_VERSION,
           RESOURCE_REGISTRY_VERSION,
           input.now,
@@ -295,6 +312,12 @@ export class PostgresEveningSafetyStore implements EveningSafetyActivationStore 
       this.#closed = true;
       await this.#pool.end();
     }
+  }
+
+  public listSafetyResources(
+    input: SafetyResourceLookup,
+  ): Promise<SafetyResourceLookupResult> {
+    return readSafetyResourceRegistry(this.#pool, input);
   }
 
   async #transaction<T>(run: (client: PoolClient) => Promise<T>): Promise<T> {

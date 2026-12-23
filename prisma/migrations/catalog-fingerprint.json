@@ -2,7 +2,7 @@
   "version": 1,
   "algorithm": "sha256",
   "schema": "daily_energy",
-  "catalogSha256": "96427b2b1d09c2b0ebea9ab3c6cb2cf13f61177c2490345027ce6b063d44386a",
+  "catalogSha256": "4c0aed2f11bf976ff22b40291307cdf2161fba8f26f325f49f7f8ba329628b5f",
   "sections": {
     "schemas": {
       "count": 1,
@@ -33,24 +33,24 @@
       "sha256": "f844f710a04cb30030131afd1d73bc441e7e13f329b6f76e029b7e8a3558bd09"
     },
     "triggers": {
-      "count": 37,
-      "sha256": "524a1c48df18747702eba39a78960f919b26a60f0cd6d3e30e217f3cc1a46bc9"
+      "count": 38,
+      "sha256": "42bf009f6dca25c389f9b095bcb0fbb7bbaad603e4294d646c97c3a731e0eeac"
     },
     "functions": {
-      "count": 85,
-      "sha256": "913ccd02b1b5a26135a91de21e8db571b21a6c0166d68e71f4e37387a8203e7b"
+      "count": 91,
+      "sha256": "179935eb457d350cdb2b3f68fb1e06ce325d0c6918dcfa3f4c10546661469b1f"
     },
     "schemaAcl": {
       "count": 9,
       "sha256": "492815ca1e728968e5e46129b8d3bc08803a4a4f7b354755bd42ac1d832e7fa4"
     },
     "relationAcl": {
-      "count": 1671,
-      "sha256": "6dfa27ca7b6bb293912822d2ff65fe7fd35e0829cf6bc05a92a12c57b1e45ce4"
+      "count": 1665,
+      "sha256": "24df8af2e447e16ec033eb83605acbcb6ad23d0a23c63b82c40e7d618e5423fe"
     },
     "functionAcl": {
-      "count": 192,
-      "sha256": "f0fa8948306fb7415e650f9f37df25f01d6bed23660b129935266023efb47237"
+      "count": 201,
+      "sha256": "d16c6a6762dbdc7eda0b81cd7b15b96ff19d10d8e958d8fe1ae9d2be8363bbbf"
     },
     "defaultPrivileges": {
       "count": 0,

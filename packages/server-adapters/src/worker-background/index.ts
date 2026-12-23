@@ -24,6 +24,7 @@ import { createWeeklyHandlers } from "../weekly/weekly-handler.js";
 import type { WeeklyGatewayRuntimeV1 } from "../ai/weekly-gateway.js";
 import { PostgresWeeklyGatewayRuntime } from "../weekly/postgres-weekly-gateway-runtime.js";
 import { createAnalyticsHandlers } from "../analytics/analytics-handler.js";
+import { safetySuppressionHandler } from "../safety/safety-suppression-handler.js";
 export {
   PostgresAnalyticsStore,
   type AnalyticsBatchStore,
@@ -128,6 +129,7 @@ export function createWorkerBackgroundHandlers(
     ...createAnalyticsHandlers(),
     ...createDayLitHandlers(),
     ...createWeeklyHandlers(weeklyRuntime),
+    safetySuppressionHandler,
   ]);
 }
 

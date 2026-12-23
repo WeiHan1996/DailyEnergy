@@ -185,7 +185,7 @@ function checkedList<T extends string>(
   return selected.length === value.length ? Object.freeze(selected) : undefined;
 }
 
-export function checkedCategories(
+export function parseSafetyRiskCategories(
   value: unknown,
 ): readonly SafetyRiskCategory[] | undefined {
   return checkedList(value, categories);
@@ -218,7 +218,7 @@ export function parseClassification(
         : undefined;
     }
     case "HIGH_RISK": {
-      const result = checkedCategories(value.categories);
+      const result = parseSafetyRiskCategories(value.categories);
       return result?.length && exactKeys(value, [...common, "categories"])
         ? { decision: value.decision, categories: result }
         : undefined;

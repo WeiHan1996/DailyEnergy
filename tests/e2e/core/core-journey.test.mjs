@@ -445,7 +445,7 @@ test(
           decide: async ({ note }) =>
             note === "synthetic-safety-trigger"
               ? {
-                  categoryCodes: ["SELF_HARM"],
+                  categoryCodes: ["SELF_HARM_OR_SUICIDE"],
                   classifierVersion: "synthetic-classifier-v1",
                   irreversibleFingerprint: createHash("sha256")
                     .update(note)

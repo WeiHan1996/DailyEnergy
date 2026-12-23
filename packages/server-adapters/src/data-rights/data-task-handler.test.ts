@@ -27,6 +27,7 @@ describe("C-014 restricted data-task handler", () => {
       "DataRightsRetentionDue",
       "DataTaskDue",
       "DeletionGuarded",
+      "SafetyRetentionDue",
     ]);
   });
 

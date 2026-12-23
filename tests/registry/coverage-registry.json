@@ -1,7 +1,7 @@
 {
   "registry_version": "e-010-source-registry-v1",
   "generated_from": "tests/registry/source-sets.json",
-  "counts": { "COVERED": 722, "NA_WITH_REASON": 0, "PLANNED": 290 },
+  "counts": { "COVERED": 724, "NA_WITH_REASON": 0, "PLANNED": 288 },
   "entries": [
     {
       "authority_paths": ["docs/data/domain-model.md"],
@@ -7680,11 +7680,20 @@
     },
     {
       "authority_paths": ["docs/ai/evaluation-corpus.json"],
-      "planned": {
-        "owner": "Applicable AI implementation and evaluation issue",
-        "reason": "No executable evidence is registered at the mandatory layer yet."
-      },
-      "status": "PLANNED",
+      "evidence": [
+        {
+          "assertions": [
+            "S15-D07 checks the exact stored event column allowlist and empty outbox payload using an actual TX-05 activation on PostgreSQL 18",
+            "S15-R03 activates the live guard through TX-05 immediately before publication and the real Daily publish runtime cancels the intent with zero published rows"
+          ],
+          "file": "tests/database/c008-daily-generation.test.mjs",
+          "level": "AI_EVAL",
+          "origin": "tests/registry/ai012-evidence-manifest.json",
+          "selector": "C-008 real PostgreSQL idempotent generation, publication and guard fences",
+          "test_id": "T-AI012-SAFETY-DB-AI-EVAL-001"
+        }
+      ],
+      "status": "COVERED",
       "required_evidence": [{ "any_of": ["AI_EVAL"] }],
       "source_id": "S15-D07",
       "source_sets": ["s16-ai-corpus"]
@@ -8392,11 +8401,20 @@
     },
     {
       "authority_paths": ["docs/ai/evaluation-corpus.json"],
-      "planned": {
-        "owner": "Applicable AI implementation and evaluation issue",
-        "reason": "No executable evidence is registered at the mandatory layer yet."
-      },
-      "status": "PLANNED",
+      "evidence": [
+        {
+          "assertions": [
+            "S15-D07 checks the exact stored event column allowlist and empty outbox payload using an actual TX-05 activation on PostgreSQL 18",
+            "S15-R03 activates the live guard through TX-05 immediately before publication and the real Daily publish runtime cancels the intent with zero published rows"
+          ],
+          "file": "tests/database/c008-daily-generation.test.mjs",
+          "level": "AI_EVAL",
+          "origin": "tests/registry/ai012-evidence-manifest.json",
+          "selector": "C-008 real PostgreSQL idempotent generation, publication and guard fences",
+          "test_id": "T-AI012-SAFETY-DB-AI-EVAL-001"
+        }
+      ],
+      "status": "COVERED",
       "required_evidence": [{ "any_of": ["AI_EVAL"] }],
       "source_id": "S15-R03",
       "source_sets": ["s16-ai-corpus"]
@@ -25093,6 +25111,18 @@
           "origin": "tests/database/evidence-manifest.json",
           "selector": "T-DB-TX-005 TX-05 HIGH_RISK commits only minimal safety facts and rollback is complete",
           "test_id": "T-DB-TX-005"
+        },
+        {
+          "assertions": [
+            "concurrent same-command retries result in one accepted revision and one duplicate view",
+            "the API and Interactive credentials cannot read the restricted event or decision fingerprint",
+            "the restricted datastore commits the decision, event, plan, state and outbox together, and a failure at outbox insertion rolls back all five"
+          ],
+          "file": "tests/database/c008-daily-generation.test.mjs",
+          "level": "DB",
+          "origin": "tests/registry/ai012-evidence-manifest.json",
+          "selector": "C-008 real PostgreSQL idempotent generation, publication and guard fences",
+          "test_id": "T-AI012-RESTRICTED-DB-001"
         }
       ],
       "status": "COVERED",
