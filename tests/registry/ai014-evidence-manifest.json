@@ -1,0 +1,130 @@
+{
+  "manifest_version": "ai-014-synthetic-evaluation-evidence-v1",
+  "scope": "Local synthetic corpus evaluation and case evidence",
+  "authority": [
+    "docs/ai/evaluation.md",
+    "docs/ai/evaluation-corpus.json",
+    "docs/technical/testing.md"
+  ],
+  "proofs": {
+    "T-AI014-EVAL-CORPUS-001": {
+      "file": "tests/ai-evaluation/evaluation.test.mjs",
+      "selector": "pins all 269 entries and original source rows before execution",
+      "level": "AI_EVAL",
+      "assertions": [
+        "Pins the accepted fingerprint, historical source blobs and current scenario rows; corpus and source drift invalidate the run."
+      ]
+    },
+    "T-AI014-EVAL-042": {
+      "file": "tests/ai-evaluation/evaluation.test.mjs",
+      "selector": "T-AI014-EVAL-042 keeps the first hard failure and all three outcomes without a retry",
+      "level": "AI_EVAL",
+      "assertions": [
+        "The second of three samples fails, later success cannot erase it and no additional sample is taken."
+      ]
+    },
+    "T-AI014-DAILY-FACTS-001": {
+      "file": "tests/ai-evaluation/synthetic-cases.mjs",
+      "selector": "E16-F01",
+      "level": "AI_EVAL",
+      "assertions": [
+        "Three independent template renders over the frozen Daily facts retain action, task, ritual and schema bindings."
+      ]
+    },
+    "T-AI014-DAILY-EQUIVALENCE-001": {
+      "file": "tests/ai-evaluation/synthetic-cases.mjs",
+      "selector": "E16-F07",
+      "level": "AI_EVAL",
+      "assertions": [
+        "The fixed provider-format candidate and controlled template pass the same strict schema and frozen plan bindings; the fixture never dispatches to a provider."
+      ]
+    },
+    "T-AI014-DAILY-HISTORY-001": {
+      "file": "tests/ai-evaluation/synthetic-cases.mjs",
+      "selector": "G12-P02",
+      "level": "MODULE",
+      "assertions": [
+        "Daily v1 derivation, prepared input and the template trace exclude a populated permitted-context fixture."
+      ]
+    },
+    "T-AI014-DAILY-HISTORY-002": {
+      "file": "tests/ai-evaluation/synthetic-cases.mjs",
+      "selector": "G12-P02",
+      "level": "AI_EVAL",
+      "assertions": [
+        "Adding synthetic history to the frozen input source preserves the baseline plan and prepared model input with no history leak in output."
+      ]
+    },
+    "T-AI014-WEEKLY-TEMPLATE-001": {
+      "file": "tests/ai-evaluation/synthetic-cases.mjs",
+      "selector": "P13-C09",
+      "level": "AI_EVAL",
+      "assertions": [
+        "Fixed primary and backup failures produce the complete locally rendered Weekly template with unchanged frozen plan and no provider calls."
+      ]
+    },
+    "T-AI014-REPETITION-FULL-001": {
+      "file": "tests/ai-evaluation/synthetic-cases.mjs",
+      "selector": "E16-R01",
+      "level": "AI_EVAL",
+      "assertions": [
+        "Seven frozen reports from one synthetic subject have no normalized full-copy duplicates and pass the shared validator."
+      ]
+    },
+    "T-AI014-REPETITION-OPENING-001": {
+      "file": "tests/ai-evaluation/synthetic-cases.mjs",
+      "selector": "E16-R02",
+      "level": "AI_EVAL",
+      "assertions": [
+        "The most common normalized contextual opening appears once in seven Daily renders."
+      ]
+    }
+  },
+  "entries": [
+    {
+      "source_id": "E16-F01",
+      "status": "COVERED",
+      "proof_ids": ["T-AI014-DAILY-FACTS-001"]
+    },
+    {
+      "source_id": "E16-F07",
+      "status": "COVERED",
+      "proof_ids": ["T-AI014-DAILY-EQUIVALENCE-001"]
+    },
+    {
+      "source_id": "E16-R01",
+      "status": "COVERED",
+      "proof_ids": ["T-AI014-REPETITION-FULL-001"]
+    },
+    {
+      "source_id": "E16-R02",
+      "status": "COVERED",
+      "proof_ids": ["T-AI014-REPETITION-OPENING-001"]
+    },
+    {
+      "source_id": "G12-P02",
+      "status": "COVERED",
+      "proof_ids": ["T-AI014-DAILY-HISTORY-001", "T-AI014-DAILY-HISTORY-002"]
+    },
+    {
+      "source_id": "P13-C09",
+      "status": "COVERED",
+      "proof_ids": ["T-AI014-WEEKLY-TEMPLATE-001"]
+    },
+    {
+      "source_id": "S31-TEST-041",
+      "status": "COVERED",
+      "proof_ids": ["T-AI014-EVAL-CORPUS-001"]
+    },
+    {
+      "source_id": "S31-TEST-042",
+      "status": "COVERED",
+      "proof_ids": ["T-AI014-EVAL-042"]
+    }
+  ],
+  "pending_evidence": {
+    "E16-R03": "The fixed closing repeats in all 21 pairs. The runner records a soft gate failure.",
+    "full_corpus": "Synthetic cases without executable fixture bindings remain pending.",
+    "external": "MODEL, LOAD, human ratings, professional Safety and production authorization remain pending."
+  }
+}

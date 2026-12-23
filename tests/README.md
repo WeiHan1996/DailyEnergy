@@ -129,6 +129,20 @@ Production/RC 或 C-015 privacy/legal 证据。
 - `manual-rc/evidence-template.json` 与 `ai-evaluation/evidence-template.json` 默认禁止
   PASS，且不调用 provider。
 
+## S-16 合成评测
+
+`pnpm ai:evaluate` 重建依赖包、本地执行固定夹具，并将报告写入 `.artifacts/ai-evaluation/`。
+报告保存全部 269 项、各执行模式、每次尝试状态、版本指纹和聚合计数。报告中的
+`EVAL_FIXTURE_PENDING` 表示该场景尚未接入本运行器。报告只包含脱敏元数据。
+
+`pnpm ai:evaluate --baseline .artifacts/ai-evaluation/<run-id>.json` 对比同一组版本和输入下的结果。
+Prompt、模型替身、路由、Schema 或夹具变化会使旧基线进入 `DRIFT`，需要生成新报告。
+曾经失败的样本仍保留自己的状态。默认命令在任一已执行断言失败时返回非零退出码。
+
+普通 PR 使用 `pnpm ai:evaluate --check-hard` 执行已接入的合成硬断言，报告仍记录软门失败。
+当前七日模板的收尾文案使 `E16-R03` 超过相似度门槛。真实 MODEL/LOAD、外部 judge、
+专业统计和人工盲评仍待独立证据，route 决策为 `BLOCKED`。
+
 ## 合成与 artifact 边界
 
 `fixtures/catalog.json` 固定 factory、时钟、seed 和来源指纹；`resilience/fault-plans.json`
