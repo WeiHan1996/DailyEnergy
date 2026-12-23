@@ -3,20 +3,26 @@
 - **文档状态**：Active
 - **最后更新**：2026-12-23
 - **当前阶段**：Phase 3 — AI 陪伴层
-- **当前任务**：AI-012 — 实现内容安全分类与同步 Input Gate
-- **任务状态**：In Review（第三阶段，#82 保持开启）
+- **当前任务**：AI-013 — 实现高风险固定响应与资源动作
+- **任务状态**：Ready（合成数据开发）
 - **任务 Profile**：`security`
-- **工作分支**：`agent/ai012-input-entrypoints`，基于 `main@8f555ee`
-- **任务 Issue**：[AI-012 Issue #82](https://github.com/WeiHan1996/DailyEnergy/issues/82)
-- **当前 PR**：[Draft PR #229](https://github.com/WeiHan1996/DailyEnergy/pull/229)，待人工威胁审查。
-- **上一完成任务**：AI-011 Done，范围限于七天总结的合成数据开发与确定性验证。真实模型、负载与人工评测未验收。
-- **依赖边界**：AI-001、AI-004、AI-008 均已 Done。Daily v2 仍为 STAGED，Daily/Weekly v1 继续无记忆。
-- **下一动作**：核对 #229 最终提交的 CI，由 owner 审查四入口接线、字段最小化、事务时序与日志及分析隔离。明确批准后执行合并校验和 AI-012 收尾，随后进入 AI-013。
-- **验收后下一项**：[AI-013 高风险固定响应](https://github.com/WeiHan1996/DailyEnergy/issues/86) 保持 Planned。
+- **工作分支**：`agent/ai013-fixed-response`，基于 `main@cc6bf1d`
+- **任务 Issue**：[AI-013 Issue #86](https://github.com/WeiHan1996/DailyEnergy/issues/86)
+- **当前 PR**：待 AI-013 开发验证后创建。
+- **上一完成任务**：AI-012 Done，完成输入分类、受限事务和四入口接线的合成开发验证。真实分类器与专业评测仍待验收。
+- **依赖边界**：AI-012 与 E-004 均已完成。Daily v2 仍为 STAGED，Daily/Weekly v1 继续无记忆。
+- **下一动作**：运行 `pnpm agent:prepare AI-013 --remote`，读取 S-15 §§12–15、S-20 Safety 接口、SAFE-001 页面规格与原始设计证据、S-23 和 Issue #86。核对固定响应、资源回退、显式动作和两步恢复的实现边界与分段，使用合成数据验证。上线前另核实专业文案、真实资源与相应授权。
+- **验收后下一项**：[AI-014 自动人格评价](https://github.com/WeiHan1996/DailyEnergy/issues/81) 保持 Planned，依赖及真实模型评测授权届时再核对。
 - **环境边界**：`DEV_LITE_ACCEPTED / LOCAL_SYNTHETIC_OBJECT_ONLY / REAL_USER_DATA_PROHIBITED / PRODUCTION_INELIGIBLE`
 - **Phase Gate 结论**：`GO_FOR_PHASE_3_DEVELOPMENT / PRODUCTION_AND_RC_NO_GO`。C-015 #68 的生产、隐私和法律证据独立阻塞，未授权真实 provider、真实用户、RC、生产或 Alpha。
 
-## 2026-12-23 AI-012 第三阶段
+## 2026-12-23 AI-012 合并收尾与 AI-013 交接
+
+- owner 明确批准合并 [#229](https://github.com/WeiHan1996/DailyEnergy/pull/229) 的 `d68e219`。该提交的 [PR CI 51219771075](https://github.com/WeiHan1996/DailyEnergy/actions/runs/51219771075) 和仓库精确提交合并校验均为 11/11。行为提交 `76df6aa` 的本地全量门禁和 `d68e219` 的任务门禁均为 `automated=PASS / MANUAL_EVIDENCE_REQUIRED`。
+- #229 squash 合并至 `main@cc6bf1d`。GitHub 签名有效，父提交为 `8f555ee`，文件树与获批提交一致。[main CI 51226368015](https://github.com/WeiHan1996/DailyEnergy/actions/runs/51226368015) 11/11 通过。
+- AI-012 的三段开发交付均已入 main，开发状态 Done。共 728/1012 COVERED、284 PLANNED。常规运行在分类器未配置时阻断自由文本，真实语义识别、专业审核和真实 provider 证据待独立验收。AI-013 的固定响应、资源动作和两步恢复待实施。
+
+## 2026-12-23 AI-012 第三阶段实现记录
 
 - 统一请求内 Safety 适配器处理称呼（首次设置和资料修改）、晚间、事项和支持说明。规则和分类器由受控装配注入。主体密钥按账户派生，命令标识留在服务端，分类器只接收当前字段与必要元数据。未装配时返回 `SAFETY_INDETERMINATE`，无文本命令按现有流程执行。
 - `HIGH_RISK` 通过受限存储执行 TX-05，普通命令不持久化。`INDETERMINATE` 和分类异常阻断普通命令。称呼命令与 TX-05 共用账户锁并在事务内检查当前 Safety 状态，事项专业边界沿用私有保存和关闭授权。支持说明通过现有 OpenAPI 请求合同进行 T0 分类，并返回无工单引用的中性收据。
