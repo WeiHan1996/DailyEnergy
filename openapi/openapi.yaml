@@ -2754,7 +2754,13 @@ components:
     DataExportDocument:
       x-source-contract: DataExportDocumentSchema
     SafetyResourceActionRequest:
-      x-source-contract: SafetyResourceActionRequestSchema
+      type: object
+      additionalProperties: false
+      required: [action_type]
+      properties:
+        action_type:
+          type: string
+          enum: [CALL, OPEN_LINK, COPY, OTHER]
     ClientAnalyticsSignalRequest:
       x-source-contract: ClientAnalyticsSignalRequestSchema
     ClientAnalyticsSignalAcceptedView:

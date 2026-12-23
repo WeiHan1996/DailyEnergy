@@ -1,10 +1,10 @@
 // @generated
 // generator: daily-energy-contract-codegen/1.0.0
-// source-fingerprint: sha256:b9cac4f43e3ca14b3872582ba4727674a9190dddd15e9e1a6ebfa1d292ac20be
+// source-fingerprint: sha256:5bd99c83d9d26a4f587f6f41fd7e29aa38401743d4d4a667e94bf2e40f03fa1c
 // do not edit; run `pnpm codegen`.
 
 export const MINIAPP_CONTRACT_SOURCE_FINGERPRINT =
-  "sha256:b9cac4f43e3ca14b3872582ba4727674a9190dddd15e9e1a6ebfa1d292ac20be";
+  "sha256:5bd99c83d9d26a4f587f6f41fd7e29aa38401743d4d4a667e94bf2e40f03fa1c";
 
 export interface paths {
   "/analytics/safety-resource-actions": {
