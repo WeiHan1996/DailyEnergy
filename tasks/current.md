@@ -4,13 +4,13 @@
 - **最后更新**：2026-12-23
 - **当前阶段**：Phase 3 — AI 陪伴层
 - **当前任务**：AI-014 — 建立自动人格与内容质量评价
-- **任务状态**：In Progress（合成数据开发）
+- **任务状态**：In Review（首批合成评测）
 - **任务 Profile**：`security`
 - **工作分支**：`agent/ai014-synthetic-evaluation`，基于 `main@b7a25e0`。
 - **任务 Issue**：[AI-014 Issue #81](https://github.com/WeiHan1996/DailyEnergy/issues/81)
-- **当前 PR**：待 AI-014 开发验证后创建。
+- **当前 PR**：[Draft PR #235](https://github.com/WeiHan1996/DailyEnergy/pull/235)。
 - **上一完成任务**：AI-013 合成开发 Done，完成固定响应、合成资源与受控恢复。真实资源、专业文案、DevTools 自动化与真机证据独立待验。
-- **下一动作**：实现 S-16 合成运行器、固定输入、评测报告与基线比较，验证可执行用例并登记证据。
+- **下一动作**：核对 #235 最终提交的本地门禁与 CI，请项目所有者审核合成输入和报告的威胁边界。复核后按 #81 继续补剩余合成断言和模板相似度证据。
 - **验收后下一项**：AI-015 保持 Planned，届时核对依赖和人工抽检授权。
 - **环境边界**：`DEV_LITE_ACCEPTED / LOCAL_SYNTHETIC_OBJECT_ONLY / REAL_USER_DATA_PROHIBITED / PRODUCTION_INELIGIBLE`
 - **Phase Gate 结论**：`GO_FOR_PHASE_3_DEVELOPMENT / PRODUCTION_AND_RC_NO_GO`。C-015 #68 的生产、隐私和法律证据独立阻塞，未授权真实 provider、真实用户、RC、生产或 Alpha。
@@ -20,6 +20,13 @@
 - `pnpm agent:prepare AI-014 --remote` 返回 READY。Issue #81 与 Accepted S-16 §§6–19、S-31 §§18、23–25、ADR-0003/0004 约束评测与报告。S-15 已接受原文的场景与 corpus 固定的历史来源一致。
 - 第一批自动证据覆盖语料完整性、固定 Daily/Weekly 模板和事实/版本绑定、表达风格、禁止语言、样本失败保留、重复度、judge 未知和版本漂移。报告为全部 269 场景保留可追踪状态。来源登记按实际证明更新。
 - 当前授权限纯本地合成评测。全量尚缺的合成场景、真实模型及负载、专业 Safety 与人工盲评、威胁边界审核分别保留待办状态。
+
+## 2026-12-23 AI-014 首批合成评测
+
+- `pnpm ai:evaluate` 校验 S-16 固定语料及来源，运行已接入的合成断言，生成版本化脱敏报告。同版本基线重跑为 `UNCHANGED`，版本漂移阻断证据沿用。普通 PR 运行 `--check-hard`，报告会继续记录软门失败。
+- 全 269 项中已执行 12 个本地模式，11 通过、1 失败，242 个本地模式等待夹具。E16-R03 中 21/21 对收尾文案相似度超过 0.80，整篇重复为 0，最频繁开场占 1/7。登记新增 7 项 Source ID，合计 738/1012 COVERED、274 PLANNED。
+- 首批实现 `610e251` 在独立工作树用 Node 24.18.0 / pnpm 11.17.0 通过全量自动门禁，终态 `MANUAL_EVIDENCE_REQUIRED`。最终提交的本地与 GitHub 证据见 #235。工作区微信私有配置保留原样。
+- Issue #81 保持开启。真实 MODEL/LOAD、judge 校准、专业 Safety、双人盲评与生产授权待独立证据，发布保持 `BLOCKED`。
 
 ## 2026-12-23 AI-013 开发收尾
 

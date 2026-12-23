@@ -79,6 +79,7 @@ async function run() {
         fileDigest("tooling/testing/ai-evaluation.mjs"),
         fileDigest("tooling/testing/ai-evaluation-quality.mjs"),
         fileDigest("tooling/testing/ai-evaluation-corpus.mjs"),
+        fileDigest("tooling/testing/run-ai-evaluation.mjs"),
       ]),
     ),
     lockfile_sha256: await fileDigest("pnpm-lock.yaml"),
@@ -113,7 +114,8 @@ async function run() {
     load_evidence: "PENDING_EXPLICIT_AUTHORIZATION",
     human_evidence: "PENDING_MANUAL_REVIEW",
     professional_evidence: "PENDING_MANUAL_REVIEW",
-    route_decision: "BLOCKED",
+    route_decision: hardBlocked ? "INELIGIBLE" : "INVALID_RUN",
+    release_gate: "BLOCKED",
   };
   const regression = compareEvaluation(report, baseline);
   const artifact = { ...report, regression };
@@ -139,7 +141,7 @@ async function run() {
   );
   if (
     hardBlocked ||
-    (!hardGateOnly && summary.local.fail > 0) ||
+    (!hardGateOnly && summary.status !== "PASS") ||
     regression.status === "DRIFT" ||
     regression.status === "CHANGED"
   ) {

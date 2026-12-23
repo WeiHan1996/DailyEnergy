@@ -137,11 +137,11 @@ Production/RC 或 C-015 privacy/legal 证据。
 
 `pnpm ai:evaluate --baseline .artifacts/ai-evaluation/<run-id>.json` 对比同一组版本和输入下的结果。
 Prompt、模型替身、路由、Schema 或夹具变化会使旧基线进入 `DRIFT`，需要生成新报告。
-曾经失败的样本仍保留自己的状态。默认命令在任一已执行断言失败时返回非零退出码。
+曾经失败的样本仍保留自己的状态。默认命令在本地评测失败或未完成时返回非零退出码。
 
 普通 PR 使用 `pnpm ai:evaluate --check-hard` 执行已接入的合成硬断言，报告仍记录软门失败。
 当前七日模板的收尾文案使 `E16-R03` 超过相似度门槛。真实 MODEL/LOAD、外部 judge、
-专业统计和人工盲评仍待独立证据，route 决策为 `BLOCKED`。
+专业统计和人工盲评仍待独立证据。路线资格无法判定，发布门禁保持 `BLOCKED`。
 
 ## 合成与 artifact 边界
 
