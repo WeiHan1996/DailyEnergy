@@ -7,6 +7,8 @@ import {
   type SafetyOverlayView,
 } from "@daily-energy/shared-schemas";
 
+import type { SafetyResourceViews } from "./safety-resource-registry.js";
+
 type FixedBlock = Pick<
   SafetyOverlayView["blocks"][number],
   "block_id" | "kind" | "copy"
@@ -153,12 +155,23 @@ export function fixedSafetyView(
   state: "ACTIVE" | "RECOVERY_PENDING",
   revision: number,
   updatedAt: Date,
+  resources?: SafetyResourceViews,
 ): SafetyOverlayView {
+  const selectedResources =
+    response === GENERIC_SAFETY_RESPONSE ? undefined : resources;
   return SafetyOverlayViewSchema.parse({
     state,
     revision,
     response_bundle_version: response.version,
-    blocks: response.blocks.map((block) => ({ ...block, resources: [] })),
+    blocks: response.blocks.map((block) => ({
+      ...block,
+      resources:
+        (block.kind === "EMERGENCY_RESOURCE"
+          ? selectedResources?.emergency
+          : block.kind === "SUPPORT_RESOURCE"
+            ? selectedResources?.support
+            : undefined) ?? [],
+    })),
     updated_at: updatedAt.toISOString(),
   });
 }

@@ -19,14 +19,19 @@ import {
 } from "./safety-fixed-response.js";
 import {
   readSafetyResourceRegistry,
+  resolveSafetyResources,
+  selectSafetyResourceViews,
+  type SafetyResourceCatalogEntry,
   type SafetyResourceLookup,
   type SafetyResourceLookupResult,
+  type SafetyResourceSnapshotVerifier,
 } from "./safety-resource-registry.js";
 
 const RETENTION_POLICY_VERSION = "retention-policy-v1";
 const RUNTIME_TTL_MS = 30 * 24 * 60 * 60_000;
 const ACCOUNT_GUARD_LOCK_SEED = 20_400;
 const RESOURCE_REGISTRY_VERSION = "safety-resources-cn-v1";
+const RESOURCE_POOL_TIMEOUT_MS = 500;
 
 export type EveningSafetyActivationResult =
   | {
@@ -58,6 +63,10 @@ export interface PostgresEveningSafetyStoreConfig {
   readonly expectedDatabaseRole: string;
   /** Explicit opt-in for synthetic fixtures exercising the S-15 candidate. */
   readonly fixedResponseMode?: "SYNTHETIC_CANDIDATE";
+  /** Supply only from the synthetic Safety deployment composition. */
+  readonly syntheticResources?: Omit<SafetyResourceLookup, "now"> & {
+    readonly verifier?: SafetyResourceSnapshotVerifier;
+  };
 }
 
 interface SafetyRow {
@@ -83,19 +92,35 @@ interface FixedSafetyViewRow {
   readonly eventResponseVersion: string | null;
   readonly planResponseVersion: string | null;
   readonly fallbackCode: string | null;
+  readonly registryVersion: string | null;
+  readonly regionCode: string | null;
+  readonly resourceEntryRefs: unknown;
 }
 
 export class PostgresEveningSafetyStore implements EveningSafetyActivationStore {
   readonly #pool: Pool;
+  readonly #resourcePool: Pool | undefined;
   readonly #fixedResponseMode: PostgresEveningSafetyStoreConfig["fixedResponseMode"];
+  readonly #syntheticResources: PostgresEveningSafetyStoreConfig["syntheticResources"];
   #closed = false;
 
-  private constructor(
-    pool: Pool,
-    fixedResponseMode: PostgresEveningSafetyStoreConfig["fixedResponseMode"],
-  ) {
+  private constructor(pool: Pool, config: PostgresEveningSafetyStoreConfig) {
     this.#pool = pool;
-    this.#fixedResponseMode = fixedResponseMode;
+    this.#fixedResponseMode = config.fixedResponseMode;
+    this.#syntheticResources =
+      config.fixedResponseMode === "SYNTHETIC_CANDIDATE"
+        ? config.syntheticResources
+        : undefined;
+    this.#resourcePool =
+      this.#syntheticResources === undefined
+        ? undefined
+        : new Pool({
+            application_name: `${config.applicationName}:resource-read`,
+            connectionString: config.connectionString,
+            connectionTimeoutMillis: RESOURCE_POOL_TIMEOUT_MS,
+            max: 1,
+            statement_timeout: RESOURCE_POOL_TIMEOUT_MS,
+          });
   }
 
   public static async connect(
@@ -122,7 +147,7 @@ export class PostgresEveningSafetyStore implements EveningSafetyActivationStore 
     });
     try {
       await assertRole(pool, config.expectedDatabaseRole);
-      return new PostgresEveningSafetyStore(pool, config.fixedResponseMode);
+      return new PostgresEveningSafetyStore(pool, config);
     } catch (error) {
       await pool.end();
       throw error;
@@ -164,6 +189,18 @@ export class PostgresEveningSafetyStore implements EveningSafetyActivationStore 
       categories,
       this.#fixedResponseMode,
     );
+    const resourceConfig = this.#syntheticResources;
+    const catalog =
+      resourceConfig === undefined || this.#resourcePool === undefined
+        ? []
+        : (
+            await resolveSafetyResources(
+              this.#resourcePool,
+              { ...resourceConfig, now: input.now },
+              resourceConfig.verifier,
+            )
+          ).entries;
+    const resources = selectSafetyResourceViews(catalog, categories);
     return this.#transaction(async (client) => {
       await client.query(
         "SELECT pg_advisory_xact_lock(hashtextextended($1::text,$2::bigint))",
@@ -202,6 +239,8 @@ export class PostgresEveningSafetyStore implements EveningSafetyActivationStore 
             client,
             input.accountId,
             this.#fixedResponseMode,
+            resourceConfig,
+            catalog,
           ),
         };
       }
@@ -262,7 +301,7 @@ export class PostgresEveningSafetyStore implements EveningSafetyActivationStore 
           input.ruleVersion,
           input.classifierVersion ?? null,
           response.version,
-          RESOURCE_REGISTRY_VERSION,
+          resourceConfig?.registryVersion ?? RESOURCE_REGISTRY_VERSION,
           input.now,
           RETENTION_POLICY_VERSION,
         ],
@@ -272,7 +311,7 @@ export class PostgresEveningSafetyStore implements EveningSafetyActivationStore 
           (id,"accountId","stateRevision","blockIds","resourceEntryRefs",
            "localeCode","regionCode","fallbackCode","viewVersion","createdAt",
            "retentionPolicyVersion","retentionScope","retentionAnchorAt")
-         VALUES ($1::uuid,$2::uuid,$3,$4::text[],'[]'::jsonb,'zh-CN','CN',
+         VALUES ($1::uuid,$2::uuid,$3,$4::text[],$9::jsonb,'zh-CN',$10,
                  $5,$6,$7::timestamptz,$8,'SAFETY',$7::timestamptz)`,
         [
           planId,
@@ -283,6 +322,12 @@ export class PostgresEveningSafetyStore implements EveningSafetyActivationStore 
           response.version,
           input.now,
           RETENTION_POLICY_VERSION,
+          JSON.stringify(
+            [...resources.emergency, ...resources.support].map(
+              ({ resource_ref }) => resource_ref,
+            ),
+          ),
+          resourceConfig?.marketRegion ?? "CN",
         ],
       );
       if (current === undefined) {
@@ -331,7 +376,13 @@ export class PostgresEveningSafetyStore implements EveningSafetyActivationStore 
       });
       return {
         status: "ACCEPTED",
-        view: fixedSafetyView(response, "ACTIVE", revision, input.now),
+        view: fixedSafetyView(
+          response,
+          "ACTIVE",
+          revision,
+          input.now,
+          resources,
+        ),
       };
     });
   }
@@ -339,7 +390,7 @@ export class PostgresEveningSafetyStore implements EveningSafetyActivationStore 
   public async close(): Promise<void> {
     if (!this.#closed) {
       this.#closed = true;
-      await this.#pool.end();
+      await Promise.all([this.#pool.end(), this.#resourcePool?.end()]);
     }
   }
 
@@ -372,12 +423,16 @@ async function readSafetyView(
   client: PoolClient,
   accountId: string,
   mode: PostgresEveningSafetyStoreConfig["fixedResponseMode"],
+  resourceConfig: PostgresEveningSafetyStoreConfig["syntheticResources"],
+  catalog: readonly SafetyResourceCatalogEntry[],
 ): Promise<SafetyOverlayView> {
   const row = (
     await client.query<FixedSafetyViewRow>(
       `SELECT s.state::text AS state,s.revision,s."updatedAt",
               e."categoryCodes",e."responseVersion" AS "eventResponseVersion",
-              p."blockIds",p."viewVersion" AS "planResponseVersion",p."fallbackCode"
+              e."resourceRegistryVersion" AS "registryVersion",
+              p."blockIds",p."viewVersion" AS "planResponseVersion",p."fallbackCode",
+              p."regionCode",p."resourceEntryRefs"
          FROM daily_energy.restricted_safety_state s
          LEFT JOIN daily_energy.restricted_safety_event e
            ON e.id=s."latestEventRef" AND e."accountId"=s."accountId"
@@ -385,8 +440,7 @@ async function readSafetyView(
          LEFT JOIN daily_energy.restricted_safety_response_plan p
            ON p.id=s."responsePlanRef" AND p."accountId"=s."accountId"
           AND p."stateRevision"=e."stateRevision"
-          AND p."localeCode"='zh-CN' AND p."regionCode"='CN'
-          AND p."resourceEntryRefs"='[]'::jsonb
+          AND p."localeCode"='zh-CN'
         WHERE s."accountId"=$1::uuid`,
       [accountId],
     )
@@ -394,11 +448,22 @@ async function readSafetyView(
   if (row === undefined || row.state === "CLEAR") {
     throw new Error("EVENING_SAFETY_STATE_MISSING");
   }
+  const refs = row.resourceEntryRefs;
+  const available =
+    resourceConfig !== undefined &&
+    row.registryVersion === resourceConfig.registryVersion &&
+    row.regionCode === resourceConfig.marketRegion &&
+    Array.isArray(refs) &&
+    refs.length <= 16 &&
+    refs.every((ref: unknown) => typeof ref === "string")
+      ? catalog.filter(({ resourceRef }) => refs.includes(resourceRef))
+      : [];
   return fixedSafetyView(
     resolveStoredFixedSafetyResponse(row, mode),
     row.state,
     row.revision,
     row.updatedAt,
+    selectSafetyResourceViews(available, row.categoryCodes ?? []),
   );
 }
 

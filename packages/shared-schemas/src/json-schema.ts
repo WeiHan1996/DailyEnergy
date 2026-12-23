@@ -1,10 +1,10 @@
 // @generated
 // generator: daily-energy-contract-codegen/1.0.0
-// source-fingerprint: sha256:d559d257e8b00fd437dc3947cec97e37efc25b7806951ffce52aaad12e73a14f
+// source-fingerprint: sha256:b5a2ffc67a30dbd70f76bb65ffadb540b5b4fa3b2a235b9d28516286182cc935
 // do not edit; run `pnpm codegen`.
 
 export const JSON_SCHEMA_SOURCE_FINGERPRINT =
-  "sha256:d559d257e8b00fd437dc3947cec97e37efc25b7806951ffce52aaad12e73a14f";
+  "sha256:b5a2ffc67a30dbd70f76bb65ffadb540b5b4fa3b2a235b9d28516286182cc935";
 
 export const JSON_SCHEMA_IDS = {
   generationInputSnapshot:
@@ -95,6 +95,8 @@ export const JSON_SCHEMA_IDS = {
     "urn:dailyenergy:schema:anonymous-daily-aggregate-v1:1.0.0",
   clientAnalyticsSignalRequest:
     "urn:dailyenergy:schema:client-analytics-signal-request:1.0.0",
+  safetyResourceActionRequest:
+    "urn:dailyenergy:schema:safety-resource-action-request:1.0.0",
   clientAnalyticsSignalAcceptedView:
     "urn:dailyenergy:schema:client-analytics-signal-accepted-view:1.0.0",
   metricReportV1: "urn:dailyenergy:schema:metric-report-v1:1.0.0",
@@ -8635,6 +8637,19 @@ export const jsonSchemas = {
         type: "object",
       },
     ],
+  },
+  safetyResourceActionRequest: {
+    $id: "urn:dailyenergy:schema:safety-resource-action-request:1.0.0",
+    $schema: "https://json-schema.org/draft/2020-12/schema",
+    additionalProperties: false,
+    properties: {
+      action_type: {
+        enum: ["CALL", "OPEN_LINK", "COPY", "OTHER"],
+        type: "string",
+      },
+    },
+    required: ["action_type"],
+    type: "object",
   },
   clientAnalyticsSignalAcceptedView: {
     $id: "urn:dailyenergy:schema:client-analytics-signal-accepted-view:1.0.0",

@@ -7,6 +7,7 @@ import type {
   AnalyticsEnvironment,
   ClientAnalyticsSignalAcceptedView,
   ClientAnalyticsSignalRequest,
+  SafetyResourceActionRequest,
 } from "@daily-energy/shared-schemas";
 import { ClientAnalyticsAppVersionBucketValues } from "@daily-energy/shared-schemas";
 
@@ -41,6 +42,11 @@ export interface AnalyticsSignalServiceResult {
 @Injectable()
 export class AnalyticsService {
   readonly #cells = new Map<string, EphemeralCell>();
+  readonly #safetyActions = new Map<
+    SafetyResourceActionRequest["action_type"],
+    number
+  >();
+  #safetyDate: string | undefined;
 
   public constructor(
     @Inject(ANALYTICS_AGGREGATE_STORE)
@@ -101,6 +107,38 @@ export class AnalyticsService {
       }
     }
 
+    return { resolution, view: { accepted: true } };
+  }
+
+  public async acceptSafetyResourceAction(
+    request: SafetyResourceActionRequest,
+  ): Promise<AnalyticsSignalServiceResult> {
+    const resolution = resolveProductDate(this.clock.now());
+    const environment = analyticsEnvironment(this.config.environment);
+    if (environment === "DEV" || environment === "TEST") {
+      if (resolution.productDate !== this.#safetyDate) {
+        this.#safetyActions.clear();
+        this.#safetyDate = resolution.productDate;
+      }
+      const actionType = request.action_type;
+      const count = (this.#safetyActions.get(actionType) ?? 0) + 1;
+      if (count < MINIMUM_CELL_COUNT) {
+        this.#safetyActions.set(actionType, count);
+      } else {
+        this.#safetyActions.delete(actionType);
+        try {
+          await this.store.publishSafetyResourceActions?.({
+            actionType,
+            environment,
+            eventCountDelta: count,
+            generatedAt: resolution.now,
+            productDate: resolution.productDate,
+          });
+        } catch {
+          // Explicit help remains usable when aggregate storage fails.
+        }
+      }
+    }
     return { resolution, view: { accepted: true } };
   }
 

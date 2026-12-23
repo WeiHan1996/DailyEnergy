@@ -1,10 +1,10 @@
 // @generated
 // generator: daily-energy-contract-codegen/1.0.0
-// source-fingerprint: sha256:cdbb550d2426c2116e3410049df31532e9c9f4c765b2f85b03f0247bed94d7ef
+// source-fingerprint: sha256:b9cac4f43e3ca14b3872582ba4727674a9190dddd15e9e1a6ebfa1d292ac20be
 // do not edit; run `pnpm codegen`.
 
 export const ADMIN_CONTRACT_SOURCE_FINGERPRINT =
-  "sha256:cdbb550d2426c2116e3410049df31532e9c9f4c765b2f85b03f0247bed94d7ef";
+  "sha256:b9cac4f43e3ca14b3872582ba4727674a9190dddd15e9e1a6ebfa1d292ac20be";
 
 export interface paths {
   "/admin/auth/login": {

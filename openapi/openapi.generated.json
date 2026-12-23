@@ -8314,6 +8314,26 @@
         ],
         "type": "object"
       },
+      "SafetyResourceActionRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "action_type": {
+            "enum": [
+              "CALL",
+              "OPEN_LINK",
+              "COPY",
+              "OTHER"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "action_type"
+        ],
+        "type": "object",
+        "x-source-contract": "SafetyResourceActionRequestSchema",
+        "x-source-projection": "zod-openapi-3.0"
+      },
       "SafetyResourceView": {
         "additionalProperties": false,
         "properties": {
@@ -9831,6 +9851,51 @@
         "summary": "List redacted Safety event summaries",
         "tags": [
           "Admin"
+        ]
+      }
+    },
+    "/analytics/safety-resource-actions": {
+      "post": {
+        "operationId": "submitSafetyResourceAction",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/RequestIdHeader"
+          },
+          {
+            "$ref": "#/components/parameters/AcceptLanguageHeader"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SafetyResourceActionRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "$ref": "#/components/responses/SuccessAnalyticsSignal"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "422": {
+            "$ref": "#/components/responses/UnprocessableEntity"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          },
+          "503": {
+            "$ref": "#/components/responses/ServiceUnavailable"
+          }
+        },
+        "security": [],
+        "summary": "Submit one anonymous explicit Safety resource action without a target or outcome",
+        "tags": [
+          "Analytics"
         ]
       }
     },
@@ -13405,6 +13470,6 @@
   "x-generated": {
     "do-not-edit": true,
     "generator": "daily-energy-contract-codegen/1.0.0",
-    "source-fingerprint": "sha256:cdbb550d2426c2116e3410049df31532e9c9f4c765b2f85b03f0247bed94d7ef"
+    "source-fingerprint": "sha256:b9cac4f43e3ca14b3872582ba4727674a9190dddd15e9e1a6ebfa1d292ac20be"
   }
 }

@@ -134,6 +134,41 @@ test(
         dimension1Code: "DIRECT",
         expiry: "2027-09-20 00:00:00+00",
       });
+      const recordAction = (client, environment, count) =>
+        client.query(
+          `SELECT daily_energy.increment_ai013_safety_resource_actions($1,$2,'COPY',$3,$4)`,
+          [D0, environment, count, new Date("2026-08-20T08:00:00Z")],
+        );
+      await assert.rejects(
+        recordAction(api, "TEST", 9),
+        /AI013_SAFETY_ACTION_AGGREGATE_INVALID/u,
+      );
+      await assert.rejects(
+        recordAction(api, "PROD", 10),
+        /AI013_SAFETY_ACTION_AGGREGATE_INVALID/u,
+      );
+      await assert.rejects(recordAction(background, "TEST", 10), {
+        code: "42501",
+      });
+      await recordAction(api, "TEST", 10);
+      await recordAction(api, "TEST", 10);
+      await background.query(
+        `SELECT daily_energy.rebuild_c015_analytics_date($1,$1,'TEST',1,$2)`,
+        [D0, new Date("2026-08-20T09:00:00Z")],
+      );
+      const safetyCell = await inspect.query(
+        `SELECT "eventCount", "dimension1Name", "dimension1Code", "uniqueOwnerCount"
+           FROM daily_energy.analytics_safety_daily_aggregate
+          WHERE "eventName"='safety_resource_action_aggregate'`,
+      );
+      assert.deepEqual(safetyCell.rows, [
+        {
+          eventCount: "20",
+          dimension1Name: "action_type",
+          dimension1Code: "COPY",
+          uniqueOwnerCount: null,
+        },
+      ]);
       await seedGateEvidence(admin, D0);
 
       const owners = [];

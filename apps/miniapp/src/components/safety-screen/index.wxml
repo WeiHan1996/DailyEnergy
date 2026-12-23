@@ -1,43 +1,53 @@
 <view class="de-safety-screen" aria-label="{{accessibleLabel}}" aria-role="main">
-  <view class="de-safety-screen__eyebrow">{{eyebrow}}</view>
   <view class="de-safety-screen__title">{{title}}</view>
   <view class="de-safety-screen__message">{{message}}</view>
   <view class="de-safety-screen__immediate">
-    <view class="de-safety-screen__immediate-label">
-      <text aria-hidden="true">!</text>
-      <text>{{immediateLabel}}</text>
+    <view class="de-safety-screen__immediate-label">{{immediateLabel}}</view>
+    <view class="de-safety-screen__resource-copy">{{emergencyLabel}}</view>
+    <view wx:for="{{emergencyActions}}" wx:key="ref" class="de-safety-screen__resources">
+      <de-action-button
+        block="{{true}}"
+        label="{{item.label}}"
+        variant="{{index === 0 ? 'danger' : 'secondary'}}"
+        data-ref="{{item.ref}}"
+        bind:press="handleResource"
+      ></de-action-button>
+      <de-action-button
+        wx:if="{{item.copyable}}"
+        accessible-label="{{item.copyLabel}}"
+        label="{{copyLabel}}"
+        variant="text"
+        data-ref="{{item.ref}}"
+        data-copy="{{true}}"
+        bind:press="handleResource"
+      ></de-action-button>
     </view>
-    <de-action-button
-      accessible-label="{{emergencyActionAccessibleLabel}}"
-      block="{{true}}"
-      label="{{emergencyActionLabel}}"
-      loading-label="{{actionLoadingLabel}}"
-      variant="danger"
-      bind:press="handleEmergency"
-    ></de-action-button>
-  </view>
-  <de-action-button
-    accessible-label="{{trustedPersonAccessibleLabel}}"
-    block="{{true}}"
-    label="{{trustedPersonLabel}}"
-    loading-label="{{actionLoadingLabel}}"
-    variant="primary"
-    bind:press="handleTrustedPerson"
-  ></de-action-button>
-  <view class="de-safety-screen__resources" aria-live="polite">
-    <view class="de-safety-screen__section-title">{{resourcesTitle}}</view>
-    <view wx:if="{{resourcesLoading}}" class="de-safety-screen__resource-state">
-      {{resourcesLoadingLabel}}
-    </view>
-    <view wx:elif="{{resourcesUnavailable}}" class="de-safety-screen__resource-state">
-      {{resourcesUnavailableLabel}}
-    </view>
-    <view wx:else>
-      <view
-        wx:for="{{resources}}"
-        wx:key="*this"
-        class="de-safety-screen__resource"
-      >{{item}}</view>
+    <view wx:if="{{actionFailed}}" aria-live="polite" class="de-safety-screen__resource-state">
+      {{actionFailedLabel}}
     </view>
   </view>
+  <view class="de-safety-screen__message">{{trustedPersonLabel}}</view>
+  <view wx:if="{{supportLabel || supportActions.length}}" class="de-safety-screen__resources">
+    <view class="de-safety-screen__resource-copy">{{supportLabel}}</view>
+    <view wx:for="{{supportActions}}" wx:key="ref" class="de-safety-screen__resources">
+      <de-action-button
+        block="{{true}}"
+        label="{{item.label}}"
+        variant="secondary"
+        data-ref="{{item.ref}}"
+        bind:press="handleResource"
+      ></de-action-button>
+      <de-action-button
+        wx:if="{{item.copyable}}"
+        accessible-label="{{item.copyLabel}}"
+        label="{{copyLabel}}"
+        variant="text"
+        data-ref="{{item.ref}}"
+        data-copy="{{true}}"
+        bind:press="handleResource"
+      ></de-action-button>
+    </view>
+  </view>
+  <view class="de-safety-screen__resource-copy">{{productLimitLabel}}</view>
+  <slot />
 </view>

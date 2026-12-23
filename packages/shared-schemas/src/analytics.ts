@@ -560,6 +560,19 @@ const ClientSignalBase = {
   locale: z.enum(["zh-CN", "other"]),
 };
 
+export const SafetyResourceActionTypeValues = [
+  "CALL",
+  "OPEN_LINK",
+  "COPY",
+  "OTHER",
+] as const;
+export const SafetyResourceActionRequestSchema = z.strictObject({
+  action_type: z.enum(SafetyResourceActionTypeValues),
+});
+export type SafetyResourceActionRequest = z.infer<
+  typeof SafetyResourceActionRequestSchema
+>;
+
 export const ClientAnalyticsSignalRequestSchema = z.discriminatedUnion(
   "event_name",
   [

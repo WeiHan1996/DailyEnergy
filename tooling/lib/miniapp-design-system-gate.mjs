@@ -20,53 +20,45 @@ const REQUIRED_ACCESSIBILITY_SIGNALS = {
 };
 const SAFETY_COPY_PROPERTIES = [
   "accessibleLabel",
-  "actionLoadingLabel",
-  "emergencyActionAccessibleLabel",
-  "emergencyActionLabel",
-  "eyebrow",
+  "actionFailedLabel",
+  "copyLabel",
+  "emergencyLabel",
   "immediateLabel",
   "message",
-  "resourcesLoadingLabel",
-  "resourcesTitle",
-  "resourcesUnavailableLabel",
+  "productLimitLabel",
+  "supportLabel",
   "title",
-  "trustedPersonAccessibleLabel",
   "trustedPersonLabel",
 ];
-const SAFETY_TYPESCRIPT_SIGNALS = [
-  'this.triggerEvent("emergency")',
-  'this.triggerEvent("trustedperson")',
-];
+const SAFETY_TYPESCRIPT_SIGNALS = ['this.triggerEvent("resource",'];
 const SAFETY_STRUCTURE_PROPERTY_PATTERNS = {
-  resources:
-    /\bresources\s*:\s*\{\s*type:\s*Array\s*,\s*value:\s*\[\](?:\s+as\s+string\[\])?\s*,?\s*\}/u,
-  resourcesLoading:
-    /\bresourcesLoading\s*:\s*\{\s*type:\s*Boolean\s*,\s*value:\s*false\s*,?\s*\}/u,
-  resourcesUnavailable:
-    /\bresourcesUnavailable\s*:\s*\{\s*type:\s*Boolean\s*,\s*value:\s*false\s*,?\s*\}/u,
+  emergencyActions:
+    /\bemergencyActions\s*:\s*\{\s*type:\s*Array\s*,\s*value:\s*\[\]\s*,?\s*\}/u,
+  supportActions:
+    /\bsupportActions\s*:\s*\{\s*type:\s*Array\s*,\s*value:\s*\[\]\s*,?\s*\}/u,
+  actionFailed:
+    /\bactionFailed\s*:\s*\{\s*type:\s*Boolean\s*,\s*value:\s*false\s*,?\s*\}/u,
 };
 const SAFETY_WXML_SIGNALS = [
   'aria-label="{{accessibleLabel}}"',
   'aria-role="main"',
-  "{{eyebrow}}",
   "{{title}}",
   "{{message}}",
   "{{immediateLabel}}",
-  'accessible-label="{{emergencyActionAccessibleLabel}}"',
-  'label="{{emergencyActionLabel}}"',
-  'loading-label="{{actionLoadingLabel}}"',
-  'bind:press="handleEmergency"',
-  'accessible-label="{{trustedPersonAccessibleLabel}}"',
-  'label="{{trustedPersonLabel}}"',
-  'bind:press="handleTrustedPerson"',
-  "{{resourcesTitle}}",
+  "{{emergencyLabel}}",
+  'wx:for="{{emergencyActions}}"',
+  'wx:for="{{supportActions}}"',
+  'label="{{item.label}}"',
+  'accessible-label="{{item.copyLabel}}"',
+  'bind:press="handleResource"',
+  'data-ref="{{item.ref}}"',
+  'data-copy="{{true}}"',
   'aria-live="polite"',
-  'wx:if="{{resourcesLoading}}"',
-  "{{resourcesLoadingLabel}}",
-  'wx:elif="{{resourcesUnavailable}}"',
-  "{{resourcesUnavailableLabel}}",
-  'wx:for="{{resources}}"',
-  "{{item}}",
+  'wx:if="{{actionFailed}}"',
+  "{{actionFailedLabel}}",
+  "{{trustedPersonLabel}}",
+  "{{supportLabel}}",
+  "{{productLimitLabel}}",
 ];
 const SAFETY_NON_EMPTY_DEFAULT_PATTERN = /\bvalue\s*:\s*(?:"[^"]+"|'[^']+')/u;
 const SAFETY_LITERAL_LABEL_PATTERN =
@@ -154,16 +146,6 @@ function checkSafetyCopyBoundary(entries, diagnostics) {
         ),
       );
     }
-  }
-
-  if (wxml.split('loading-label="{{actionLoadingLabel}}"').length - 1 !== 2) {
-    diagnostics.push(
-      diagnostic(
-        "MINIAPP_DESIGN_SAFETY_COPY_BOUNDARY",
-        wxmlPath,
-        "SafetyScreen must inject the loading label into both action buttons",
-      ),
-    );
   }
 
   if (hasSafetyLiteralText(wxml) || SAFETY_LITERAL_LABEL_PATTERN.test(wxml)) {

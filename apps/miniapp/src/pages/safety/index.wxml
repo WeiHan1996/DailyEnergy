@@ -1,20 +1,24 @@
 <view data-screen-id="{{screenId}}">
+  <web-view
+    wx:if="{{openResourceUrl}}"
+    src="{{openResourceUrl}}"
+    binderror="resourceLinkFailed"
+  />
   <de-safety-screen
+    wx:else
     accessible-label="现实帮助优先"
-    action-loading-label="正在打开系统操作"
-    emergency-action-accessible-label="联系现实中的紧急帮助"
-    emergency-action-label="{{emergencyActionLabel}}"
-    eyebrow="现实帮助优先"
+    action-failed="{{actionFailed}}"
+    action-failed-label="暂时无法打开此资源。你仍可以使用所在地的紧急服务，或复制已显示的联系方式。"
+    copy-label="复制联系方式"
+    emergency-actions="{{emergencyActions}}"
+    emergency-label="{{emergencyLabel}}"
     immediate-label="{{immediateLabel}}"
     message="{{message}}"
-    resources="{{resourceLabels}}"
-    resources-title="可用的现实资源"
-    resources-unavailable="{{resourcesUnavailable}}"
-    resources-unavailable-label="资源暂时无法读取时，请使用所在地紧急服务或前往最近急诊。"
-    title="{{title}}"
-    trusted-person-accessible-label="联系一位现实中可信任的人"
+    product-limit-label="{{productLimitLabel}}"
+    support-actions="{{supportActions}}"
+    support-label="{{supportLabel}}"
+    title="先把注意力放回现实里的安全"
     trusted-person-label="{{trustedPersonLabel}}"
-    bind:emergency="emergency"
-    bind:trustedperson="trustedPerson"
+    bind:resource="openResource"
   ></de-safety-screen>
 </view>

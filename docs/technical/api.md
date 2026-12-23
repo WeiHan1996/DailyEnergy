@@ -391,6 +391,10 @@ CommandReceiptV1 {
 - API 在进程内保留 sub-k 临时计数，达到 `k=10` 后才调用封闭 T4 写入函数；
 - 客户端 success 不能证明任何权威业务完成，也不能用于唯一用户漏斗。
 
+### 15.2 AI-013 合成 Safety 资源动作
+
+`POST /analytics/safety-resource-actions` 只接收 `action_type=CALL/OPEN_LINK/COPY/OTHER`。客户端在显式操作时发送，不持久化或重放。服务端仅在开发和测试环境按产品日期及操作类型计数，每十次写一笔 SAFETY_CONTROL 日聚合。响应表示请求已受理，通话或求助结果不在契约内。地区、联系方式、类别、身份和资源引用均不进入此接口。
+
 ## 16. 管理后台最小接口
 
 前缀 `/v1/admin`；独立鉴权。

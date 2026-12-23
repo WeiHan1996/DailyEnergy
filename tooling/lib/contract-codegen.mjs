@@ -241,6 +241,11 @@ const SCHEMA_EXPORTS = [
     "client-analytics-signal-request",
   ],
   [
+    "safetyResourceActionRequest",
+    "SafetyResourceActionRequestSchema",
+    "safety-resource-action-request",
+  ],
+  [
     "clientAnalyticsSignalAcceptedView",
     "ClientAnalyticsSignalAcceptedViewSchema",
     "client-analytics-signal-accepted-view",

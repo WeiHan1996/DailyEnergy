@@ -3,6 +3,7 @@ import { Pool } from "pg";
 import type {
   AnalyticsEnvironment,
   AnalyticsEventName,
+  SafetyResourceActionRequest,
 } from "@daily-energy/shared-schemas";
 
 import { createClosedDatabaseFactory } from "../db/internal/create-closed-database-factory.js";
@@ -23,6 +24,17 @@ export interface ClientAggregateDelta {
 export interface AnalyticsAggregateStore {
   close(): Promise<void>;
   publishClientSignalDelta(input: ClientAggregateDelta): Promise<void>;
+  publishSafetyResourceActions?(
+    input: SafetyResourceActionAggregateDelta,
+  ): Promise<void>;
+}
+
+interface SafetyResourceActionAggregateDelta {
+  readonly actionType: SafetyResourceActionRequest["action_type"];
+  readonly environment: AnalyticsEnvironment;
+  readonly eventCountDelta: number;
+  readonly generatedAt: Date;
+  readonly productDate: string;
 }
 
 export interface AnalyticsBatchStore {
@@ -115,6 +127,24 @@ export class PostgresAnalyticsStore
         input.environment,
         input.eventName,
         JSON.stringify(input.dimensions),
+        input.eventCountDelta,
+        input.generatedAt,
+      ],
+    );
+  }
+
+  public async publishSafetyResourceActions(
+    input: SafetyResourceActionAggregateDelta,
+  ): Promise<void> {
+    this.#assertOpen();
+    await this.#pool.query(
+      `SELECT daily_energy.increment_ai013_safety_resource_actions(
+        $1::date,$2::text,$3::text,$4::bigint,$5::timestamptz
+      )`,
+      [
+        input.productDate,
+        input.environment,
+        input.actionType,
         input.eventCountDelta,
         input.generatedAt,
       ],
