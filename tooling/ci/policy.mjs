@@ -152,6 +152,7 @@ const expectedMinimumLaneCommands = new Map([
     [
       ["pnpm", "run", "testing:policy"],
       ["pnpm", "run", "test:harness"],
+      ["pnpm", "run", "ai:evaluate", "--check-hard"],
     ],
   ],
 ]);
@@ -296,6 +297,7 @@ const expectedLaneSourceIds = new Map([
       "S31-TEST-004",
       "S31-TEST-005",
       "S31-TEST-041",
+      "S31-TEST-042",
       "S31-TEST-045",
       "S31-TEST-046",
       "S31-TEST-047",
