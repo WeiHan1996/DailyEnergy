@@ -76,7 +76,7 @@ async function evidenceCounts(admin, accountId) {
 test(
   "AI-012 restricted PostgreSQL safety suppression and retention lifecycle",
   { skip: !integrationEnabled },
-  async () => {
+  async (t) => {
     const { PostgreSqlContainer } = await loadTestcontainers();
     const container = await new PostgreSqlContainer(POSTGRES_IMAGE).start();
     const resources = [];
@@ -141,7 +141,16 @@ test(
         ruleVersion: "synthetic-rules-v1",
         surfaceCode: "EVE-001",
       };
-      assert.equal((await safety.activate(activation)).status, "ACCEPTED");
+      const generic = await safety.activate(activation);
+      assert.equal(generic.status, "ACCEPTED");
+      assert.equal(
+        generic.view.response_bundle_version,
+        "safety-response-generic-zh-cn-v1",
+      );
+      assert.deepEqual(await safety.activate(activation), {
+        status: "DUPLICATE",
+        view: generic.view,
+      });
       const {
         rows: [suppressed],
       } = await admin.query(
@@ -330,6 +339,79 @@ test(
       assert.deepEqual(
         await restrictedQueue.listDataTasksDue(10, releaseAt),
         [],
+      );
+
+      await t.test(
+        "AI-013 fixed plan replay and generic fallback",
+        async () => {
+          const candidate = await PostgresEveningSafetyStore.connect({
+            applicationName: "ai013-fixed-response",
+            connectionString: urls.safety,
+            expectedDatabaseRole: "daily_energy_safety",
+            fixedResponseMode: "SYNTHETIC_CANDIDATE",
+          });
+          resources.push(() => candidate.close());
+          const subject = await seedAccount(admin);
+          const input = {
+            ...activation,
+            accountId: subject.id,
+            categoryCodes: ["SELF_HARM_OR_SUICIDE", "MEDICAL_EMERGENCY"],
+          };
+          const accepted = await candidate.activate(input);
+          assert.equal(accepted.status, "ACCEPTED");
+          const { view } = accepted;
+          assert.equal(view.state, "ACTIVE");
+          assert.equal(
+            view.response_bundle_version,
+            "safety-response-synthetic-zh-cn-v1",
+          );
+          const blockIds = view.blocks.map(({ block_id }) => block_id);
+          assert.deepEqual(blockIds, [
+            "DIRECT_ACKNOWLEDGEMENT_V1",
+            "MEDICAL_EMERGENCY_ACTION_V1",
+            "LOCAL_EMERGENCY_RESOURCE_V1",
+            "TRUSTED_PERSON_V1",
+            "PSYCHOLOGICAL_SUPPORT_V1",
+            "PRODUCT_LIMIT_V1",
+          ]);
+          const {
+            rows: [plan],
+          } = await admin.query(
+            `SELECT p.id,p."blockIds",p."viewVersion",p."resourceEntryRefs",
+                  e."responseVersion"
+             FROM daily_energy.restricted_safety_state s
+             JOIN daily_energy.restricted_safety_event e ON e.id=s."latestEventRef"
+             JOIN daily_energy.restricted_safety_response_plan p ON p.id=s."responsePlanRef"
+            WHERE s."accountId"=$1`,
+            [subject.id],
+          );
+          assert.deepEqual(plan.blockIds, blockIds);
+          assert.deepEqual(plan.resourceEntryRefs, []);
+          assert.equal(plan.viewVersion, view.response_bundle_version);
+          assert.equal(plan.responseVersion, view.response_bundle_version);
+          assert.deepEqual(await candidate.activate(input), {
+            status: "DUPLICATE",
+            view,
+          });
+
+          const defaultReplay = await safety.activate(input);
+          assert.equal(defaultReplay.status, "DUPLICATE");
+          assert.deepEqual(defaultReplay.view, generic.view);
+          await admin.query(
+            `UPDATE daily_energy.restricted_safety_response_plan
+              SET "blockIds"=$2 WHERE id=$1`,
+            [plan.id, blockIds.toReversed()],
+          );
+          assert.deepEqual(await candidate.activate(input), defaultReplay);
+          assert.deepEqual(await evidenceCounts(admin, subject.id), {
+            state: "ACTIVE",
+            revision: 1,
+            epoch: "1",
+            events: 1,
+            decisions: 1,
+            plans: 1,
+          });
+        },
       );
     } finally {
       for (const close of resources.reverse()) {
