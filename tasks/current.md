@@ -4,19 +4,25 @@
 - **最后更新**：2026-12-23
 - **当前阶段**：Phase 3 — AI 陪伴层
 - **当前任务**：AI-012 — 实现内容安全分类与同步 Input Gate
-- **任务状态**：In Review（第二阶段，#82 保持开启）
+- **任务状态**：Ready（第三阶段，#82 保持开启）
 - **任务 Profile**：`security`
-- **工作分支**：`agent/ai012-safety-transaction`，基于 `main@e319729`
+- **工作分支**：`agent/ai012-input-entrypoints`，基于 `main@8f555ee`
 - **任务 Issue**：[AI-012 Issue #82](https://github.com/WeiHan1996/DailyEnergy/issues/82)
-- **当前 PR**：[Draft PR #228](https://github.com/WeiHan1996/DailyEnergy/pull/228)，收录第二阶段的受限事务、任务抑制与期限证据。
+- **当前 PR**：待第三阶段验证后创建。
 - **上一完成任务**：AI-011 Done，范围限于七天总结的合成数据开发与确定性验证。真实模型、负载与人工评测未验收。
 - **依赖边界**：AI-001、AI-004、AI-008 均已 Done。Daily v2 仍为 STAGED，Daily/Weekly v1 继续无记忆。
-- **下一动作**：owner 审查 TX-05、资源目录权限、取消和 CLEAR 后期限，随后按获批提交执行合并校验。第三阶段使用合成替身接入四个业务入口并验证普通写入、生成、日志和分析隔离。
+- **下一动作**：核对四入口的 Accepted 契约和可执行 Schema，然后用合成替身将决策接入称呼、晚间反馈、重要事项及支持说明。验证分类在事务外，高风险或不确定结果阻断普通写入和生成，并扫描日志及分析隔离。
 - **验收后下一项**：[AI-013 高风险固定响应](https://github.com/WeiHan1996/DailyEnergy/issues/86) 保持 Planned。
 - **环境边界**：`DEV_LITE_ACCEPTED / LOCAL_SYNTHETIC_OBJECT_ONLY / REAL_USER_DATA_PROHIBITED / PRODUCTION_INELIGIBLE`
 - **Phase Gate 结论**：`GO_FOR_PHASE_3_DEVELOPMENT / PRODUCTION_AND_RC_NO_GO`。C-015 #68 的生产、隐私和法律证据独立阻塞，未授权真实 provider、真实用户、RC、生产或 Alpha。
 
-## 2026-12-23 AI-012 第二阶段
+## 2026-12-23 AI-012 第二阶段合并与第三阶段交接
+
+- owner 明确批准合并 [#228](https://github.com/WeiHan1996/DailyEnergy/pull/228) 的 `07509f9`。该提交的 [PR CI 51213805490](https://github.com/WeiHan1996/DailyEnergy/actions/runs/51213805490) 和仓库精确提交合并校验 11/11 通过。行为提交 `b8ac24a` 的本地全量与任务门禁均为 `automated=PASS / MANUAL_EVIDENCE_REQUIRED`。
+- #228 squash 合并至 `main@8f555ee`。GitHub 签名有效，父提交为 `e319729`，文件树与获批提交相同。[main CI 51214686002](https://github.com/WeiHan1996/DailyEnergy/actions/runs/51214686002) 11/11 通过。
+- AI-012 整体尚待四入口接线和跨层隔离证据，Issue #82 继续开启。支持说明沿用 S-22 的 T0 分类与丢弃边界，工单持久化需要另行验收。AI-013 在 AI-012 完成后开始。
+
+## 2026-12-23 AI-012 第二阶段实现记录
 
 - TX-05 在现有 `api-restricted` 存储适配器拒绝未声明类别、非法版本与证据。规则命中允许 `classifierVersion` 为空。真实 PostgreSQL 证明 outbox 写入失败会整体回滚，并发同命令只提交一个新 revision，普通 API 与 Interactive 无权读取事件和决策指纹。
 - 安全状态更新在 account fence 内取消待处理 Weekly、抑制待发送通知，并沿用 Daily 的同步取消和发布守卫。后台消费同一 `SafetyActivated` 可重放。资源目录只允许受限读取，按配置版本、地区、语言、审核有效期及动作白名单投影合成记录。
