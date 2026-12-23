@@ -212,11 +212,11 @@ export class PostgresWeeklyGatewayRuntime implements WeeklyGatewayRuntimeV1 {
     frozen: FrozenWeeklyInvocation,
     candidate: GatewayCandidateV1,
   ): Promise<WeeklyGatewayRuntimeOutcomeV1> {
-    const locked = await readIntentRow(client, input.intentId, true);
-    if (locked === undefined) {
+    const observed = await readIntentRow(client, input.intentId, false);
+    if (observed === undefined) {
       return "TERMINAL";
     }
-    await lockAccount(client, locked.accountId);
+    await lockAccount(client, observed.accountId);
     const current = await readIntentRow(client, input.intentId, true);
     if (current === undefined) {
       return "TERMINAL";
@@ -465,11 +465,15 @@ export class PostgresWeeklyGatewayRuntime implements WeeklyGatewayRuntimeV1 {
     reasonCode: string,
   ): Promise<void> {
     await this.#transaction(async (client) => {
+      const observed = await readIntentRow(client, intentId, false);
+      if (observed === undefined) {
+        return;
+      }
+      await lockAccount(client, observed.accountId);
       const row = await readIntentRow(client, intentId, true);
       if (row === undefined) {
         return;
       }
-      await lockAccount(client, row.accountId);
       await client.query(
         `UPDATE daily_energy.app_weekly_summary_intent
             SET state=$2::daily_energy."GenerationState",

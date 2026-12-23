@@ -1,7 +1,7 @@
 # Migrations
 
 Prisma versioned migration history. The current head is
-`20260821000001_c005_product_time_manifest` and every migration SHA-256 is recorded in
+`20261223000000_ai012_safety_transaction` and every migration SHA-256 is recorded in
 `checksums.json`.
 
 Rules:
@@ -15,3 +15,9 @@ Rules:
 - production/shared environments use the one-shot migration entrypoint and never `db push`;
 - destructive changes require backup, compatibility, deletion-ledger, and restore impact review;
 - down migration is not used to pretend deleted or cryptographically erased data can be restored.
+
+AI-012 rollback requires draining the Safety suppression and retention handlers,
+dropping `ai012_safety_transition` before its function, and removing its closed
+queue functions with their grants. Keep existing Safety state, expiry timestamps,
+and terminal cancellations. Keep resource catalog writes restricted to migration
+ownership.

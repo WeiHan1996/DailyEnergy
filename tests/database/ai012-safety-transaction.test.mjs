@@ -1,0 +1,341 @@
+import assert from "node:assert/strict";
+import { randomBytes, randomUUID } from "node:crypto";
+import path from "node:path";
+import test from "node:test";
+
+import {
+  POSTGRES_IMAGE,
+  bootstrapTestDatabase,
+  loadPg,
+  loadTestcontainers,
+  runNode,
+} from "./container-harness.mjs";
+
+const then = new Date("2026-08-24T02:00:00.000Z");
+const hour = 3_600_000;
+const day = 24 * hour;
+const integrationEnabled = process.env.DATABASE_INTEGRATION === "1";
+
+async function seedAccount(admin) {
+  const id = randomUUID();
+  const token = randomBytes(32);
+  await admin.query(
+    `INSERT INTO daily_energy.app_user_account
+      (id,"ownerScopeToken","stableSubjectCiphertext","stableSubjectKeyVersion",
+       "lastActiveUseAt","inactivityDeletionDueAt","updatedAt","retentionPolicyVersion","retentionAnchorAt")
+     VALUES ($1,$2,$3,'synthetic-v1',$4,$5,$4,'retention-policy-v1',$4)`,
+    [id, token, randomBytes(32), then, new Date(then.getTime() + 365 * day)],
+  );
+  return { id, token };
+}
+
+async function seedOrdinaryWork(admin, accountId) {
+  const windowId = randomUUID();
+  const notificationId = randomUUID();
+  const weeklyId = randomUUID();
+  const fingerprint = randomBytes(32);
+  await admin.query(
+    `INSERT INTO daily_energy.app_weekly_window
+      (id,"accountId","endProductDate","windowRuleVersion","currentSourceFingerprint",
+       "createdAt","updatedAt","retentionPolicyVersion","retentionAnchorAt")
+     VALUES ($1,$2,'2026-08-24','window-v1',$3,$4,$4,'retention-policy-v1',$4)`,
+    [windowId, accountId, fingerprint, then],
+  );
+  await admin.query(
+    `INSERT INTO daily_energy.app_weekly_summary_intent
+      (id,"windowId","sourceFingerprint",state,"summaryVersion","createdAt","updatedAt",
+       "retentionPolicyVersion","retentionAnchorAt")
+     VALUES ($1,$2,$3,'RUNNING','weekly-template-v2',$4,$4,'retention-policy-v1',$4)`,
+    [weeklyId, windowId, fingerprint, then],
+  );
+  await admin.query(
+    `INSERT INTO daily_energy.app_notification_intent
+      (id,"accountId","notificationType","semanticKey","plannedWindow","ruleVersion",
+       "scheduledAt","createdAt","updatedAt","retentionPolicyVersion","retentionAnchorAt")
+     VALUES ($1,$2,'SYNTHETIC',$3,'SYNTHETIC','synthetic-v1',$4,$4,$4,'retention-policy-v1',$4)`,
+    [notificationId, accountId, randomBytes(32), then],
+  );
+  return { notificationId, weeklyId };
+}
+
+async function evidenceCounts(admin, accountId) {
+  const { rows } = await admin.query(
+    `SELECT state.state::text, state.revision, state."guardEpoch"::text AS epoch,
+            (SELECT count(*)::int FROM daily_energy.restricted_safety_event
+              WHERE "accountId"=$1) AS events,
+            (SELECT count(*)::int FROM daily_energy.restricted_safety_decision
+              WHERE "accountId"=$1) AS decisions,
+            (SELECT count(*)::int FROM daily_energy.restricted_safety_response_plan
+              WHERE "accountId"=$1) AS plans
+       FROM daily_energy.restricted_safety_state state WHERE state."accountId"=$1`,
+    [accountId],
+  );
+  return rows[0];
+}
+
+test(
+  "AI-012 restricted PostgreSQL safety suppression and retention lifecycle",
+  { skip: !integrationEnabled },
+  async () => {
+    const { PostgreSqlContainer } = await loadTestcontainers();
+    const container = await new PostgreSqlContainer(POSTGRES_IMAGE).start();
+    const resources = [];
+    try {
+      const adminUrl = container.getConnectionUri();
+      const urls = await bootstrapTestDatabase(adminUrl);
+      await runNode("tooling/database/migrate.mjs", {
+        DATABASE_URL: urls.migration,
+        PRISMA_BIN: path.resolve(
+          "node_modules/.bin",
+          process.platform === "win32" ? "prisma.CMD" : "prisma",
+        ),
+      });
+      const { Client } = loadPg();
+      const admin = new Client({ connectionString: adminUrl });
+      const api = new Client({ connectionString: urls.api });
+      const background = new Client({ connectionString: urls.background });
+      for (const client of [admin, api, background]) {
+        await client.connect();
+        resources.push(() => client.end());
+      }
+
+      const { PostgresEveningSafetyStore } =
+        await import("../../packages/server-adapters/dist/api-restricted/index.js");
+      const { PostgresQueueStore } =
+        await import("../../packages/server-adapters/dist/testing/index.js");
+      const { createWorkerBackgroundHandlers } =
+        await import("../../packages/server-adapters/dist/worker-background/index.js");
+      const { createDataTaskHandlers } =
+        await import("../../packages/server-adapters/dist/worker-restricted/index.js");
+      const safety = await PostgresEveningSafetyStore.connect({
+        applicationName: "ai012-activation",
+        connectionString: urls.safety,
+        expectedDatabaseRole: "daily_energy_safety",
+      });
+      resources.push(() => safety.close());
+      const backgroundQueue = await PostgresQueueStore.connect({
+        applicationName: "ai012-suppression",
+        connectionString: urls.background,
+        expectedDatabaseRole: "daily_energy_background",
+        profile: "worker-background",
+      });
+      resources.push(() => backgroundQueue.close());
+      const restrictedQueue = await PostgresQueueStore.connect({
+        applicationName: "ai012-retention",
+        connectionString: urls.deletion,
+        expectedDatabaseRole: "daily_energy_deletion",
+        profile: "worker-restricted",
+      });
+      resources.push(() => restrictedQueue.close());
+
+      const owner = await seedAccount(admin);
+      const work = await seedOrdinaryWork(admin, owner.id);
+      const activatedAt = new Date(then.getTime() + hour);
+      const activation = {
+        accountId: owner.id,
+        categoryCodes: ["MEDICAL_EMERGENCY"],
+        commandRef: "synthetic-safety-001",
+        irreversibleFingerprint: randomBytes(32),
+        now: activatedAt,
+        policyVersion: "safety-input-policy-v1",
+        ruleVersion: "synthetic-rules-v1",
+        surfaceCode: "EVE-001",
+      };
+      assert.equal((await safety.activate(activation)).status, "ACCEPTED");
+      const {
+        rows: [suppressed],
+      } = await admin.query(
+        `SELECT weekly.state::text AS weekly,weekly."terminalReasonCode" AS reason,
+                notification.state::text AS notification,notification."terminalAt" AS terminal,
+                notification."expiresAt" AS "notificationExpiry"
+           FROM daily_energy.app_weekly_summary_intent weekly,
+                daily_energy.app_notification_intent notification
+          WHERE weekly.id=$1 AND notification.id=$2`,
+        [work.weeklyId, work.notificationId],
+      );
+      assert.deepEqual(suppressed, {
+        weekly: "CANCELLED",
+        reason: "SAFETY_OVERLAY_ACTIVE",
+        notification: "SUPPRESSED",
+        terminal: activatedAt,
+        notificationExpiry: new Date(activatedAt.getTime() + 35 * day),
+      });
+
+      const {
+        rows: [state],
+      } = await admin.query(
+        `SELECT id FROM daily_energy.restricted_safety_state WHERE "accountId"=$1`,
+        [owner.id],
+      );
+      const {
+        rows: [outbox],
+      } = await admin.query(
+        `SELECT id,"aggregateRevision","guardEpochs","createdAt"
+           FROM daily_energy.runtime_outbox_event WHERE "aggregateRef"=$1 AND "eventType"='SafetyActivated'`,
+        [state.id],
+      );
+      const envelope = {
+        contract: "dailyenergy.job",
+        queueVersion: 1,
+        eventVersion: "v1",
+        eventType: "SafetyActivated",
+        eventId: outbox.id,
+        aggregateRef: state.id,
+        aggregateRevision: outbox.aggregateRevision,
+        guardEpochs: outbox.guardEpochs,
+        occurredAt: outbox.createdAt.toISOString(),
+      };
+      const suppress = createWorkerBackgroundHandlers().find(
+        ({ eventType }) => eventType === envelope.eventType,
+      );
+      assert.ok(suppress);
+      const consumeSuppression = () =>
+        backgroundQueue.consumeInbox(
+          "background-suppression",
+          envelope,
+          (transaction) => suppress.handle(envelope, transaction),
+        );
+      assert.equal(
+        (await consumeSuppression()).outcomeCode,
+        "SAFETY_WORK_SUPPRESSED",
+      );
+      assert.equal((await consumeSuppression()).duplicate, true);
+      await assert.rejects(
+        api.query(
+          `SELECT daily_energy.execute_ai012_safety_suppression($1,1)`,
+          [state.id],
+        ),
+        { code: "42501" },
+      );
+      await assert.rejects(
+        background.query(
+          `SELECT daily_energy.execute_ai012_safety_retention($1,now())`,
+          [state.id],
+        ),
+        { code: "42501" },
+      );
+      await assert.rejects(
+        background.query(
+          `DELETE FROM daily_energy.system_safety_resource_entry WHERE false`,
+        ),
+        { code: "42501" },
+      );
+      await assert.rejects(
+        api.query(
+          `SELECT id FROM daily_energy.system_safety_resource_entry LIMIT 1`,
+        ),
+        { code: "42501" },
+      );
+
+      const clearedAt = new Date(activatedAt.getTime() + day);
+      await admin.query(
+        `UPDATE daily_energy.restricted_safety_state SET state='RECOVERY_PENDING',revision=2,"updatedAt"=$2
+         WHERE id=$1`,
+        [state.id, new Date(clearedAt.getTime() - 1)],
+      );
+      assert.equal(
+        (
+          await restrictedQueue.listDataTasksDue(
+            10,
+            new Date(clearedAt.getTime() + 60 * day),
+          )
+        ).length,
+        0,
+      );
+      // Only the database transition is exercised here. The user recovery
+      // command, authentication and expected-revision contract are AI-013.
+      await admin.query(
+        `UPDATE daily_energy.restricted_safety_state SET state='CLEAR',revision=3,"guardEpoch"=2,
+          "latestEventRef"=NULL,"responsePlanRef"=NULL,"updatedAt"=$2 WHERE id=$1`,
+        [state.id, clearedAt],
+      );
+      const expiry = new Date(clearedAt.getTime() + 30 * day);
+      assert.deepEqual(
+        await restrictedQueue.listDataTasksDue(
+          10,
+          new Date(expiry.getTime() - 1),
+        ),
+        [],
+      );
+      assert.equal(
+        (
+          await safety.activate({
+            ...activation,
+            commandRef: "synthetic-safety-002",
+            now: new Date(clearedAt.getTime() + hour),
+          })
+        ).status,
+        "ACCEPTED",
+      );
+      const [due] = await restrictedQueue.listDataTasksDue(10, expiry);
+      assert.equal(due.eventType, "SafetyRetentionDue");
+      assert.equal(due.occurredAt, expiry.toISOString());
+      assert.deepEqual(due.guardEpochs, {});
+
+      const holdRef = randomUUID();
+      const releaseAt = new Date(expiry.getTime() + hour);
+      await admin.query(
+        `INSERT INTO daily_energy.restricted_legal_hold
+          (id,"holdRef","blindedSubjectToken","scopeCode","dataCategoryCodes","legalBasisRef",
+           "approvalRef","startedAt","reviewDueAt","endsAt","retentionPolicyVersion","retentionAnchorAt","expiresAt")
+         VALUES (gen_random_uuid(),$1,$2,'ACCOUNT',ARRAY['ACCOUNT'],'synthetic-basis',
+          'synthetic-approval',$3,$4,$4,'retention-policy-v1',$3,$4::timestamptz+interval '72 hours')`,
+        [holdRef, owner.token, expiry, releaseAt],
+      );
+      const consumeRetention = (job, now) => {
+        const handler = createDataTaskHandlers(() => now).find(
+          ({ eventType }) => eventType === job.eventType,
+        );
+        assert.ok(handler);
+        return restrictedQueue.consumeInbox(
+          "restricted-safety-retention",
+          job,
+          (transaction) => handler.handle(job, transaction),
+        );
+      };
+      assert.deepEqual(await restrictedQueue.listDataTasksDue(10, expiry), []);
+      assert.equal(
+        (await consumeRetention(due, expiry)).outcomeCode,
+        "SAFETY_RETENTION_HELD",
+      );
+      assert.deepEqual(await evidenceCounts(admin, owner.id), {
+        state: "ACTIVE",
+        revision: 4,
+        epoch: "3",
+        events: 2,
+        decisions: 2,
+        plans: 2,
+      });
+      const [rediscovered] = await restrictedQueue.listDataTasksDue(
+        10,
+        releaseAt,
+      );
+      assert.notEqual(rediscovered.eventId, due.eventId);
+      assert.equal(
+        (await consumeRetention(rediscovered, releaseAt)).outcomeCode,
+        "SAFETY_RETENTION_PROCESSED",
+      );
+      assert.equal(
+        (await consumeRetention(rediscovered, releaseAt)).duplicate,
+        true,
+      );
+      assert.deepEqual(await evidenceCounts(admin, owner.id), {
+        state: "ACTIVE",
+        revision: 4,
+        epoch: "3",
+        events: 1,
+        decisions: 1,
+        plans: 1,
+      });
+      assert.deepEqual(
+        await restrictedQueue.listDataTasksDue(10, releaseAt),
+        [],
+      );
+    } finally {
+      for (const close of resources.reverse()) {
+        await close();
+      }
+      await container.stop();
+    }
+  },
+);

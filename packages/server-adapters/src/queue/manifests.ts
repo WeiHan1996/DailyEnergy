@@ -74,6 +74,7 @@ export const RESTRICTED_WORKER_MANIFEST = manifest({
     capability("DataTaskDue", "restricted-data-task"),
     capability("DataRightsRetentionDue", "restricted-data-task"),
     capability("DeletionGuarded", "restricted-data-task"),
+    capability("SafetyRetentionDue", "restricted-safety-retention"),
   ],
   profile: "worker-restricted",
   queueFamily: "restricted",

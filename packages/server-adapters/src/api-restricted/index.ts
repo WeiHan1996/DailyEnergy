@@ -34,3 +34,8 @@ export {
   type EveningSafetyActivationStore,
   type PostgresEveningSafetyStoreConfig,
 } from "../safety/postgres-evening-safety-store.js";
+export type {
+  SafetyResourceCatalogEntry,
+  SafetyResourceLookup,
+  SafetyResourceLookupResult,
+} from "../safety/safety-resource-registry.js";

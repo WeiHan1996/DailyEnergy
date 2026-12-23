@@ -683,7 +683,6 @@ test(
                  'SAFETY',$2)`,
         [accountId, new Date(baseNow.getTime() + 20_000)],
       );
-      await dueHandler.afterCommit(fourthDue, "WEEKLY_SUMMARY_CLAIMED");
       assert.deepEqual(
         (
           await admin.query(
@@ -692,8 +691,9 @@ test(
             [fourthDue.aggregateRef],
           )
         ).rows[0],
-        { state: "CANCELLED", terminalReasonCode: "WEEKLY_GUARD_BLOCKED" },
+        { state: "CANCELLED", terminalReasonCode: "SAFETY_OVERLAY_ACTIVE" },
       );
+      await dueHandler.afterCommit(fourthDue, "WEEKLY_SUMMARY_CLAIMED");
       // The safety overlay is a guard failure, so the client view refuses at the
       // guard instead of returning a projection of blocked content.
       const afterOverlay = await weekly.get({

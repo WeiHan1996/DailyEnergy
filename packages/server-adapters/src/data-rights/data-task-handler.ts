@@ -11,6 +11,7 @@ const EVENT_TYPES = [
   "DataRightsRetentionDue",
   "DataTaskDue",
   "DeletionGuarded",
+  "SafetyRetentionDue",
 ] as const;
 
 export function createDataTaskHandlers(
@@ -31,6 +32,13 @@ async function executeTask(
   transaction: QueueTransaction,
   executedAt: Date,
 ): Promise<string> {
+  if (envelope.eventType === "SafetyRetentionDue") {
+    const result = await transaction.execute<{ readonly outcome: string }>(
+      `SELECT daily_energy.execute_ai012_safety_retention($1,$2) AS outcome`,
+      [envelope.aggregateRef, executedAt],
+    );
+    return closedOutcome(result, "SAFETY_RETENTION_OUTCOME_INVALID");
+  }
   if (envelope.eventType === "DataRightsRetentionDue") {
     const result = await transaction.execute<{ readonly outcome: string }>(
       `SELECT daily_energy.execute_c014_data_rights_retention($1,$2) AS outcome`,

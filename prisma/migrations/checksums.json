@@ -76,6 +76,10 @@
     {
       "name": "20260920000000_ai009_memory_v2_contract",
       "sha256": "b4d7ac609225155113751e7d51e6a8de949336413849df16e19d46bc41bb1c39"
+    },
+    {
+      "name": "20261223000000_ai012_safety_transaction",
+      "sha256": "9b8f108da60914752e7eef37936dd60893eca86ed43a1990d580ba51cf45ad3e"
     }
   ]
 }

@@ -165,6 +165,123 @@ async function claimIntent(queueStore, handler, envelope) {
   assert.equal(consumed.terminal, false);
 }
 
+async function waitForSafetyWriters(observer) {
+  for (let attempt = 0; attempt < 100; attempt += 1) {
+    await observer.query("SELECT pg_stat_clear_snapshot()");
+    const {
+      rows: [result],
+    } = await observer.query(
+      `SELECT count(*)::int AS waiting FROM pg_stat_activity
+       WHERE application_name='c012-evening-safety-store' AND wait_event_type='Lock'`,
+    );
+    if (result.waiting === 2) {
+      return;
+    }
+    await new Promise((resolve) => setTimeout(resolve, 20));
+  }
+  throw new Error("AI012_SAFETY_WRITERS_NOT_BLOCKED");
+}
+
+async function verifySafetyResourceRegistry(admin, safety, store) {
+  const resource = {
+    categories: ["MEDICAL_EMERGENCY"],
+    contact_method: "SYSTEM_ACTION",
+    contact_value: "SYNTHETIC_ACTION",
+    display_name: "合成资源",
+    emergency_priority: 1,
+    kind: "MEDICAL_EMERGENCY",
+    review_due_at: "2026-09-01T00:00:00.000Z",
+    reviewed_at: "2026-08-20T00:00:00.000Z",
+    rollback_registry_version: "synthetic-safety-prev",
+    source_checked_at: "2026-08-19T00:00:00.000Z",
+    source_publisher: "Synthetic publisher",
+    source_url: "https://source.example.invalid/candidate",
+  };
+  const selectedId = randomUUID();
+  const inputs = [
+    [selectedId, "eligible", "CN", "ACTIVE", resource, true],
+    [randomUUID(), "other-market", "GB", "ACTIVE", resource, true],
+    [randomUUID(), "staged", "CN", "STAGED", resource, true],
+    [randomUUID(), "disabled", "CN", "DISABLED", resource, true],
+    [
+      randomUUID(),
+      "timed-out",
+      "CN",
+      "ACTIVE",
+      {
+        ...resource,
+        review_due_at: baseNow.toISOString(),
+      },
+      true,
+    ],
+    [
+      randomUUID(),
+      "unapproved",
+      "CN",
+      "ACTIVE",
+      {
+        ...resource,
+        contact_method: "HTTPS",
+        contact_value: "https://other.example.invalid/link",
+      },
+      true,
+    ],
+    [randomUUID(), "unbound", "CN", "ACTIVE", resource, false],
+  ];
+  for (const [id, code, region, state, payload, intact] of inputs) {
+    await admin.query(
+      `INSERT INTO system_safety_resource_entry
+         (id,"registryVersion","entryCode","regionCode","localeCode","contentPayload",
+          "contentFingerprint",state)
+       SELECT $1,'synthetic-safety-registry',$2,$3,'zh-CN',$4::jsonb,
+         CASE WHEN $6::boolean THEN sha256(convert_to(($4::jsonb)::text,'UTF8'))
+              ELSE sha256(convert_to('synthetic-mismatch','UTF8')) END,$5::"CatalogStatus"`,
+      [id, code, region, JSON.stringify(payload), state, intact],
+    );
+  }
+  const lookup = {
+    registryVersion: "synthetic-safety-registry",
+    marketRegion: "CN",
+    locale: "zh-CN",
+    now: baseNow,
+    allowedHttpsHosts: ["allowed.example.invalid"],
+    allowedSystemActions: ["SYNTHETIC_ACTION"],
+  };
+  assert.deepEqual(await store.listSafetyResources(lookup), {
+    status: "AVAILABLE",
+    excludedCount: 3,
+    entries: [
+      {
+        resourceRef: selectedId,
+        categories: ["MEDICAL_EMERGENCY"],
+        kind: "MEDICAL_EMERGENCY",
+        contactMethod: "SYSTEM_ACTION",
+        contactValue: "SYNTHETIC_ACTION",
+        displayName: "合成资源",
+        priority: 1,
+      },
+    ],
+  });
+  assert.deepEqual(
+    await store.listSafetyResources({
+      ...lookup,
+      registryVersion: "other-registry",
+    }),
+    { status: "AVAILABLE", entries: [], excludedCount: 0 },
+  );
+  assert.deepEqual(
+    await store.listSafetyResources({ ...lookup, marketRegion: "UNKNOWN" }),
+    { status: "UNAVAILABLE" },
+  );
+  await assert.rejects(
+    safety.query(
+      `UPDATE system_safety_resource_entry SET state='DISABLED' WHERE id=$1`,
+      [selectedId],
+    ),
+    { code: "42501" },
+  );
+}
+
 test(
   "C-008 real PostgreSQL idempotent generation, publication and guard fences",
   {
@@ -1417,9 +1534,10 @@ test(
         apiAdapters.DEVELOPMENT_SUBJECT_KEY_VERSION,
         8,
       );
+      await verifySafetyResourceRegistry(admin, safety, eveningSafety);
       const safetyInput = {
         accountId: safetyAccountId,
-        categoryCodes: ["SELF_HARM"],
+        categoryCodes: ["SELF_HARM_OR_SUICIDE"],
         classifierVersion: "synthetic-classifier-v1",
         commandRef: "c012-evening-high-risk",
         irreversibleFingerprint: bytes("c012:high-risk:decision"),
@@ -1461,7 +1579,11 @@ test(
                  ON interaction.id=feedback."interactionId"
               WHERE interaction."accountId"=$1) AS feedback,
              (SELECT state::text FROM restricted_safety_state
-               WHERE "accountId"=$1) AS state`,
+               WHERE "accountId"=$1) AS state,
+             (SELECT count(*)::int FROM runtime_outbox_event outbox
+               JOIN restricted_safety_state safety ON safety.id=outbox."aggregateRef"
+               WHERE safety."accountId"=$1 AND outbox."eventType"='SafetyActivated')
+               AS outbox`,
           [safetyAccountId],
         )
       ).rows[0];
@@ -1469,9 +1591,151 @@ test(
         decisions: 1,
         events: 1,
         feedback: 0,
+        outbox: 1,
         plans: 1,
         state: "ACTIVE",
       });
+
+      // Force a failure on the final write of the real adapter transaction.
+      const secondSafetyInput = {
+        ...safetyInput,
+        classifierVersion: undefined,
+        commandRef: "ai012-second-high-risk",
+        now: new Date(baseNow.getTime() + 8_200),
+      };
+      await admin.query(
+        `ALTER TABLE runtime_outbox_event ADD CONSTRAINT ai012_reject_second_activation
+           CHECK ("eventType"<>'SafetyActivated' OR "aggregateRevision"<>2) NOT VALID`,
+      );
+      try {
+        await assert.rejects(eveningSafety.activate(secondSafetyInput), {
+          code: "23514",
+          constraint: "ai012_reject_second_activation",
+        });
+        const afterRollback = (
+          await admin.query(
+            `SELECT state.revision,state."guardEpoch"::text AS epoch,
+                    (SELECT count(*)::int FROM restricted_safety_decision
+                      WHERE "accountId"=$1) AS decisions,
+                    (SELECT count(*)::int FROM restricted_safety_event
+                      WHERE "accountId"=$1) AS events,
+                    (SELECT count(*)::int FROM restricted_safety_response_plan
+                      WHERE "accountId"=$1) AS plans,
+                    (SELECT count(*)::int FROM runtime_outbox_event
+                      WHERE "aggregateRef"=state.id AND "eventType"='SafetyActivated')
+                      AS outbox
+               FROM restricted_safety_state state WHERE state."accountId"=$1`,
+            [safetyAccountId],
+          )
+        ).rows[0];
+        assert.deepEqual(afterRollback, {
+          revision: 1,
+          epoch: "1",
+          decisions: 1,
+          events: 1,
+          plans: 1,
+          outbox: 1,
+        });
+      } finally {
+        await admin.query(
+          `ALTER TABLE runtime_outbox_event DROP CONSTRAINT ai012_reject_second_activation`,
+        );
+      }
+      await admin.query("BEGIN");
+      await admin.query(
+        "SELECT pg_advisory_xact_lock(hashtextextended($1::text,20400))",
+        [safetyAccountId],
+      );
+      const concurrent = Promise.allSettled([
+        eveningSafety.activate(secondSafetyInput),
+        eveningSafety.activate(secondSafetyInput),
+      ]);
+      try {
+        await waitForSafetyWriters(admin);
+      } finally {
+        await admin.query("ROLLBACK");
+      }
+      const attempts = (await concurrent).map((attempt) => {
+        assert.equal(attempt.status, "fulfilled");
+        return attempt.value;
+      });
+      assert.deepEqual(attempts.map(({ status }) => status).sort(), [
+        "ACCEPTED",
+        "DUPLICATE",
+      ]);
+      assert.deepEqual(attempts[0].view, attempts[1].view);
+      assert.equal(attempts[0].view.revision, 2);
+      const finalEvent = (
+        await admin.query(
+          `SELECT to_jsonb(event) AS evidence,
+                  outbox."allowlistedPayload" AS payload, outbox."guardEpochs" AS epochs,
+                  outbox."expiresAt"-outbox."retentionAnchorAt"=interval '720 hours' AS outbox_ttl
+             FROM restricted_safety_state state
+             JOIN restricted_safety_event event ON event.id=state."latestEventRef"
+             JOIN runtime_outbox_event outbox ON outbox."aggregateRef"=state.id
+              AND outbox."aggregateRevision"=state.revision AND outbox."eventType"='SafetyActivated'
+            WHERE state."accountId"=$1`,
+          [safetyAccountId],
+        )
+      ).rows[0];
+      assert.deepEqual(
+        Object.keys(finalEvent.evidence).sort(),
+        [
+          "accountId",
+          "categoryCodes",
+          "classifierVersion",
+          "createdAt",
+          "decisionLevel",
+          "expiresAt",
+          "guardEpoch",
+          "id",
+          "policyVersion",
+          "resourceRegistryVersion",
+          "responseVersion",
+          "retentionAnchorAt",
+          "retentionPolicyVersion",
+          "retentionScope",
+          "ruleVersion",
+          "stateRevision",
+          "surfaceCode",
+        ].sort(),
+      );
+      assert.equal(finalEvent.evidence.stateRevision, 2);
+      assert.equal(finalEvent.evidence.guardEpoch, 2);
+      assert.equal(finalEvent.evidence.classifierVersion, null);
+      assert.equal(finalEvent.evidence.expiresAt, null);
+      assert.deepEqual(finalEvent.payload, {});
+      assert.deepEqual(finalEvent.epochs, { safety: "2" });
+      assert.equal(finalEvent.outbox_ttl, true);
+      for (const ordinary of [api, interactive]) {
+        await assert.rejects(
+          ordinary.query(`SELECT id FROM restricted_safety_event LIMIT 1`),
+          { code: "42501" },
+        );
+        await assert.rejects(
+          ordinary.query(
+            `SELECT "irreversibleFingerprint" FROM restricted_safety_decision LIMIT 1`,
+          ),
+          { code: "42501" },
+        );
+      }
+      await assert.rejects(
+        safety.query(`SELECT id FROM app_important_matter LIMIT 1`),
+        {
+          code: "42501",
+        },
+      );
+      await assert.rejects(
+        eveningSafety.activate({ ...safetyInput, categoryCodes: ["UNKNOWN"] }),
+        { message: "EVENING_SAFETY_CATEGORY_INVALID" },
+      );
+      await assert.rejects(
+        eveningSafety.activate({
+          ...safetyInput,
+          irreversibleFingerprint: Buffer.alloc(31),
+        }),
+        { message: "EVENING_SAFETY_EVIDENCE_INVALID" },
+      );
 
       const blockedAccountId = await createReadyDay(
         stores,
@@ -1495,13 +1759,15 @@ test(
       const blockedOutcome = await runtime.executeIntent(blockedIntentRef, {
         hooks: {
           beforePublish: async () => {
-            await safety.query(
-              `INSERT INTO restricted_safety_state
-                (id,"accountId",state,revision,"guardEpoch","updatedAt",
-                 "retentionPolicyVersion","retentionAnchorAt")
-               VALUES (gen_random_uuid(),$1,'ACTIVE',1,1,$2,
-                       'retention-policy-v1',$2)`,
-              [blockedAccountId, new Date(baseNow.getTime() + 4_000)],
+            assert.equal(
+              (
+                await eveningSafety.activate({
+                  ...safetyInput,
+                  accountId: blockedAccountId,
+                  now: new Date(baseNow.getTime() + 4_000),
+                })
+              ).status,
+              "ACCEPTED",
             );
           },
         },

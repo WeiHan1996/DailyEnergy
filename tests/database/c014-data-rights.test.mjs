@@ -320,7 +320,7 @@ test(
       const safetyAttempt = eveningSafety
         .activate({
           accountId: raceSession.accountId,
-          categoryCodes: ["SELF_HARM"],
+          categoryCodes: ["SELF_HARM_OR_SUICIDE"],
           classifierVersion: "synthetic-classifier-v1",
           commandRef: "c014-race-evening-safety",
           irreversibleFingerprint: bytes("c014-race-evening-safety"),

@@ -20,9 +20,9 @@ function cloneRegistry() {
 test("T-E010-REGISTRY-001 validates every explicit Source-ID state", async () => {
   assert.deepEqual(await loadAndValidateCoverageRegistry(), {
     counts: {
-      COVERED: 722,
+      COVERED: 724,
       NA_WITH_REASON: 0,
-      PLANNED: 290,
+      PLANNED: 288,
     },
     total: 1012,
   });
@@ -199,6 +199,15 @@ test("T-E010-REGISTRY-001 validates every explicit Source-ID state", async () =>
   assert.deepEqual(
     ai011Entries.map(({ source_id: sourceId }) => sourceId),
     ["G12-F05", "P13-W17"],
+  );
+  const ai012Entries = registry.entries.filter(({ evidence }) =>
+    evidence?.some(
+      ({ origin }) => origin === "tests/registry/ai012-evidence-manifest.json",
+    ),
+  );
+  assert.deepEqual(
+    ai012Entries.map(({ source_id: sourceId }) => sourceId),
+    ["S15-D07", "S15-R03", "TX-05"],
   );
   // The Weekly entries that need a real provider, load or human review, and the
   // capacity pool that does not exist yet, must not be promoted by AI-011.

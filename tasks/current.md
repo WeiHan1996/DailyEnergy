@@ -4,17 +4,24 @@
 - **最后更新**：2026-12-23
 - **当前阶段**：Phase 3 — AI 陪伴层
 - **当前任务**：AI-012 — 实现内容安全分类与同步 Input Gate
-- **任务状态**：Ready（第二阶段，#82 保持开启）
+- **任务状态**：In Review（第二阶段，#82 保持开启）
 - **任务 Profile**：`security`
 - **工作分支**：`agent/ai012-safety-transaction`，基于 `main@e319729`
 - **任务 Issue**：[AI-012 Issue #82](https://github.com/WeiHan1996/DailyEnergy/issues/82)
 - **当前 PR**：待第二阶段验证后创建。
 - **上一完成任务**：AI-011 Done，范围限于七天总结的合成数据开发与确定性验证。真实模型、负载与人工评测未验收。
 - **依赖边界**：AI-001、AI-004、AI-008 均已 Done。Daily v2 仍为 STAGED，Daily/Weekly v1 继续无记忆。
-- **下一动作**：使用合成数据和真实 PostgreSQL 验证现有 TX-05 事务、受限角色、幂等、期限、revision/epoch、取消与发布守卫及资源接口，再为证据缺口补充实现和回归。第三阶段接入四个业务入口。
+- **下一动作**：owner 审查 TX-05、资源目录权限、取消和 CLEAR 后期限，随后按获批提交执行合并校验。第三阶段使用合成替身接入四个业务入口并验证普通写入、生成、日志和分析隔离。
 - **验收后下一项**：[AI-013 高风险固定响应](https://github.com/WeiHan1996/DailyEnergy/issues/86) 保持 Planned。
 - **环境边界**：`DEV_LITE_ACCEPTED / LOCAL_SYNTHETIC_OBJECT_ONLY / REAL_USER_DATA_PROHIBITED / PRODUCTION_INELIGIBLE`
 - **Phase Gate 结论**：`GO_FOR_PHASE_3_DEVELOPMENT / PRODUCTION_AND_RC_NO_GO`。C-015 #68 的生产、隐私和法律证据独立阻塞，未授权真实 provider、真实用户、RC、生产或 Alpha。
+
+## 2026-12-23 AI-012 第二阶段
+
+- TX-05 在现有 `api-restricted` 存储适配器拒绝未声明类别、非法版本与证据。规则命中允许 `classifierVersion` 为空。真实 PostgreSQL 证明 outbox 写入失败会整体回滚，并发同命令只提交一个新 revision，普通 API 与 Interactive 无权读取事件和决策指纹。
+- 安全状态更新在 account fence 内取消待处理 Weekly、抑制待发送通知，并沿用 Daily 的同步取消和发布守卫。后台消费同一 `SafetyActivated` 可重放。资源目录只允许受限读取，按配置版本、地区、语言、审核有效期及动作白名单投影合成记录。
+- Safety 事件、对应高风险决策和响应计划在首次 CLEAR 后按 30 天到期，旧批次的期限不会随新触发重置。受限 Worker 重查期限和保全状态后小批清除，不更改当前 Safety 状态。合成数据库状态迁移只验证期限，实际恢复命令由 AI-013 交付。
+- S15-D07 和 S15-R03 已登记为 COVERED，共 724/1012 COVERED、288 PLANNED。第三阶段补四入口、跨层日志与分析证明。真实分类器和模型评测、专业审核、真实资源激活和生产授权保持待定。
 
 ## 2026-12-23 AI-012 第一阶段合并与第二阶段交接
 

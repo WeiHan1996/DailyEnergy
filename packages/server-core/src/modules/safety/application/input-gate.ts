@@ -5,8 +5,8 @@ import { VersionTokenSchema } from "@daily-energy/shared-schemas";
 import {
   INDETERMINATE,
   SAFETY_INPUT_POLICY_VERSION,
-  checkedCategories,
   parseClassification,
+  parseSafetyRiskCategories,
   prepareField,
   type SafetyClassificationFieldV1,
   type SafetyInputDecisionV1,
@@ -81,7 +81,7 @@ export function createSafetyInputGateV1(options: SafetyInputGateOptionsV1) {
         ) {
           return INDETERMINATE;
         }
-        const hits = checkedCategories(rules.evaluate(field));
+        const hits = parseSafetyRiskCategories(rules.evaluate(field));
         if (!hits) {
           return INDETERMINATE;
         }
