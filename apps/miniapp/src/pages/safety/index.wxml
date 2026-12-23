@@ -21,6 +21,9 @@
     trusted-person-label="{{trustedPersonLabel}}"
     bind:resource="openResource"
   >
+    <view wx:if="{{useLocalServices || emergencyActions.length || supportActions.length}}" class="safety-recovery">
+      <button bindtap="toggleResourceRegion">{{useLocalServices ? '查看已配置的地区资源' : '使用所在地通用求助方式'}}</button>
+    </view>
     <view wx:if="{{recoveryLabel}}" class="safety-recovery">
       <view>{{recoveryCopy}}</view>
       <button bindtap="recover" disabled="{{recoveryBusy}}" loading="{{recoveryBusy}}">{{recoveryLabel}}</button>
