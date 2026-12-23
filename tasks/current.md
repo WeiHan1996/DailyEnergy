@@ -4,13 +4,13 @@
 - **最后更新**：2026-12-23
 - **当前阶段**：Phase 3 — AI 陪伴层
 - **当前任务**：AI-014 — 建立自动人格与内容质量评价
-- **任务状态**：In Review（记忆来源与授权评测）
+- **任务状态**：In Review（记忆失效跨层评测）
 - **任务 Profile**：`security`
 - **工作分支**：`agent/ai014-synthetic-evaluation`，基于 `main@b7a25e0`。
 - **任务 Issue**：[AI-014 Issue #81](https://github.com/WeiHan1996/DailyEnergy/issues/81)
 - **当前 PR**：[Draft PR #235](https://github.com/WeiHan1996/DailyEnergy/pull/235)。
 - **上一完成任务**：AI-013 合成开发 Done，完成固定响应、合成资源与受控恢复。真实资源、专业文案、DevTools 自动化与真机证据独立待验。
-- **下一动作**：按 #81 补记忆撤销、删除和缓存失效的跨层证据。收尾文案优化需进入新模板版本评审。
+- **下一动作**：按 #81 继续本地断言，若推进 E16-R11 全链路则先核对 Daily v2 读取和设备缓存合同。收尾文案优化需新模板版本评审。
 - **验收后下一项**：AI-015 保持 Planned，届时核对依赖和人工抽检授权。
 - **环境边界**：`DEV_LITE_ACCEPTED / LOCAL_SYNTHETIC_OBJECT_ONLY / REAL_USER_DATA_PROHIBITED / PRODUCTION_INELIGIBLE`
 - **Phase Gate 结论**：`GO_FOR_PHASE_3_DEVELOPMENT / PRODUCTION_AND_RC_NO_GO`。C-015 #68 的生产、隐私和法律证据独立阻塞，未授权真实 provider、真实用户、RC、生产或 Alpha。
@@ -72,6 +72,12 @@
 - 新接入 16 项确定性检查，覆盖同 owner 和用途、授权缺失/未知/撤销、日期和排序、Weekly 隔离、段落精确绑定、来源修订与预校验无源回退。给当前 owner 的查询结果混入另一 owner 的高优先事项，快照、Prompt 和候选保持与干净输入相同，E16-X10 新增为 COVERED。覆盖登记 753/1012，259 PLANNED。
 - 无数据库本地评测 59 通过、E16-R03 失败、194 待接入。E16-R11 的撤销、删除和缓存传播仍需跨层证据。生产发布保持阻断，最终提交的本地与 GitHub 验证见 #235。
 - 首轮本地全量运行触发已见过的 Weekly `deadlineWindowMs <= 20_000` 断言。该断言混用 Node 冻结期限和 PostgreSQL 发布时钟。回归改用 Node 调用前后的时间区间验证持久期限，保留 20 秒预算和独立的 PostgreSQL 保留期断言。
+
+## AI-014 记忆失效跨层评测
+
+- `3a951cc` 的本地任务和全量自动门禁已通过，[CI 51355325033](https://github.com/WeiHan1996/DailyEnergy/actions/runs/51355325033) 11/11。本批依据 ADR-0004 §3.8、ADR-0005 §§9.2、11、S-14 §§17–19 与 Accepted Daily v2 合同，以本地 PostgreSQL、现有删除 Worker 和合成候选验证授权变化。正式客户端读取与缓存仍需独立证据。
+- 真实 PostgreSQL 中，授权撤销发生在合成候选冻结后。冻结候选的发布事务返回 FALLBACK_REQUIRED，未写内容 slot；新编译输入和候选不再引用来源。重新授权后写入一份带回退的合成结果并确认依赖有效。MATTER 删除之后，实时复查立即禁用旧依赖；受限 Worker 清掉来源、片段、依赖和提及回执，保留既有结果和无源回退。
+- M14-D02 新覆盖，覆盖登记为 754/1012，258 PLANNED。数据库用例证明服务端失效和回退投影，E16-R11 仍待 Daily v2 正式读取与设备缓存证据。离线模式仍为 59 通过、E16-R03 失败、194 待接入，发布保持阻断。最终提交的验证收据见 #235。
 
 ## 2026-12-23 AI-013 开发收尾
 

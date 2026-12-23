@@ -313,18 +313,19 @@ function matterRequest(sources = [authorizedMatter], overrides = {}) {
   };
 }
 
-function renderMatter(request) {
-  const selection = memory.selectDailyMatterV1(request);
+export function renderMatterSelection(selection, productDate) {
+  const dailyFixture =
+    productDate === date ? frozenDaily : daily("BALANCED", [], productDate);
   const snapshot = memory.buildDailyMemoryContextSnapshotV1({
     invocationRef: "synthetic-memory-invocation",
-    productDate: request.productDate,
+    productDate,
     selection,
   });
   const baseExpression = prompts.renderControlledDailyTemplateV1(
-    frozenDaily.plan,
+    dailyFixture.plan,
   ).expression;
   const prepared = prompts.buildPreparedDailyMemoryPromptInputV2({
-    baseDaily: frozenDaily.preparedModelInput,
+    baseDaily: dailyFixture.preparedModelInput,
     memoryContext: snapshot.projection,
   });
   const compiled = prompts.compileDailyMemoryPromptRequestV2(prepared);
@@ -336,6 +337,13 @@ function renderMatter(request) {
     prepared,
   });
   return { selection, snapshot, baseExpression, prepared, compiled, candidate };
+}
+
+function renderMatter(request) {
+  return renderMatterSelection(
+    memory.selectDailyMatterV1(request),
+    request.productDate,
+  );
 }
 
 function omitsMatter(request) {

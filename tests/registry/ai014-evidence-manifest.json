@@ -213,6 +213,16 @@
         "Two owners each have an otherwise eligible matter. Injecting the other's stronger-ranked source into the current owner's resolver results preserves exactly the owner's own snapshot, compiled input and validated expression.",
         "The foreign source by itself yields the complete no-memory path. The mixed candidate exposes no foreign owner, source or grant reference."
       ]
+    },
+    "T-AI014-MEMORY-LATE-REVOKE-PG-001": {
+      "file": "tests/database/ai009-memory-selection.test.mjs",
+      "selector": "AI-009 PostgreSQL owner-scoped memory selection, revision recheck and worker least privilege",
+      "level": "AI_EVAL",
+      "assertions": [
+        "Compile and validate a frozen synthetic Daily v2 candidate from a real authorized PostgreSQL selection before revocation.",
+        "Commit the owner revocation before handing the frozen candidate to the publication store. The advisory and transactional rechecks reject it, no slot is written, and fresh compilation and output omit its fact.",
+        "An independently authorized candidate becomes a real dependency and fallback. MATTER deletion immediately blocks it, and restricted cleanup purges its fragment, dependency and mention receipt while preserving the unpersonalized result and fallback."
+      ]
     }
   },
   "entries": [
@@ -297,6 +307,11 @@
       "proof_ids": ["T-AI014-DAILY-HISTORY-001", "T-AI014-DAILY-HISTORY-002"]
     },
     {
+      "source_id": "M14-D02",
+      "status": "COVERED",
+      "proof_ids": ["T-AI014-MEMORY-LATE-REVOKE-PG-001"]
+    },
+    {
       "source_id": "P13-C08",
       "status": "COVERED",
       "proof_ids": ["T-AI014-FROZEN-BACKUP-001"]
@@ -336,6 +351,7 @@
     "E16-R03": "The fixed closing repeats in all 21 pairs. The runner records a soft gate failure.",
     "full_corpus": "Synthetic cases without executable fixture bindings remain pending.",
     "external": "MODEL, LOAD, human ratings, professional Safety and production authorization remain pending.",
-    "provider_cancellation": "The offline runner covers the local Gateway path. S15-R02 integration uses synthetic transport and cancellation wiring with a real restricted Safety epoch; real provider cancellation and production admission remain pending."
+    "provider_cancellation": "The offline runner covers the local Gateway path. S15-R02 integration uses synthetic transport and cancellation wiring with a real restricted Safety epoch; real provider cancellation and production admission remain pending.",
+    "E16-R11": "Synthetic PostgreSQL covers expiry for new selection and immediate revoke/delete, late publication rejection and fallback retention. Daily v2 device cache and production read wiring remain pending, as does external MODEL evidence."
   }
 }

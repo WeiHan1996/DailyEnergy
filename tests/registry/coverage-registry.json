@@ -1,7 +1,7 @@
 {
   "registry_version": "e-010-source-registry-v1",
   "generated_from": "tests/registry/source-sets.json",
-  "counts": { "COVERED": 753, "NA_WITH_REASON": 0, "PLANNED": 259 },
+  "counts": { "COVERED": 754, "NA_WITH_REASON": 0, "PLANNED": 258 },
   "entries": [
     {
       "authority_paths": ["docs/data/domain-model.md"],
@@ -4562,11 +4562,21 @@
     },
     {
       "authority_paths": ["docs/ai/evaluation-corpus.json"],
-      "planned": {
-        "owner": "Applicable AI implementation and evaluation issue",
-        "reason": "No executable evidence is registered at the mandatory layer yet."
-      },
-      "status": "PLANNED",
+      "evidence": [
+        {
+          "assertions": [
+            "An independently authorized candidate becomes a real dependency and fallback. MATTER deletion immediately blocks it, and restricted cleanup purges its fragment, dependency and mention receipt while preserving the unpersonalized result and fallback.",
+            "Commit the owner revocation before handing the frozen candidate to the publication store. The advisory and transactional rechecks reject it, no slot is written, and fresh compilation and output omit its fact.",
+            "Compile and validate a frozen synthetic Daily v2 candidate from a real authorized PostgreSQL selection before revocation."
+          ],
+          "file": "tests/database/ai009-memory-selection.test.mjs",
+          "level": "AI_EVAL",
+          "origin": "tests/registry/ai014-evidence-manifest.json",
+          "selector": "AI-009 PostgreSQL owner-scoped memory selection, revision recheck and worker least privilege",
+          "test_id": "T-AI014-MEMORY-LATE-REVOKE-PG-001"
+        }
+      ],
+      "status": "COVERED",
       "required_evidence": [{ "any_of": ["AI_EVAL"] }],
       "source_id": "M14-D02",
       "source_sets": ["s16-ai-corpus"]
