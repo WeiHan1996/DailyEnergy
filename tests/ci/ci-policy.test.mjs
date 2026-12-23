@@ -730,7 +730,7 @@ test("T-E011-CI-SUPPLY-001 requires honest unsigned provenance metadata", () => 
   const createdAt = "2026-08-04T01:02:03.000Z";
   const digestManifest = {
     manifest_version: "e-011-build-digest-v2",
-    head_sha: "18259384002b" + "b".repeat(28),
+    head_sha: "18259384002b42d33b7e095d68b40e017c756933",
     base_sha: "c".repeat(40),
     tested_sha: "d".repeat(40),
     lockfile_sha256: "a".repeat(64),
