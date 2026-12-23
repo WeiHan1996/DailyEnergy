@@ -251,9 +251,16 @@ export type {
 
 export {
   SafetyBlockViewSchema,
+  SAFETY_RECOVERY_ACTION_VERSION,
+  SafetyRecoveryStartRequestSchema,
+  SafetyRecoveryConfirmRequestSchema,
   SafetyOverlayViewSchema,
   SafetyResourceViewSchema,
   SafetyViewSchema,
+} from "./safety-view.js";
+export type {
+  SafetyRecoveryStartRequest,
+  SafetyRecoveryConfirmRequest,
 } from "./safety-view.js";
 export type { SafetyOverlayView, SafetyView } from "./safety-view.js";
 

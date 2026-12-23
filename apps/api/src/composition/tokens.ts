@@ -1,3 +1,4 @@
+import type { SafetyRecoveryStore } from "../safety/safety-recovery.port.js";
 import type {
   AnalyticsAggregateStore,
   AuthStore,
@@ -51,6 +52,7 @@ export const MATTER_STORE = Symbol("MATTER_STORE");
 export const WEEKLY_STORE = Symbol("WEEKLY_STORE");
 export const EVENING_NOTE_CODEC = Symbol("EVENING_NOTE_CODEC");
 export const EVENING_SAFETY_GATE = Symbol("EVENING_SAFETY_GATE");
+export const SAFETY_RECOVERY_STORE = Symbol("SAFETY_RECOVERY_STORE");
 export const EVENING_SAFETY_STORE = Symbol("EVENING_SAFETY_STORE");
 export const PREFERRED_NAME_CODEC = Symbol("PREFERRED_NAME_CODEC");
 export const PRODUCT_DATE_CLOCK = Symbol("PRODUCT_DATE_CLOCK");
@@ -81,6 +83,7 @@ export interface ApiCompositionOverrides {
   readonly weeklyStore?: WeeklyStore;
   readonly eveningNoteCodec?: EveningNoteCodec;
   readonly eveningSafetyGate?: EveningSafetyInputGate;
+  readonly safetyRecoveryStore?: SafetyRecoveryStore;
   readonly safetyInput?: SafetyInputAdapterOptions;
   readonly eveningSafetyStore?: EveningSafetyStore;
   readonly ordinaryLogSink?: OrdinaryLogSink;

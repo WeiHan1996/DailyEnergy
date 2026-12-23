@@ -1,10 +1,10 @@
 // @generated
 // generator: daily-energy-contract-codegen/1.0.0
-// source-fingerprint: sha256:e6939a8a642947d575e119351084e3a0566a5d6129a180714bb8e06d20e8051f
+// source-fingerprint: sha256:5484df4533285174f79edfde195b8428c3c30b836a32f2603e75b908844d0e94
 // do not edit; run `pnpm codegen`.
 
 export const JSON_SCHEMA_SOURCE_FINGERPRINT =
-  "sha256:e6939a8a642947d575e119351084e3a0566a5d6129a180714bb8e06d20e8051f";
+  "sha256:5484df4533285174f79edfde195b8428c3c30b836a32f2603e75b908844d0e94";
 
 export const JSON_SCHEMA_IDS = {
   generationInputSnapshot:

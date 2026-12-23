@@ -7201,87 +7201,14 @@
         "x-source-projection": "zod-openapi-3.0"
       },
       "LaunchStateSnapshot": {
-        "additionalProperties": false,
-        "properties": {
-          "account_state": {
-            "enum": [
-              "ACTIVE",
-              "RESTRICTED",
-              "DELETING",
-              "DELETED"
-            ],
-            "type": "string"
+        "oneOf": [
+          {
+            "$ref": "#/components/schemas/SafetyLaunchState"
           },
-          "active_data_task": {
-            "$ref": "#/components/schemas/OpaqueRef"
-          },
-          "consent_state": {
-            "enum": [
-              "MISSING",
-              "ACCEPTED",
-              "WITHDRAWN"
-            ],
-            "type": "string"
-          },
-          "daily_state": {
-            "enum": [
-              "CHECKIN_REQUIRED",
-              "GENERATION_PENDING",
-              "RESULT_AVAILABLE",
-              "TERMINAL_FAILURE"
-            ],
-            "type": "string"
-          },
-          "maintenance_state": {
-            "enum": [
-              "NORMAL",
-              "DEGRADED",
-              "BLOCKING"
-            ],
-            "type": "string"
-          },
-          "onboarding_completed": {
-            "type": "boolean"
-          },
-          "route": {
-            "enum": [
-              "SAFE_001",
-              "SET_006_COMPLETED",
-              "SYS_003_DELETING",
-              "SYS_003_BLOCKED",
-              "ENT_002",
-              "ENT_001",
-              "ONB_001",
-              "EVE_001",
-              "DLY_003",
-              "DLY_002",
-              "DLY_001"
-            ],
-            "type": "string"
-          },
-          "safety": {
-            "$ref": "#/components/schemas/SafetyView"
-          },
-          "session_state": {
-            "enum": [
-              "VALID",
-              "REFRESHING",
-              "RECOVERABLE_FAILURE",
-              "INVALID"
-            ],
-            "type": "string"
+          {
+            "$ref": "#/components/schemas/OrdinaryLaunchState"
           }
-        },
-        "required": [
-          "route",
-          "account_state",
-          "session_state",
-          "consent_state",
-          "onboarding_completed",
-          "daily_state",
-          "maintenance_state"
-        ],
-        "type": "object"
+        ]
       },
       "LightDayRequest": {
         "additionalProperties": false,
@@ -7900,6 +7827,88 @@
         "x-source-contract": "OpaqueIdSchema",
         "x-source-projection": "zod-openapi-3.0"
       },
+      "OrdinaryLaunchState": {
+        "additionalProperties": false,
+        "properties": {
+          "account_state": {
+            "enum": [
+              "ACTIVE",
+              "RESTRICTED",
+              "DELETING",
+              "DELETED"
+            ],
+            "type": "string"
+          },
+          "active_data_task": {
+            "$ref": "#/components/schemas/OpaqueRef"
+          },
+          "consent_state": {
+            "enum": [
+              "MISSING",
+              "ACCEPTED",
+              "WITHDRAWN"
+            ],
+            "type": "string"
+          },
+          "daily_state": {
+            "enum": [
+              "CHECKIN_REQUIRED",
+              "GENERATION_PENDING",
+              "RESULT_AVAILABLE",
+              "TERMINAL_FAILURE"
+            ],
+            "type": "string"
+          },
+          "maintenance_state": {
+            "enum": [
+              "NORMAL",
+              "DEGRADED",
+              "BLOCKING"
+            ],
+            "type": "string"
+          },
+          "onboarding_completed": {
+            "type": "boolean"
+          },
+          "route": {
+            "enum": [
+              "SET_006_COMPLETED",
+              "SYS_003_DELETING",
+              "SYS_003_BLOCKED",
+              "ENT_002",
+              "ENT_001",
+              "ONB_001",
+              "EVE_001",
+              "DLY_003",
+              "DLY_002",
+              "DLY_001"
+            ],
+            "type": "string"
+          },
+          "safety": {
+            "$ref": "#/components/schemas/SafetyView"
+          },
+          "session_state": {
+            "enum": [
+              "VALID",
+              "REFRESHING",
+              "RECOVERABLE_FAILURE",
+              "INVALID"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "route",
+          "account_state",
+          "session_state",
+          "consent_state",
+          "onboarding_completed",
+          "daily_state",
+          "maintenance_state"
+        ],
+        "type": "object"
+      },
       "OverallFeeling": {
         "enum": [
           "VERY_HEAVY",
@@ -8216,6 +8225,22 @@
           "state",
           "revision",
           "updated_at"
+        ],
+        "type": "object"
+      },
+      "SafetyLaunchState": {
+        "additionalProperties": false,
+        "properties": {
+          "route": {
+            "const": "SAFE_001"
+          },
+          "safety": {
+            "$ref": "#/components/schemas/SafetyOverlayView"
+          }
+        },
+        "required": [
+          "route",
+          "safety"
         ],
         "type": "object"
       },
@@ -13468,6 +13493,6 @@
   "x-generated": {
     "do-not-edit": true,
     "generator": "daily-energy-contract-codegen/1.0.0",
-    "source-fingerprint": "sha256:5bd99c83d9d26a4f587f6f41fd7e29aa38401743d4d4a667e94bf2e40f03fa1c"
+    "source-fingerprint": "sha256:be3538a953a836f7a9d2f3b4e5c44738738143adf2c2452b6aeb6bad2e8efb05"
   }
 }

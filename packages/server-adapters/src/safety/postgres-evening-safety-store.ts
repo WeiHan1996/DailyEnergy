@@ -7,6 +7,7 @@ import {
   CommandRefSchema,
   VersionTokenSchema,
   type SafetyOverlayView,
+  type SafetyView,
 } from "@daily-energy/shared-schemas";
 
 import { commandRefStorageUuid } from "../commands/command-ref.js";
@@ -17,6 +18,12 @@ import {
   resolveStoredFixedSafetyResponse,
   selectFixedSafetyResponse,
 } from "./safety-fixed-response.js";
+import {
+  applySafetyRecovery,
+  SAFETY_ACCOUNT_LOCK_SEED,
+  type SafetyRecoveryCommand,
+  type SafetyRecoveryStatus,
+} from "./safety-recovery.js";
 import {
   readSafetyResourceRegistry,
   resolveSafetyResources,
@@ -29,7 +36,6 @@ import {
 
 const RETENTION_POLICY_VERSION = "retention-policy-v1";
 const RUNTIME_TTL_MS = 30 * 24 * 60 * 60_000;
-const ACCOUNT_GUARD_LOCK_SEED = 20_400;
 const RESOURCE_REGISTRY_VERSION = "safety-resources-cn-v1";
 const RESOURCE_POOL_TIMEOUT_MS = 500;
 
@@ -39,6 +45,26 @@ export type EveningSafetyActivationResult =
       readonly view: SafetyOverlayView;
     }
   | { readonly status: "IDEMPOTENCY_CONFLICT" };
+
+export interface SafetyCurrentSnapshot {
+  readonly accountState: "ACTIVE" | "RESTRICTED" | "DELETING";
+  readonly epoch: string;
+  readonly view: SafetyView;
+}
+
+export interface SafetyRecoveryStore {
+  currentSafety(
+    accountId: string,
+    now: Date,
+    expectedEpoch?: string,
+  ): Promise<SafetyCurrentSnapshot | undefined>;
+  applyRecovery(
+    accountId: string,
+    command: SafetyRecoveryCommand,
+    now: Date,
+    expectedEpoch?: string,
+  ): Promise<SafetyRecoveryStatus>;
+}
 
 export interface EveningSafetyActivationStore {
   activate(input: {
@@ -95,6 +121,7 @@ interface FixedSafetyViewRow {
   readonly registryVersion: string | null;
   readonly regionCode: string | null;
   readonly resourceEntryRefs: unknown;
+  readonly recoveryRef: string | null;
 }
 
 export class PostgresEveningSafetyStore implements EveningSafetyActivationStore {
@@ -204,7 +231,7 @@ export class PostgresEveningSafetyStore implements EveningSafetyActivationStore 
     return this.#transaction(async (client) => {
       await client.query(
         "SELECT pg_advisory_xact_lock(hashtextextended($1::text,$2::bigint))",
-        [input.accountId, ACCOUNT_GUARD_LOCK_SEED],
+        [input.accountId, SAFETY_ACCOUNT_LOCK_SEED],
       );
       const account = await client.query<{ readonly state: string }>(
         `SELECT state::text AS state
@@ -387,6 +414,80 @@ export class PostgresEveningSafetyStore implements EveningSafetyActivationStore 
     });
   }
 
+  public async currentSafety(
+    accountId: string,
+    now: Date,
+    expectedEpoch?: string,
+  ): Promise<SafetyCurrentSnapshot | undefined> {
+    const config = this.#syntheticResources;
+    const catalog =
+      config === undefined || this.#resourcePool === undefined
+        ? []
+        : (
+            await resolveSafetyResources(
+              this.#resourcePool,
+              { ...config, now },
+              config.verifier,
+            )
+          ).entries;
+    return this.#transaction(async (client) => {
+      await client.query(
+        "SELECT pg_advisory_xact_lock(hashtextextended($1::text,$2::bigint))",
+        [accountId, SAFETY_ACCOUNT_LOCK_SEED],
+      );
+      const {
+        rows: [row],
+      } = await client.query<{
+        accountState: SafetyCurrentSnapshot["accountState"] | "DELETED";
+        state: SafetyRow["state"] | null;
+        revision: number | null;
+        epoch: string | null;
+        updatedAt: Date | null;
+      }>(
+        `SELECT a.state::text AS "accountState",s.state::text,s.revision,
+                s."guardEpoch"::text AS epoch,s."updatedAt"
+           FROM daily_energy.app_user_account a
+           LEFT JOIN daily_energy.restricted_safety_state s ON s."accountId"=a.id
+          WHERE a.id=$1::uuid`,
+        [accountId],
+      );
+      if (
+        row === undefined ||
+        row.accountState === "DELETED" ||
+        (expectedEpoch !== undefined &&
+          (row.epoch !== expectedEpoch || row.state === "CLEAR"))
+      ) {
+        return undefined;
+      }
+      const view: SafetyView =
+        row.state === "ACTIVE" || row.state === "RECOVERY_PENDING"
+          ? await readSafetyView(
+              client,
+              accountId,
+              this.#fixedResponseMode,
+              config,
+              catalog,
+            )
+          : {
+              state: "CLEAR",
+              revision: row.revision ?? 0,
+              updated_at: (row.updatedAt ?? now).toISOString(),
+            };
+      return { accountState: row.accountState, epoch: row.epoch ?? "0", view };
+    });
+  }
+
+  public applyRecovery(
+    accountId: string,
+    command: SafetyRecoveryCommand,
+    now: Date,
+    expectedEpoch?: string,
+  ): Promise<SafetyRecoveryStatus> {
+    return this.#transaction((client) =>
+      applySafetyRecovery(client, accountId, command, now, expectedEpoch),
+    );
+  }
+
   public async close(): Promise<void> {
     if (!this.#closed) {
       this.#closed = true;
@@ -432,7 +533,7 @@ async function readSafetyView(
               e."categoryCodes",e."responseVersion" AS "eventResponseVersion",
               e."resourceRegistryVersion" AS "registryVersion",
               p."blockIds",p."viewVersion" AS "planResponseVersion",p."fallbackCode",
-              p."regionCode",p."resourceEntryRefs"
+              p."regionCode",p."resourceEntryRefs",r.id::text AS "recoveryRef"
          FROM daily_energy.restricted_safety_state s
          LEFT JOIN daily_energy.restricted_safety_event e
            ON e.id=s."latestEventRef" AND e."accountId"=s."accountId"
@@ -441,6 +542,9 @@ async function readSafetyView(
            ON p.id=s."responsePlanRef" AND p."accountId"=s."accountId"
           AND p."stateRevision"=e."stateRevision"
           AND p."localeCode"='zh-CN'
+         LEFT JOIN daily_energy.restricted_recovery_command_receipt r
+           ON r."accountId"=s."accountId" AND s.state='RECOVERY_PENDING'
+          AND r."expectedStateRevision"=s.revision-1 AND r."intentCode"='START' AND r."outcomeCode"='ACCEPTED'
         WHERE s."accountId"=$1::uuid`,
       [accountId],
     )
@@ -458,13 +562,16 @@ async function readSafetyView(
     refs.every((ref: unknown) => typeof ref === "string")
       ? catalog.filter(({ resourceRef }) => refs.includes(resourceRef))
       : [];
-  return fixedSafetyView(
+  const view = fixedSafetyView(
     resolveStoredFixedSafetyResponse(row, mode),
     row.state,
     row.revision,
     row.updatedAt,
     selectSafetyResourceViews(available, row.categoryCodes ?? []),
   );
+  return row.recoveryRef === null
+    ? view
+    : { ...view, recovery_ref: row.recoveryRef };
 }
 
 async function insertOutbox(

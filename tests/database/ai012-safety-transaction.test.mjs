@@ -145,7 +145,7 @@ test(
       assert.equal(generic.status, "ACCEPTED");
       assert.equal(
         generic.view.response_bundle_version,
-        "safety-response-generic-zh-cn-v1",
+        "safety-response-generic-zh-cn-v2",
       );
       assert.deepEqual(await safety.activate(activation), {
         status: "DUPLICATE",
@@ -393,7 +393,7 @@ test(
           assert.equal(view.state, "ACTIVE");
           assert.equal(
             view.response_bundle_version,
-            "safety-response-synthetic-zh-cn-v1",
+            "safety-response-synthetic-zh-cn-v2",
           );
           const blockIds = view.blocks.map(({ block_id }) => block_id);
           assert.deepEqual(blockIds, [
@@ -403,6 +403,7 @@ test(
             "TRUSTED_PERSON_V1",
             "PSYCHOLOGICAL_SUPPORT_V1",
             "PRODUCT_LIMIT_V1",
+            "safety-recovery-v1",
           ]);
           const {
             rows: [plan],
@@ -464,6 +465,116 @@ test(
             decisions: 1,
             plans: 1,
           });
+
+          const recoveryVersion = "safety-recovery-v1";
+          const start = (revision, ref) => ({
+            step: "START",
+            request: {
+              expected_safety_revision: revision,
+              command_ref: ref,
+              recovery_action_version: recoveryVersion,
+            },
+          });
+          const confirm = (revision, ref, recoveryRef) => ({
+            step: "CONFIRM",
+            request: {
+              ...start(revision, ref).request,
+              recovery_ref: recoveryRef,
+            },
+          });
+          assert.equal(
+            await candidate.applyRecovery(
+              subject.id,
+              start(1, "ai013-start-first"),
+              activatedAt,
+            ),
+            "ACCEPTED",
+          );
+          const initialPending = await candidate.currentSafety(
+            subject.id,
+            activatedAt,
+          );
+          assert.equal(initialPending.view.state, "RECOVERY_PENDING");
+          const staleConfirm = confirm(
+            2,
+            "ai013-confirm-first",
+            initialPending.view.recovery_ref,
+          );
+          const repeated = await candidate.activate({
+            ...input,
+            commandRef: "synthetic-safety-again-013",
+          });
+          assert.equal(repeated.view.state, "ACTIVE");
+          assert.equal(repeated.view.revision, 3);
+          assert.equal(
+            await candidate.applyRecovery(
+              subject.id,
+              staleConfirm,
+              activatedAt,
+              initialPending.epoch,
+            ),
+            "INVALID",
+          );
+          assert.equal(
+            await candidate.applyRecovery(
+              subject.id,
+              start(3, "ai013-start-second"),
+              activatedAt,
+            ),
+            "ACCEPTED",
+          );
+          const currentPending = await candidate.currentSafety(
+            subject.id,
+            activatedAt,
+          );
+          const confirmAt = new Date(activatedAt.getTime() + day);
+          assert.equal(
+            await candidate.applyRecovery(
+              subject.id,
+              confirm(
+                4,
+                "ai013-confirm-second",
+                currentPending.view.recovery_ref,
+              ),
+              confirmAt,
+            ),
+            "ACCEPTED",
+          );
+          assert.equal(
+            (await candidate.currentSafety(subject.id, confirmAt)).view.state,
+            "CLEAR",
+          );
+          const { rows: receipts } = await admin.query(
+            `SELECT "expiresAt", "retentionAnchorAt"
+                FROM daily_energy.restricted_recovery_command_receipt WHERE "accountId"=$1`,
+            [subject.id],
+          );
+          assert.equal(receipts.length, 3);
+          const dueAt = new Date(confirmAt.getTime() + 30 * day);
+          assert.ok(
+            receipts.every(
+              (receipt) =>
+                receipt.expiresAt.getTime() === dueAt.getTime() &&
+                receipt.retentionAnchorAt.getTime() === confirmAt.getTime(),
+            ),
+          );
+          const pendingRetention = await restrictedQueue.listDataTasksDue(
+            10,
+            dueAt,
+          );
+          const recoveryDue = pendingRetention.find(
+            ({ occurredAt }) => occurredAt === dueAt.toISOString(),
+          );
+          assert.ok(recoveryDue);
+          assert.equal(
+            (await consumeRetention(recoveryDue, dueAt)).outcomeCode,
+            "SAFETY_RETENTION_PROCESSED",
+          );
+          const remaining = await admin.query(
+            `SELECT id FROM daily_energy.restricted_recovery_command_receipt WHERE "accountId"=$1`,
+            [subject.id],
+          );
+          assert.equal(remaining.rowCount, 0);
         },
       );
     } finally {

@@ -3147,12 +3147,24 @@ components:
           ACTIVE: "#/components/schemas/SafetyOverlayView"
           RECOVERY_PENDING: "#/components/schemas/SafetyOverlayView"
     LaunchStateSnapshot:
+      oneOf:
+        - $ref: "#/components/schemas/SafetyLaunchState"
+        - $ref: "#/components/schemas/OrdinaryLaunchState"
+    SafetyLaunchState:
+      type: object
+      additionalProperties: false
+      required: [route, safety]
+      properties:
+        route:
+          const: SAFE_001
+        safety:
+          $ref: "#/components/schemas/SafetyOverlayView"
+    OrdinaryLaunchState:
       type: object
       properties:
         route:
           type: string
           enum:
-            - SAFE_001
             - SET_006_COMPLETED
             - SYS_003_DELETING
             - SYS_003_BLOCKED

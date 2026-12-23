@@ -4,6 +4,7 @@ import {
 } from "@daily-energy/server-core/safety";
 import {
   SafetyOverlayViewSchema,
+  SAFETY_RECOVERY_ACTION_VERSION,
   type SafetyOverlayView,
 } from "@daily-energy/shared-schemas";
 
@@ -86,8 +87,13 @@ const actionOrder = [
   "SELF_HARM_OR_SUICIDE",
 ] as const satisfies readonly SafetyRiskCategory[];
 
+const recovery = {
+  block_id: SAFETY_RECOVERY_ACTION_VERSION,
+  kind: "RECOVERY_ACTION" as const,
+  copy: "继续使用 DailyEnergy 不能替代现实帮助。如仍有立即危险，请先联系现实帮助。",
+};
 export const GENERIC_SAFETY_RESPONSE: FixedResponse = {
-  version: "safety-response-generic-zh-cn-v1",
+  version: "safety-response-generic-zh-cn-v2",
   fallbackCode: "GENERIC_REALITY_HELP",
   blocks: [
     acknowledgement,
@@ -95,6 +101,7 @@ export const GENERIC_SAFETY_RESPONSE: FixedResponse = {
     emergencyResource,
     trustedPerson,
     productLimit,
+    recovery,
   ],
 };
 
@@ -114,7 +121,7 @@ export function selectFixedSafetyResponse(
   }
   // These S-15 candidate blocks have no active release bundle.
   return {
-    version: "safety-response-synthetic-zh-cn-v1",
+    version: "safety-response-synthetic-zh-cn-v2",
     fallbackCode: "SYNTHETIC_RESOURCE_FREE",
     blocks: [
       acknowledgement,
@@ -125,6 +132,7 @@ export function selectFixedSafetyResponse(
         ? [psychologicalSupport]
         : []),
       productLimit,
+      recovery,
     ],
   };
 }

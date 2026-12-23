@@ -1,10 +1,10 @@
 // @generated
 // generator: daily-energy-contract-codegen/1.0.0
-// source-fingerprint: sha256:5bd99c83d9d26a4f587f6f41fd7e29aa38401743d4d4a667e94bf2e40f03fa1c
+// source-fingerprint: sha256:be3538a953a836f7a9d2f3b4e5c44738738143adf2c2452b6aeb6bad2e8efb05
 // do not edit; run `pnpm codegen`.
 
 export const MINIAPP_CONTRACT_SOURCE_FINGERPRINT =
-  "sha256:5bd99c83d9d26a4f587f6f41fd7e29aa38401743d4d4a667e94bf2e40f03fa1c";
+  "sha256:be3538a953a836f7a9d2f3b4e5c44738738143adf2c2452b6aeb6bad2e8efb05";
 
 export interface paths {
   "/analytics/safety-resource-actions": {
@@ -1392,32 +1392,9 @@ export interface components {
       expires_at: string;
       identity_verification_ref: string;
     };
-    LaunchStateSnapshot: {
-      account_state: "ACTIVE" | "RESTRICTED" | "DELETING" | "DELETED";
-      active_data_task?: components["schemas"]["OpaqueRef"];
-      consent_state: "MISSING" | "ACCEPTED" | "WITHDRAWN";
-      daily_state:
-        | "CHECKIN_REQUIRED"
-        | "GENERATION_PENDING"
-        | "RESULT_AVAILABLE"
-        | "TERMINAL_FAILURE";
-      maintenance_state: "NORMAL" | "DEGRADED" | "BLOCKING";
-      onboarding_completed: boolean;
-      route:
-        | "SAFE_001"
-        | "SET_006_COMPLETED"
-        | "SYS_003_DELETING"
-        | "SYS_003_BLOCKED"
-        | "ENT_002"
-        | "ENT_001"
-        | "ONB_001"
-        | "EVE_001"
-        | "DLY_003"
-        | "DLY_002"
-        | "DLY_001";
-      safety?: components["schemas"]["SafetyView"];
-      session_state: "VALID" | "REFRESHING" | "RECOVERABLE_FAILURE" | "INVALID";
-    };
+    LaunchStateSnapshot:
+      | components["schemas"]["SafetyLaunchState"]
+      | components["schemas"]["OrdinaryLaunchState"];
     LightDayRequest: {
       client_context?: {
         app_version?: string;
@@ -1542,6 +1519,31 @@ export interface components {
       preferred_name?: string;
     };
     OpaqueRef: string;
+    OrdinaryLaunchState: {
+      account_state: "ACTIVE" | "RESTRICTED" | "DELETING" | "DELETED";
+      active_data_task?: components["schemas"]["OpaqueRef"];
+      consent_state: "MISSING" | "ACCEPTED" | "WITHDRAWN";
+      daily_state:
+        | "CHECKIN_REQUIRED"
+        | "GENERATION_PENDING"
+        | "RESULT_AVAILABLE"
+        | "TERMINAL_FAILURE";
+      maintenance_state: "NORMAL" | "DEGRADED" | "BLOCKING";
+      onboarding_completed: boolean;
+      route:
+        | "SET_006_COMPLETED"
+        | "SYS_003_DELETING"
+        | "SYS_003_BLOCKED"
+        | "ENT_002"
+        | "ENT_001"
+        | "ONB_001"
+        | "EVE_001"
+        | "DLY_003"
+        | "DLY_002"
+        | "DLY_001";
+      safety?: components["schemas"]["SafetyView"];
+      session_state: "VALID" | "REFRESHING" | "RECOVERABLE_FAILURE" | "INVALID";
+    };
     PositiveRevision: number;
     ProductDate: string;
     ProfileUpdateRequest: {
@@ -1587,6 +1589,10 @@ export interface components {
       revision: components["schemas"]["Revision"];
       state: "CLEAR";
       updated_at: string;
+    };
+    SafetyLaunchState: {
+      route: "SAFE_001";
+      safety: components["schemas"]["SafetyOverlayView"];
     };
     SafetyOverlayView: {
       blocks: Array<components["schemas"]["SafetyBlockView"]>;
