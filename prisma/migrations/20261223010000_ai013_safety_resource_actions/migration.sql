@@ -1,6 +1,6 @@
 SET search_path TO daily_energy, public;
 
-CREATE FUNCTION daily_energy.increment_ai013_safety_resource_actions(
+CREATE OR REPLACE FUNCTION "daily_energy"."increment_ai013_safety_resource_actions"(
   p_product_date DATE,
   p_environment TEXT,
   p_action_type TEXT,
