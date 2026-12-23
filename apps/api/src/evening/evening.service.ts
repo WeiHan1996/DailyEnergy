@@ -31,6 +31,7 @@ import {
   type ProductDateClock,
   type ProductDateResolution,
 } from "../product-date/product-date.js";
+import { checkSafetyInput } from "../safety/safety-input.js";
 import { ApiException } from "../transport/common/api-exception.js";
 import type { EveningNoteCodec } from "./evening-note-codec.js";
 import type {
@@ -107,37 +108,17 @@ export class EveningService {
     const resolution = this.#resolve();
     let note: ReturnType<EveningNoteCodec["protect"]> | undefined;
     if (request.note_patch?.operation === "SET") {
-      const decision = await this.safetyGate.decide({
-        note: request.note_patch.value,
-        surface: "EVE-001",
-      });
-      if (decision.outcome === "INDETERMINATE") {
-        throw exception("SAFETY_INDETERMINATE", resolution);
-      }
-      if (decision.outcome === "HIGH_RISK") {
-        const activation = await this.#storeCall(() =>
-          this.safetyStore.activate({
-            accountId: principal.accountId,
-            categoryCodes: decision.categoryCodes,
-            classifierVersion: decision.classifierVersion,
-            commandRef: request.command_ref,
-            irreversibleFingerprint: decision.irreversibleFingerprint,
-            now: resolution.now,
-            policyVersion: decision.policyVersion,
-            ruleVersion: decision.ruleVersion,
-            surfaceCode: "EVE-001",
-          }),
-        );
-        if (activation.status === "IDEMPOTENCY_CONFLICT") {
-          throw exception("IDEMPOTENCY_CONFLICT", resolution);
-        }
-        throw new ApiException({
-          code: "SAFETY_OVERLAY",
-          productDate: resolution.productDate,
-          safetyView: activation.view,
-          serverNow: resolution.now,
-        });
-      }
+      await checkSafetyInput(
+        this.safetyGate,
+        this.safetyStore,
+        {
+          accountId: principal.accountId,
+          commandRef: request.command_ref,
+          note: request.note_patch.value,
+          surface: "EVE-001",
+        },
+        resolution,
+      );
       note = this.noteCodec.protect(request.note_patch.value);
     }
     const result = await this.#storeCall(() =>

@@ -26,6 +26,7 @@ import type {
 } from "../evening/evening-safety.js";
 import type { OrdinaryLogSink } from "../observability/ordinary-log.types.js";
 import type { ProductDateClock } from "../product-date/product-date.js";
+import type { SafetyInputAdapterOptions } from "../safety/safety-input.js";
 import type {
   AudienceVerifier,
   ReadinessCheck,
@@ -80,6 +81,7 @@ export interface ApiCompositionOverrides {
   readonly weeklyStore?: WeeklyStore;
   readonly eveningNoteCodec?: EveningNoteCodec;
   readonly eveningSafetyGate?: EveningSafetyInputGate;
+  readonly safetyInput?: SafetyInputAdapterOptions;
   readonly eveningSafetyStore?: EveningSafetyStore;
   readonly ordinaryLogSink?: OrdinaryLogSink;
   readonly telemetryRuntime?: TelemetryRuntime;

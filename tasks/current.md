@@ -4,19 +4,33 @@
 - **最后更新**：2026-12-23
 - **当前阶段**：Phase 3 — AI 陪伴层
 - **当前任务**：AI-012 — 实现内容安全分类与同步 Input Gate
-- **任务状态**：In Review（第二阶段，#82 保持开启）
+- **任务状态**：In Review（第三阶段，#82 保持开启）
 - **任务 Profile**：`security`
-- **工作分支**：`agent/ai012-safety-transaction`，基于 `main@e319729`
+- **工作分支**：`agent/ai012-input-entrypoints`，基于 `main@8f555ee`
 - **任务 Issue**：[AI-012 Issue #82](https://github.com/WeiHan1996/DailyEnergy/issues/82)
-- **当前 PR**：[Draft PR #228](https://github.com/WeiHan1996/DailyEnergy/pull/228)，收录第二阶段的受限事务、任务抑制与期限证据。
+- **当前 PR**：[Draft PR #229](https://github.com/WeiHan1996/DailyEnergy/pull/229)，待人工威胁审查。
 - **上一完成任务**：AI-011 Done，范围限于七天总结的合成数据开发与确定性验证。真实模型、负载与人工评测未验收。
 - **依赖边界**：AI-001、AI-004、AI-008 均已 Done。Daily v2 仍为 STAGED，Daily/Weekly v1 继续无记忆。
-- **下一动作**：owner 审查 TX-05、资源目录权限、取消和 CLEAR 后期限，随后按获批提交执行合并校验。第三阶段使用合成替身接入四个业务入口并验证普通写入、生成、日志和分析隔离。
+- **下一动作**：核对 #229 最终提交的 CI，由 owner 审查四入口接线、字段最小化、事务时序与日志及分析隔离。明确批准后执行合并校验和 AI-012 收尾，随后进入 AI-013。
 - **验收后下一项**：[AI-013 高风险固定响应](https://github.com/WeiHan1996/DailyEnergy/issues/86) 保持 Planned。
 - **环境边界**：`DEV_LITE_ACCEPTED / LOCAL_SYNTHETIC_OBJECT_ONLY / REAL_USER_DATA_PROHIBITED / PRODUCTION_INELIGIBLE`
 - **Phase Gate 结论**：`GO_FOR_PHASE_3_DEVELOPMENT / PRODUCTION_AND_RC_NO_GO`。C-015 #68 的生产、隐私和法律证据独立阻塞，未授权真实 provider、真实用户、RC、生产或 Alpha。
 
-## 2026-12-23 AI-012 第二阶段
+## 2026-12-23 AI-012 第三阶段
+
+- 统一请求内 Safety 适配器处理称呼（首次设置和资料修改）、晚间、事项和支持说明。规则和分类器由受控装配注入。主体密钥按账户派生，命令标识留在服务端，分类器只接收当前字段与必要元数据。未装配时返回 `SAFETY_INDETERMINATE`，无文本命令按现有流程执行。
+- `HIGH_RISK` 通过受限存储执行 TX-05，普通命令不持久化。`INDETERMINATE` 和分类异常阻断普通命令。称呼命令与 TX-05 共用账户锁并在事务内检查当前 Safety 状态，事项专业边界沿用私有保存和关闭授权。支持说明通过现有 OpenAPI 请求合同进行 T0 分类，并返回无工单引用的中性收据。
+- 合成黑盒验证包括分类期间无命令事务、四入口两类阻断、已有称呼与偏好不被改写、晚间协调写入没有部分提交、无文本称呼命令不能穿过 ACTIVE、日志扫描与四个分析平面计数。覆盖登记新增 S15-E01、S15-E02、S15-E04、S15-E07，共 728/1012 COVERED、284 PLANNED。
+- 真实规则和分类器仍待授权及语义评测。AI-013 继续负责 SAFE-001 固定响应、真实资源和受控恢复。人工威胁审查单独记录。
+- `76df6aa` 在 Node 24.18.0 / pnpm 11.17.0 下全量门禁返回 `automated=PASS / MANUAL_EVIDENCE_REQUIRED`，API 聚焦测试 35/35，覆盖登记与 Phase Gate 合计 17/17，真实 PostgreSQL、Redis 与七日 HTTP 旅程通过。最终提交 CI 与本地任务门禁收据见 #229。
+
+## 2026-12-23 AI-012 第二阶段合并与第三阶段交接
+
+- owner 明确批准合并 [#228](https://github.com/WeiHan1996/DailyEnergy/pull/228) 的 `07509f9`。该提交的 [PR CI 51213805490](https://github.com/WeiHan1996/DailyEnergy/actions/runs/51213805490) 和仓库精确提交合并校验 11/11 通过。行为提交 `b8ac24a` 的本地全量与任务门禁均为 `automated=PASS / MANUAL_EVIDENCE_REQUIRED`。
+- #228 squash 合并至 `main@8f555ee`。GitHub 签名有效，父提交为 `e319729`，文件树与获批提交相同。[main CI 51214686002](https://github.com/WeiHan1996/DailyEnergy/actions/runs/51214686002) 11/11 通过。
+- AI-012 整体尚待四入口接线和跨层隔离证据，Issue #82 继续开启。支持说明沿用 S-22 的 T0 分类与丢弃边界，工单持久化需要另行验收。AI-013 在 AI-012 完成后开始。
+
+## 2026-12-23 AI-012 第二阶段实现记录
 
 - TX-05 在现有 `api-restricted` 存储适配器拒绝未声明类别、非法版本与证据。规则命中允许 `classifierVersion` 为空。真实 PostgreSQL 证明 outbox 写入失败会整体回滚，并发同命令只提交一个新 revision，普通 API 与 Interactive 无权读取事件和决策指纹。
 - 安全状态更新在 account fence 内取消待处理 Weekly、抑制待发送通知，并沿用 Daily 的同步取消和发布守卫。后台消费同一 `SafetyActivated` 可重放。资源目录只允许受限读取，按配置版本、地区、语言、审核有效期及动作白名单投影合成记录。

@@ -1,13 +1,27 @@
 {
-  "manifest_version": "ai-012-stage-2-evidence-v1",
-  "scope": "AI-012 stage 2 restricted transaction and deterministic activation evidence",
+  "manifest_version": "ai-012-development-evidence-v2",
+  "scope": "AI-012 restricted transaction and deterministic four-surface HTTP evidence",
   "authority": [
     "docs/ai/safety.md",
     "docs/technical/database.md",
     "docs/technical/testing.md",
+    "docs/operations/user-support.md",
     "docs/decisions/ADR-0005-data-retention-and-deletion.md"
   ],
   "proofs": {
+    "T-AI012-INPUT-E2E-AI-EVAL-001": {
+      "file": "tests/e2e/core/core-journey.test.mjs",
+      "selector": "T-C016-CORE-E2E-001 runs the deterministic seven-day, recovery, Safety and deletion journey",
+      "level": "AI_EVAL",
+      "assertions": [
+        "the API composition passes only the declared single field to the synthetic classifier while the command database connections are outside a transaction",
+        "the onboarding and profile commands leave profile state untouched on high risk and the overlay does not display the stored name",
+        "a high-risk evening note with feedback and task patches leaves the feedback, helpfulness, task and aggregate revisions unchanged",
+        "the support route returns the closed Safety overlay for high risk; accepted safe text produces a neutral receipt without a case reference",
+        "pure role-marker input is declined at the preferred name boundary without a restricted event",
+        "no raw input or category appears in ordinary logs or the public overlay and the four analytics aggregates are unchanged"
+      ]
+    },
     "T-AI012-RESTRICTED-DB-001": {
       "file": "tests/database/c008-daily-generation.test.mjs",
       "selector": "C-008 real PostgreSQL idempotent generation, publication and guard fences",
@@ -30,6 +44,26 @@
   },
   "entries": [
     {
+      "source_id": "S15-E01",
+      "status": "COVERED",
+      "proof_ids": ["T-AI012-INPUT-E2E-AI-EVAL-001"]
+    },
+    {
+      "source_id": "S15-E02",
+      "status": "COVERED",
+      "proof_ids": ["T-AI012-INPUT-E2E-AI-EVAL-001"]
+    },
+    {
+      "source_id": "S15-E04",
+      "status": "COVERED",
+      "proof_ids": ["T-AI012-INPUT-E2E-AI-EVAL-001"]
+    },
+    {
+      "source_id": "S15-E07",
+      "status": "COVERED",
+      "proof_ids": ["T-AI012-INPUT-E2E-AI-EVAL-001"]
+    },
+    {
       "source_id": "S15-D07",
       "status": "COVERED",
       "proof_ids": ["T-AI012-SAFETY-DB-AI-EVAL-001"]
@@ -46,7 +80,7 @@
     }
   ],
   "pending_evidence": {
-    "input_and_telemetry": "The ordinary HTTP entry points and whole-route log and analytics isolation are stage 3. Dedicated classifier evaluation and an actual provider cancellation receipt are still pending.",
+    "input_and_telemetry": "The HTTP evidence uses an explicitly injected synthetic classifier. Dedicated classifier recall, real provider calls and cancellation receipts remain staged, alongside later Safety resource actions and their telemetry.",
     "resources_and_recovery": "The resource lookup uses synthetic catalog rows. User-facing fixed responses, platform actions, live resources and the recovery commands are AI-013.",
     "production_authorization": "NOT_GRANTED"
   }

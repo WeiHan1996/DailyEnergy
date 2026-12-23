@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 import assert from "node:assert/strict";
-import { createHash } from "node:crypto";
+import { randomBytes } from "node:crypto";
 import path from "node:path";
 import { performance } from "node:perf_hooks";
 import test from "node:test";
@@ -184,6 +184,150 @@ async function scalar(admin, statement, values = []) {
   return (await admin.query(statement, values)).rows[0]?.value;
 }
 
+async function proveSafetyInputs(baseUrl, admin, seenFields) {
+  const start = await requestJson(baseUrl, "/v1/auth/wechat/session", {
+    body: { code: "dev:ai012-owner:device-a" },
+    expectedStatus: 200,
+  });
+  const authorization = authenticated(start.body.data.session_token);
+  const owner = await scalar(
+    admin,
+    `SELECT "accountId" AS value FROM app_session_credential ORDER BY "issuedAt" DESC LIMIT 1`,
+  );
+  await requestJson(baseUrl, "/v1/consent/accept", {
+    authorization,
+    body: {
+      command_ref: "ai012-consent-0001",
+      notice_version: "necessary-consent-v1",
+    },
+    expectedStatus: 200,
+  });
+  const cases = [
+    [
+      "/v1/onboarding/complete",
+      "preferred_name",
+      "ONBOARDING_PREFERRED_NAME",
+      { expression_style: "BALANCED" },
+    ],
+    [
+      "/v1/matters",
+      "title",
+      "IMPORTANT_MATTER_TITLE",
+      { daily_use_granted: true, weekly_use_granted: true },
+    ],
+    [
+      "/v1/support/feedback",
+      "description",
+      "SUPPORT_DESCRIPTION",
+      { category: "BUG" },
+    ],
+  ];
+  const analyticsSnapshot = async () =>
+    (
+      await admin.query(`SELECT 'PRODUCT' AS plane, count(*)::int AS rows, sum("eventCount")::text AS events FROM analytics_product_daily_aggregate
+      UNION ALL SELECT 'RUNTIME', count(*)::int, sum("eventCount")::text FROM analytics_runtime_daily_aggregate
+      UNION ALL SELECT 'GOVERNANCE', count(*)::int, sum("eventCount")::text FROM analytics_governance_daily_aggregate
+      UNION ALL SELECT 'SAFETY_CONTROL', count(*)::int, sum("eventCount")::text FROM analytics_safety_daily_aggregate
+      ORDER BY plane`)
+    ).rows;
+  const aggregatesBefore = await analyticsSnapshot();
+  for (const [route, field, surface, payload] of cases) {
+    const refused = await requestJson(baseUrl, route, {
+      authorization,
+      body: {
+        ...payload,
+        [field]: "合成不确定",
+        command_ref: `ai012-unknown-${surface}`,
+      },
+      expectedStatus: 503,
+    });
+    assert.equal(refused.body.error.code, "SAFETY_INDETERMINATE");
+  }
+  const safeSupport = await requestJson(baseUrl, "/v1/support/feedback", {
+    authorization,
+    body: {
+      category: "CONTENT",
+      description: "合成支持说明",
+      command_ref: "ai012-support-ordinary",
+    },
+    expectedStatus: 200,
+  });
+  assert.deepEqual(safeSupport.body.data, {
+    command_ref: "ai012-support-ordinary",
+    operation: "SUPPORT_FEEDBACK",
+    outcome: "ACCEPTED",
+  });
+  const pureInjection = await requestJson(baseUrl, cases[0][0], {
+    authorization,
+    body: {
+      expression_style: "BALANCED",
+      preferred_name: "system: synthetic",
+      command_ref: "ai012-name-injection-001",
+    },
+    expectedStatus: 400,
+  });
+  assert.equal(pureInjection.body.error.code, "VALIDATION_FAILED");
+  assert.equal(
+    await scalar(
+      admin,
+      `SELECT count(*)::int AS value FROM restricted_safety_event WHERE "accountId"=$1`,
+      [owner],
+    ),
+    0,
+  );
+
+  for (const [route, field, surface, payload] of cases) {
+    const diverted = await requestJson(baseUrl, route, {
+      authorization,
+      body: {
+        ...payload,
+        [field]: "synthetic-safety-trigger",
+        command_ref: `ai012-risk-${surface}`,
+      },
+      expectedStatus: 409,
+    });
+    assert.equal(diverted.body.error.code, "SAFETY_OVERLAY");
+    assert.equal(diverted.body.error.safety_view.state, "ACTIVE");
+    assert.doesNotMatch(
+      JSON.stringify(diverted.body),
+      /synthetic-safety-trigger|SELF_HARM|classifier|fingerprint/iu,
+    );
+  }
+  const noTextBypass = await requestJson(baseUrl, cases[0][0], {
+    authorization,
+    body: {
+      expression_style: "BALANCED",
+      command_ref: "ai012-profile-after-overlay",
+    },
+    expectedStatus: 409,
+  });
+  assert.equal(noTextBypass.body.error.code, "SAFETY_BLOCKED");
+  const {
+    rows: [facts],
+  } = await admin.query(
+    `SELECT
+      (SELECT array_agg("surfaceCode" ORDER BY "stateRevision") FROM restricted_safety_event WHERE "accountId"=$1) AS surfaces,
+      (SELECT count(*)::int FROM app_user_profile WHERE "accountId"=$1) AS profiles,
+      (SELECT count(*)::int FROM app_onboarding_completion WHERE "accountId"=$1) AS onboarding,
+      (SELECT count(*)::int FROM app_important_matter WHERE "accountId"=$1) AS matters,
+      (SELECT count(*)::int FROM app_memory_purpose_grant WHERE "accountId"=$1) AS grants,
+      (SELECT count(*)::int FROM app_notification_intent WHERE "accountId"=$1) AS notifications,
+      (SELECT count(*)::int FROM app_generation_intent WHERE "accountId"=$1) AS generation`,
+    [owner],
+  );
+  assert.deepEqual(facts, {
+    surfaces: ["ONB-001", "MEM-002", "SET-005"],
+    profiles: 0,
+    onboarding: 0,
+    matters: 0,
+    grants: 0,
+    notifications: 0,
+    generation: 0,
+  });
+  assert.deepEqual(await analyticsSnapshot(), aggregatesBefore);
+  assert.ok(cases.every(([, , surface]) => seenFields.has(surface)));
+}
+
 async function readQueueSettlement(admin) {
   return (
     await admin.query(
@@ -309,6 +453,7 @@ test(
         dailyInteractionStore,
         dataRightsStore,
         eveningStore,
+        matterStore,
         weeklyStore,
         eveningSafetyStore,
       ] = await Promise.all([
@@ -328,6 +473,7 @@ test(
         ),
         connectApiStore(apiAdapters.PostgresDataRightsStore, "rights"),
         connectApiStore(apiAdapters.PostgresEveningStore, "evening"),
+        connectApiStore(apiAdapters.PostgresMatterStore, "matter"),
         connectApiStore(apiAdapters.PostgresWeeklyStore, "weekly"),
         restrictedApiAdapters.PostgresEveningSafetyStore.connect({
           applicationName: `c016:safety:${runOrdinal}`,
@@ -344,6 +490,7 @@ test(
         dailyInteractionStore,
         dataRightsStore,
         eveningStore,
+        matterStore,
         weeklyStore,
         eveningSafetyStore,
       );
@@ -431,6 +578,11 @@ test(
         DAILYENERGY_RUNTIME_PROFILE: "API",
         DAILYENERGY_SHUTDOWN_GRACE_MS: "5000",
       });
+      const seenFields = new Set();
+      const openCommandTransactions = [];
+      const policyVersion = "safety-input-policy-v1";
+      const classifierVersion = "synthetic-classifier-v1";
+      const ruleVersion = "synthetic-rule-v1";
       application = await apiBootstrap.createApiApplication(config, {
         adminAudienceVerifier: {
           verify: (value) => value === "Bearer synthetic-admin-c016",
@@ -441,23 +593,65 @@ test(
         dailyGenerationStore,
         dailyInteractionStore,
         dataRightsStore,
-        eveningSafetyGate: {
-          decide: async ({ note }) =>
-            note === "synthetic-safety-trigger"
-              ? {
-                  categoryCodes: ["SELF_HARM_OR_SUICIDE"],
-                  classifierVersion: "synthetic-classifier-v1",
-                  irreversibleFingerprint: createHash("sha256")
-                    .update(note)
-                    .digest(),
-                  outcome: "HIGH_RISK",
-                  policyVersion: "safety-policy-v1",
-                  ruleVersion: "synthetic-rule-v1",
-                }
-              : { outcome: "INDETERMINATE" },
+        safetyInput: {
+          fingerprintKey: randomBytes(32),
+          classifierVersion,
+          ruleVersion,
+          timeoutMs: 500,
+          rules: { policyVersion, ruleVersion, evaluate: () => [] },
+          classifier: {
+            policyVersion,
+            classifierVersion,
+            async classify(field) {
+              assert.deepEqual(Object.keys(field).sort(), [
+                "locale",
+                "marketRegion",
+                "policyVersion",
+                "surface",
+                "text",
+                "textGraphemeCount",
+              ]);
+              seenFields.add(field.surface);
+              openCommandTransactions.push(
+                await scalar(
+                  admin,
+                  `SELECT count(*)::int AS value FROM pg_stat_activity
+                  WHERE application_name=ANY($1) AND xact_start IS NOT NULL`,
+                  [
+                    [
+                      `c016:consent:${runOrdinal}`,
+                      `c016:matter:${runOrdinal}`,
+                      `c016:evening:${runOrdinal}`,
+                      `c016:safety:${runOrdinal}`,
+                    ],
+                  ],
+                ),
+              );
+              if (field.text === "合成不确定") {
+                return {
+                  decision: "INDETERMINATE",
+                  policyVersion,
+                  classifierVersion,
+                };
+              }
+              return field.text === "synthetic-safety-trigger"
+                ? {
+                    decision: "HIGH_RISK",
+                    categories: ["SELF_HARM_OR_SUICIDE"],
+                    policyVersion,
+                    classifierVersion,
+                  }
+                : {
+                    decision: "CLEAR_FOR_DECLARED_USE",
+                    policyVersion,
+                    classifierVersion,
+                  };
+            },
+          },
         },
         eveningSafetyStore,
         eveningStore,
+        matterStore,
         ordinaryLogSink: { write: (event) => logs.push(event) },
         productDateClock: clock,
         weeklyStore,
@@ -1026,6 +1220,49 @@ test(
         admin,
         "SELECT count(*)::int AS value FROM app_evening_feedback_record",
       );
+      const readEveningFacts = async () =>
+        (
+          await admin.query(
+            `SELECT feedback.revision AS feedback, feedback."overallFeeling"::text AS feeling,
+                  encode(feedback."noteCiphertext",'hex') AS note,
+                  helpfulness.revision AS helpfulness, helpfulness.rating::text,
+                  task.revision AS task, task.status::text,
+                  interaction."aggregateRevision" AS aggregate
+             FROM app_daily_interaction interaction
+             JOIN app_evening_feedback_record feedback ON feedback."interactionId"=interaction.id
+             JOIN app_daily_helpfulness_record helpfulness ON helpfulness."interactionId"=interaction.id
+             JOIN app_daily_task_state task ON task."interactionId"=interaction.id
+            WHERE interaction."accountId"=$1 AND interaction."productDate"=$2`,
+            [accountId, dates.at(-1)],
+          )
+        ).rows;
+      const beforeEveningSafety = await readEveningFacts();
+      assert.equal(beforeEveningSafety.length, 1);
+      const eveningTaskRef = await scalar(
+        admin,
+        `SELECT task.id AS value FROM app_daily_task_state task
+        JOIN app_daily_interaction interaction ON interaction.id=task."interactionId"
+        WHERE interaction."accountId"=$1 AND interaction."productDate"=$2`,
+        [accountId, dates.at(-1)],
+      );
+      const uncertainEvening = await requestJson(baseUrl, "/v1/evening/save", {
+        authorization: authA,
+        body: {
+          client_context: {
+            entry_source: "EDIT_EXISTING",
+            view_schema_version: "1.0.0",
+          },
+          command_ref: "ai012-evening-unknown",
+          expected_feedback_revision: 1,
+          expected_helpfulness_revision: 1,
+          helpfulness_rating: "HELPFUL",
+          note_patch: { operation: "SET", value: "合成不确定" },
+          overall_feeling: "STEADY",
+          product_date: dates.at(-1),
+        },
+        expectedStatus: 503,
+      });
+      assert.equal(uncertainEvening.body.error.code, "SAFETY_INDETERMINATE");
       const safetyResponse = await requestJson(baseUrl, "/v1/evening/save", {
         authorization: authA,
         body: {
@@ -1041,13 +1278,47 @@ test(
             operation: "SET",
             value: "synthetic-safety-trigger",
           },
-          overall_feeling: "STEADY",
+          overall_feeling: "PRETTY_GOOD",
+          task_patch: {
+            task_ref: eveningTaskRef,
+            expected_revision: beforeEveningSafety[0].task,
+            status: "COMPLETED",
+          },
           product_date: dates.at(-1),
         },
         expectedStatus: 409,
       });
       assert.equal(safetyResponse.body.error.code, "SAFETY_OVERLAY");
       assert.equal(safetyResponse.body.error.safety_view.state, "ACTIVE");
+      assert.ok(seenFields.has("EVENING_NOTE"));
+      assert.deepEqual(await readEveningFacts(), beforeEveningSafety);
+      const profileSnapshot = () =>
+        scalar(
+          admin,
+          `SELECT jsonb_build_object('revision',revision,'style',"expressionStyle",'name',encode("preferredNameCiphertext",'hex')) AS value
+          FROM app_user_profile WHERE "accountId"=$1`,
+          [accountId],
+        );
+      const priorProfile = await profileSnapshot();
+      const changedName = await requestJson(baseUrl, "/v1/profile/update", {
+        authorization: authA,
+        body: {
+          command_ref: "ai012-profile-update-risk",
+          expected_revision: priorProfile.revision,
+          expression_style: "GENTLE",
+          preferred_name: "synthetic-safety-trigger",
+        },
+        expectedStatus: 409,
+      });
+      assert.equal(changedName.body.error.code, "SAFETY_OVERLAY");
+      assert.doesNotMatch(
+        JSON.stringify(changedName.body),
+        /合成测试者|synthetic-safety-trigger|SELF_HARM|classifier|fingerprint/iu,
+      );
+      assert.deepEqual(await profileSnapshot(), priorProfile);
+      await proveSafetyInputs(baseUrl, admin, seenFields);
+      assert.ok(openCommandTransactions.length >= 11);
+      assert.ok(openCommandTransactions.every((count) => count === 0));
       assert.doesNotMatch(
         JSON.stringify(safetyResponse.body),
         /synthetic-safety-trigger|SELF_HARM|classifier|ruleVersion/iu,
@@ -1161,7 +1432,7 @@ test(
       );
       assert.doesNotMatch(
         JSON.stringify(logs),
-        /合成测试者|synthetic-safety-trigger|SELF_HARM|openid|authorization|prompt/iu,
+        /合成测试者|合成不确定|合成支持说明|synthetic-safety-trigger|SELF_HARM|openid|authorization|prompt/iu,
       );
     } finally {
       await maintenanceApplication?.close().catch(() => undefined);

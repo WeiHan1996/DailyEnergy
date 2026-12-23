@@ -45,6 +45,7 @@ import {
   UNAVAILABLE_EVENING_SAFETY_GATE,
   UNAVAILABLE_EVENING_SAFETY_STORE,
 } from "../evening/evening-safety.js";
+import { createSafetyInputAdapter } from "../safety/safety-input.js";
 import {
   developmentPreferredNameCodec,
   UNAVAILABLE_PREFERRED_NAME_CODEC,
@@ -68,6 +69,7 @@ import { AuthController } from "../transport/public/auth.controller.js";
 import { AnalyticsController } from "../transport/public/analytics.controller.js";
 import { CheckinController } from "../transport/public/checkin.controller.js";
 import { ConsentProfileController } from "../transport/public/consent-profile.controller.js";
+import { SupportController } from "../transport/public/support.controller.js";
 import { HealthController } from "../transport/public/health.controller.js";
 import { GenerationController } from "../transport/public/generation.controller.js";
 import { DailyInteractionController } from "../transport/public/daily-interaction.controller.js";
@@ -219,7 +221,9 @@ export class ApiModule {
         provide: EVENING_SAFETY_GATE,
         useValue:
           composition.overrides?.eveningSafetyGate ??
-          UNAVAILABLE_EVENING_SAFETY_GATE,
+          (composition.overrides?.safetyInput === undefined
+            ? UNAVAILABLE_EVENING_SAFETY_GATE
+            : createSafetyInputAdapter(composition.overrides.safetyInput)),
       },
       {
         provide: EVENING_SAFETY_STORE,
@@ -320,6 +324,7 @@ export class ApiModule {
         WeeklyController,
         HealthController,
         PublicController,
+        SupportController,
       ],
       module: ApiModule,
       providers,

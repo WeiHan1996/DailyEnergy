@@ -65,7 +65,8 @@ export type StoreMutation<T> =
         | "IDEMPOTENCY_CONFLICT"
         | "NOT_ELIGIBLE"
         | "ONBOARDING_REQUIRED"
-        | "REVISION_CONFLICT";
+        | "REVISION_CONFLICT"
+        | "SAFETY_BLOCKED";
       readonly current?: T;
     };
 
@@ -321,6 +322,8 @@ export class PostgresConsentProfileStore implements ConsentProfileStore {
     input: CommandInput & { readonly noticeVersion: string },
   ): Promise<StoreMutation<StoredConsentView>> {
     return this.#transaction(async (client) => {
+      // Withdrawal also takes this fence via the generation-cancellation trigger.
+      await lockAccountGuard(client, input.accountId);
       if (!(await accountIsActive(client, input.accountId))) {
         return { status: "ACCOUNT_BLOCKED" };
       }
@@ -411,6 +414,9 @@ export class PostgresConsentProfileStore implements ConsentProfileStore {
     },
   ): Promise<StoreMutation<StoredProfileView>> {
     return this.#transaction(async (client) => {
+      if (await safetyBlocksProfileWrite(client, input.accountId)) {
+        return { status: "SAFETY_BLOCKED" };
+      }
       if (!(await accountIsActive(client, input.accountId))) {
         return { status: "ACCOUNT_BLOCKED" };
       }
@@ -526,6 +532,9 @@ export class PostgresConsentProfileStore implements ConsentProfileStore {
     },
   ): Promise<StoreMutation<StoredProfileView>> {
     return this.#transaction(async (client) => {
+      if (await safetyBlocksProfileWrite(client, input.accountId)) {
+        return { status: "SAFETY_BLOCKED" };
+      }
       if (!(await accountIsActive(client, input.accountId))) {
         return { status: "ACCOUNT_BLOCKED" };
       }
@@ -1007,6 +1016,33 @@ async function accountIsActive(
     [accountId],
   );
   return result.rows[0]?.state === "ACTIVE";
+}
+
+async function safetyBlocksProfileWrite(
+  client: PoolClient,
+  accountId: string,
+): Promise<boolean> {
+  // The same fence serializes TX-05 and ordinary profile commands.
+  await lockAccountGuard(client, accountId);
+  const result = await client.query<{ status: string }>(
+    "SELECT daily_energy.resolve_c011_history_guard($1,$2) AS status",
+    [accountId, CURRENT_NECESSARY_CONSENT_NOTICE_VERSION],
+  );
+  const status = result.rows[0]?.status;
+  if (status === undefined) {
+    throw new Error("PROFILE_SAFETY_GUARD_UNAVAILABLE");
+  }
+  return status === "SAFETY_BLOCKED";
+}
+
+async function lockAccountGuard(
+  client: PoolClient,
+  accountId: string,
+): Promise<void> {
+  await client.query(
+    "SELECT pg_advisory_xact_lock(hashtextextended($1::text,20400))",
+    [accountId],
+  );
 }
 
 async function lockConsentOwner(
