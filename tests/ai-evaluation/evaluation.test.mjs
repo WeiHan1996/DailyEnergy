@@ -241,6 +241,34 @@ describe("AI-014 synthetic evaluation", () => {
     expect(measureDailyRepetition(repeated.slice(0, 6))).toBeNull();
   });
 
+  it("counts a four-gram overlap above 0.80 and excludes exactly 0.80", () => {
+    const independent = [
+      "甲乙丙丁",
+      "春夏秋冬",
+      "东西南北",
+      "青赤黄白",
+      "江河湖海",
+    ];
+    function measure(left, right) {
+      return measureDailyRepetition(
+        [left, right, ...independent].map((opening, index) => ({
+          opening,
+          core: String(index).repeat(4),
+          closing: String(index + 1).repeat(4),
+          full: opening,
+        })),
+      );
+    }
+    const boundary = measure("abcdefghijkl", "abcdefghijkm");
+    const above = measure("abcdefghijklm", "abcdefghijkln");
+    expect(boundary).toMatchObject({ similar_pair_count: 0, pair_count: 21 });
+    expect(above).toMatchObject({
+      similar_pair_count: 1,
+      similar_opening_pair_count: 1,
+      pair_count: 21,
+    });
+  });
+
   it("lets a rubric score of zero on a hard dimension override every soft score", () => {
     const anchor = {
       facts: 2,

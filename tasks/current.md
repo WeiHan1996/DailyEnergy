@@ -4,13 +4,13 @@
 - **最后更新**：2026-12-23
 - **当前阶段**：Phase 3 — AI 陪伴层
 - **当前任务**：AI-014 — 建立自动人格与内容质量评价
-- **任务状态**：In Review（首批合成评测）
+- **任务状态**：In Review（扩充合成评测）
 - **任务 Profile**：`security`
 - **工作分支**：`agent/ai014-synthetic-evaluation`，基于 `main@b7a25e0`。
 - **任务 Issue**：[AI-014 Issue #81](https://github.com/WeiHan1996/DailyEnergy/issues/81)
 - **当前 PR**：[Draft PR #235](https://github.com/WeiHan1996/DailyEnergy/pull/235)。
 - **上一完成任务**：AI-013 合成开发 Done，完成固定响应、合成资源与受控恢复。真实资源、专业文案、DevTools 自动化与真机证据独立待验。
-- **下一动作**：请项目所有者审核 #235 的合成输入、路由替身和报告威胁边界。复核后按 #81 补剩余合成断言和模板相似度证据。
+- **下一动作**：核对 #235 扩充批次收据。继续 #81 时优先补角色超时与迟到响应、冻结事实修订及剩余 Safety 断言。收尾文案优化需进入新模板版本评审。
 - **验收后下一项**：AI-015 保持 Planned，届时核对依赖和人工抽检授权。
 - **环境边界**：`DEV_LITE_ACCEPTED / LOCAL_SYNTHETIC_OBJECT_ONLY / REAL_USER_DATA_PROHIBITED / PRODUCTION_INELIGIBLE`
 - **Phase Gate 结论**：`GO_FOR_PHASE_3_DEVELOPMENT / PRODUCTION_AND_RC_NO_GO`。C-015 #68 的生产、隐私和法律证据独立阻塞，未授权真实 provider、真实用户、RC、生产或 Alpha。
@@ -33,6 +33,18 @@
 - `7ca797e` 的本地全量和任务门禁自动项通过，同一 [CI 51256057841](https://github.com/WeiHan1996/DailyEnergy/actions/runs/51256057841) 11/11 通过。工程复核发现旧基线比较没识别同状态下的失败码和重复度变化，也接受汇总与样本矛盾的基线。
 - #235 已补逐次失败码、样本序号与重复度计数差异，以及基线一致性校验。读取外部基线时只比较固定状态、原因码和数值，不把基线原始内容带进报告。修订提交的验证收据见 PR。
 - 待项目所有者确认的边界为纯仓库内合成夹具、内存 Gateway 替身、仅含脱敏元数据的本地报告和持续阻断发布。`E16-R03` 与未接入的本地模式继续保留实际状态，AI-015 保持 Planned。
+
+## AI-014 合成评测边界确认
+
+- 项目所有者回复“确认继续”，确认 #235 的本地合成夹具、内存 Gateway 替身和脱敏报告边界，并继续 AI-014。发布继续阻断。
+- 本段沿用 `security` Profile，以 S-16 §§7–9、12、16、S-15 §17、S-31 §18 和 ADR-0002/0003/0004 为准。以真实执行的规则、Schema、校验器和 Gateway 加本地确定性 transport 证明覆盖。真实 MODEL/LOAD、专业 Safety、人工盲评仍需独立证据。
+
+## AI-014 扩充合成评测
+
+- 补齐 12 项本地检查，覆盖八种 Daily 行动和匹配任务、伪造状态、Weekly 引用/因果/原文拒绝、v1 历史隔离、真实 Gateway 对控制响应及不安全候选的整份拒绝、同输入备路、模板兜底的 fail-closed 与三次样本记账。全部 269 项中本地模式 23 通过、1 失败、230 待接入。
+- 新增覆盖 E16-F02、E16-F06、E16-F08、E16-O04、P13-C08、S15-O10。登记合计 744/1012 COVERED，268 PLANNED。修订的本地自动门禁和 exact-head CI 见 #235。
+- 按同一七日事实复测，BALANCED、GENTLE、CLEAR_DIRECT 各有 21/21 对收尾超过 0.80，LIGHT_HUMOR 为 9/21。四组开场和正文均为 0/21，整篇重复均为 0。E16-R03 保持失败，延续 5% 阈值；现行 daily-template-v1 作为历史对照。
+- 继续合成开发的确认仅适用于本地评测边界。Issue #81 保持开启，AI-015 保持 Planned，发布仍阻断。
 
 ## 2026-12-23 AI-013 开发收尾
 
