@@ -1275,6 +1275,9 @@ function validateDigestDocument(value) {
   return diagnostics;
 }
 
+const spdxNamespacePattern =
+  /^https:\/\/dailyenergy\.invalid\/spdx\/([a-f0-9]{40})\/[a-f0-9]{40}\/[a-f0-9]{64}$/u;
+
 function validateSpdxDocument(value, options) {
   const diagnostics = artifactObjectDiagnostics(value, {
     allowed: [
@@ -1300,9 +1303,7 @@ function validateSpdxDocument(value, options) {
     value.dataLicense !== "CC0-1.0" ||
     value.SPDXID !== "SPDXRef-DOCUMENT" ||
     !/^dailyenergy-[a-f0-9]{12}$/u.test(value.name ?? "") ||
-    !/^https:\/\/dailyenergy\.invalid\/spdx\/[a-f0-9]{40}\/[a-f0-9]{40}\/[a-f0-9]{64}$/u.test(
-      value.documentNamespace ?? "",
-    ) ||
+    !spdxNamespacePattern.test(value.documentNamespace ?? "") ||
     !isIsoUtc(value.creationInfo?.created) ||
     !sameJson(value.creationInfo?.creators, [
       "Tool: DailyEnergy-E011-SBOM-v1",
@@ -1574,6 +1575,10 @@ export function findArtifactDiagnostics(value, policy, options = {}) {
   // Source hashes can contain phone-like digit runs; other detectors still inspect the original value.
   const opaqueDigestPattern =
     /(?<![a-f0-9])(?:sha256:[a-f0-9]{64}|[a-f0-9]{64}|[a-f0-9]{40})(?![a-f0-9])/giu;
+  const spdxHead =
+    options.artifactName === "sbom.spdx.json"
+      ? spdxNamespacePattern.exec(value?.documentNamespace ?? "")?.[1]
+      : undefined;
   function visit(current, location) {
     if (Array.isArray(current)) {
       current.forEach((entry, index) => visit(entry, `${location}[${index}]`));
@@ -1589,7 +1594,13 @@ export function findArtifactDiagnostics(value, policy, options = {}) {
       return;
     }
     if (typeof current === "string") {
-      const scannableValue = current.replace(opaqueDigestPattern, "<digest>");
+      const boundSpdxName =
+        location === "$.name" &&
+        spdxHead !== undefined &&
+        current === `dailyenergy-${spdxHead.slice(0, 12)}`;
+      const scannableValue = boundSpdxName
+        ? "<digest>"
+        : current.replace(opaqueDigestPattern, "<digest>");
       if (
         patterns.some(({ ignoresOpaqueDigests, regex }) =>
           regex.test(ignoresOpaqueDigests ? scannableValue : current),
