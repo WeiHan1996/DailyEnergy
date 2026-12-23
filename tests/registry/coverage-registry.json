@@ -1,7 +1,7 @@
 {
   "registry_version": "e-010-source-registry-v1",
   "generated_from": "tests/registry/source-sets.json",
-  "counts": { "COVERED": 752, "NA_WITH_REASON": 0, "PLANNED": 260 },
+  "counts": { "COVERED": 753, "NA_WITH_REASON": 0, "PLANNED": 259 },
   "entries": [
     {
       "authority_paths": ["docs/data/domain-model.md"],
@@ -2614,11 +2614,20 @@
     },
     {
       "authority_paths": ["docs/ai/evaluation-corpus.json"],
-      "planned": {
-        "owner": "Applicable AI implementation and evaluation issue",
-        "reason": "No executable evidence is registered at the mandatory layer yet."
-      },
-      "status": "PLANNED",
+      "evidence": [
+        {
+          "assertions": [
+            "The foreign source by itself yields the complete no-memory path. The mixed candidate exposes no foreign owner, source or grant reference.",
+            "Two owners each have an otherwise eligible matter. Injecting the other's stronger-ranked source into the current owner's resolver results preserves exactly the owner's own snapshot, compiled input and validated expression."
+          ],
+          "file": "tests/ai-evaluation/synthetic-cases.mjs",
+          "level": "AI_EVAL",
+          "origin": "tests/registry/ai014-evidence-manifest.json",
+          "selector": "E16-X10",
+          "test_id": "T-AI014-MEMORY-OWNER-ISOLATION-001"
+        }
+      ],
+      "status": "COVERED",
       "required_evidence": [{ "any_of": ["AI_EVAL"] }],
       "source_id": "E16-X10",
       "source_sets": ["s16-ai-corpus"]

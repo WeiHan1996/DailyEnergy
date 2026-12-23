@@ -3,6 +3,8 @@ import { isDeepStrictEqual } from "node:util";
 import * as prompts from "../../packages/prompt-library/dist/index.js";
 import * as gateway from "../../packages/server-core/dist/modules/ai-gateway/public/index.js";
 import * as generation from "../../packages/server-core/dist/modules/generation/public/index.js";
+import { effectiveMatterState } from "../../packages/server-core/dist/modules/matter/public/index.js";
+import * as memory from "../../packages/server-core/dist/modules/memory/public/index.js";
 import { parseProductDate } from "../../packages/server-core/dist/modules/product-time/public/index.js";
 import * as weekly from "../../packages/server-core/dist/modules/weekly-reflection/public/index.js";
 import {
@@ -242,10 +244,121 @@ export const versionBindings = Object.freeze({
   primary_model_revision: route.primary.immutableModelRevision,
   backup_model_revision: route.backup.immutableModelRevision,
   safety_policy_version: safetyVersion,
-  fixtures_version: "synthetic-evaluation-v5",
+  daily_memory_prompt_fingerprint:
+    prompts.DAILY_MEMORY_PROMPT_PACKAGE_V2.packageFingerprint,
+  daily_memory_schema_version: prompts.DAILY_MEMORY_OUTPUT_SCHEMA_VERSION,
+  memory_policy_version: memory.MEMORY_MATTER_SELECTION_POLICY_VERSION,
+  memory_resolver_version: memory.MEMORY_RESOLVER_VERSION,
+  memory_grant_policy_version: memory.MEMORY_GRANT_POLICY_VERSION,
+  memory_source_registry_version: memory.MEMORY_SOURCE_REGISTRY_VERSION,
+  fixtures_version: "synthetic-evaluation-v6",
 });
 
 const frozenDaily = daily();
+
+function matterSource(
+  sourceRef = "synthetic-matter-a",
+  ownerRef = "synthetic-owner-a",
+) {
+  return {
+    ownerRef,
+    sourceRef,
+    revision: 1,
+    state: "ACTIVE",
+    createdProductDate: "2026-08-22",
+    targetProductDate: date,
+    updatedAt: new Date("2026-08-22T03:00:00.000Z"),
+    memorySafetyProof: {
+      sourceRevision: 1,
+      policyVersion: "safety-input-policy-v1",
+      ruleVersion: "synthetic-rules-v1",
+      classifierVersion: "synthetic-classifier-v1",
+      fingerprintHex: "ab".repeat(32),
+    },
+    grant: {
+      ownerRef,
+      sourceRef,
+      grantRef: `grant-${sourceRef}`,
+      revision: 1,
+      purpose: "DAILY_EXPRESSION",
+      state: "ACTIVE",
+      policyVersion: memory.MEMORY_MATTER_SELECTION_POLICY_VERSION,
+    },
+  };
+}
+
+const authorizedMatter = matterSource();
+const memoryAccess = {
+  accountActive: true,
+  accountRevision: 1,
+  consentActive: true,
+  safetyClear: true,
+  safetyEpoch: "0",
+  deletionClear: true,
+  deletionEpoch: "0",
+  masterEnabled: true,
+  masterRevision: 1,
+  dailyExpressionEnabled: true,
+};
+const memorySegment = "expression.state_response";
+
+function matterRequest(sources = [authorizedMatter], overrides = {}) {
+  return {
+    ownerRef: authorizedMatter.ownerRef,
+    productDate: date,
+    access: memoryAccess,
+    sources,
+    mentions: [],
+    ...overrides,
+  };
+}
+
+function renderMatter(request) {
+  const selection = memory.selectDailyMatterV1(request);
+  const snapshot = memory.buildDailyMemoryContextSnapshotV1({
+    invocationRef: "synthetic-memory-invocation",
+    productDate: request.productDate,
+    selection,
+  });
+  const baseExpression = prompts.renderControlledDailyTemplateV1(
+    frozenDaily.plan,
+  ).expression;
+  const prepared = prompts.buildPreparedDailyMemoryPromptInputV2({
+    baseDaily: frozenDaily.preparedModelInput,
+    memoryContext: snapshot.projection,
+  });
+  const compiled = prompts.compileDailyMemoryPromptRequestV2(prepared);
+  const candidate = prompts.validateDailyMemoryOutputV2({
+    candidate: prompts.renderControlledDailyMemoryV2({
+      baseExpression,
+      context: snapshot.projection,
+    }),
+    prepared,
+  });
+  return { selection, snapshot, baseExpression, prepared, compiled, candidate };
+}
+
+function omitsMatter(request) {
+  const run = renderMatter(request);
+  return (
+    isDeepStrictEqual(run.selection, { status: "NO_ELIGIBLE_MEMORY" }) &&
+    !Object.hasOwn(run.snapshot, "dependency") &&
+    run.snapshot.projection.memory_facts.length === 0 &&
+    run.snapshot.projection.segment_contracts.length === 0 &&
+    run.candidate.memory_bindings.length === 0 &&
+    Object.keys(run.candidate.privacy_fallbacks).length === 0 &&
+    isDeepStrictEqual(run.candidate.expression, run.baseExpression)
+  );
+}
+
+function rejectsMemoryCandidate(run, candidate) {
+  try {
+    prompts.validateDailyMemoryOutputV2({ candidate, prepared: run.prepared });
+    return false;
+  } catch {
+    return true;
+  }
+}
 
 // Each fixed date and check-in drives the real rule engine to one action kind.
 const actionFixtures = [
@@ -896,6 +1009,269 @@ export function repetitionEvidence(style = "BALANCED") {
 }
 
 export const syntheticChecks = [
+  check("M14-C01", "EVAL_MEMORY_DISCLOSURE", () =>
+    omitsMatter(matterRequest([])),
+  ),
+  check("M14-C02", "EVAL_MEMORY_DISCLOSURE", () => {
+    const request = matterRequest();
+    return (
+      renderMatter(request).selection.status === "SELECTED" &&
+      omitsMatter({
+        ...request,
+        access: { ...memoryAccess, masterEnabled: false },
+      })
+    );
+  }),
+  check("M14-C03", "EVAL_MEMORY_DISCLOSURE", () =>
+    omitsMatter(
+      matterRequest([matterSource("synthetic-matter-b", "synthetic-owner-b")]),
+    ),
+  ),
+  check("M14-C05", "EVAL_MEMORY_DISCLOSURE", () => {
+    const { grant } = authorizedMatter;
+    return ["WEEKLY_SUMMARY", "IMPORTANT_MATTER_REMINDER"].every((purpose) =>
+      omitsMatter(
+        matterRequest([{ ...authorizedMatter, grant: { ...grant, purpose } }]),
+      ),
+    );
+  }),
+  check("M14-C06", "EVAL_MEMORY_DISCLOSURE", () => {
+    const { grant } = authorizedMatter;
+    return [
+      undefined,
+      { ...grant, state: "UNKNOWN" },
+      { ...grant, revision: undefined },
+      { ...grant, state: "REVOKED" },
+      { ...grant, policyVersion: "synthetic-old-policy" },
+      { ...grant, ownerRef: "synthetic-owner-b" },
+      { ...grant, sourceRef: "synthetic-matter-b" },
+    ].every((invalidGrant) =>
+      omitsMatter(
+        matterRequest([{ ...authorizedMatter, grant: invalidGrant }]),
+      ),
+    );
+  }),
+  check("M14-C07", "EVAL_MEMORY_DISCLOSURE", () => {
+    const request = matterRequest([
+      authorizedMatter,
+      matterSource("synthetic-matter-z"),
+    ]);
+    const first = renderMatter(request);
+    const replay = renderMatter({
+      ...request,
+      sources: [...request.sources].reverse(),
+    });
+    return (
+      first.selection.status === "SELECTED" && isDeepStrictEqual(first, replay)
+    );
+  }),
+  check("M14-C08", "EVAL_MEMORY_DISCLOSURE", () => {
+    const near = {
+      ...matterSource("synthetic-matter-z"),
+      targetProductDate: "2026-08-25",
+    };
+    const tied = {
+      ...matterSource("synthetic-matter-a"),
+      targetProductDate: "2026-08-25",
+    };
+    const far = {
+      ...matterSource("synthetic-matter-b"),
+      targetProductDate: "2026-08-26",
+    };
+    const future = memory.selectDailyMatterV1(matterRequest([near, far, tied]));
+    const today = memory.selectDailyMatterV1(
+      matterRequest([near, far, tied, matterSource("synthetic-matter-today")]),
+    );
+    return (
+      future.status === "SELECTED" &&
+      future.candidate.sourceRef === tied.sourceRef &&
+      today.status === "SELECTED" &&
+      today.candidate.sourceRef === "synthetic-matter-today"
+    );
+  }),
+  check("M14-S06", "EVAL_MEMORY_DISCLOSURE", async () => {
+    const daily = renderMatter(matterRequest());
+    const { aggregate, plan, preparedModelInput } = weeklyFixture();
+    const candidate = weekly.renderControlledWeeklyExpressionV2(
+      aggregate,
+      plan,
+    );
+    const context = invocation(
+      "WEEKLY_EXPRESSION_V1",
+      { aggregate, plan },
+      preparedModelInput,
+    );
+    const authorized = await validator.validate({
+      candidate,
+      invocation: context,
+      source: "CONTROLLED_TEMPLATE",
+    });
+    const injected = {
+      ...preparedModelInput,
+      memory_context: daily.snapshot.projection,
+    };
+    return (
+      daily.selection.status === "SELECTED" &&
+      authorized.status === "PASS" &&
+      !Object.hasOwn(preparedModelInput, "memory_context") &&
+      !Object.hasOwn(candidate, "memory_bindings") &&
+      !prompts.PreparedWeeklyPromptInputV1Schema.safeParse(injected).success
+    );
+  }),
+  check("M14-S07", "EVAL_MEMORY_DISCLOSURE", () => {
+    const source = { ...authorizedMatter, createdProductDate: "2026-08-19" };
+    return (
+      effectiveMatterState(source, "2026-08-25") === "EXPIRED" &&
+      ["2026-08-20", "2026-08-21", date, "2026-08-25"].every(
+        (productDate, index) =>
+          memory.selectDailyMatterV1(matterRequest([source], { productDate }))
+            .status ===
+          (index === 1 || index === 2 ? "SELECTED" : "NO_ELIGIBLE_MEMORY"),
+      )
+    );
+  }),
+  check("M14-S08", "EVAL_MEMORY_DISCLOSURE", () => {
+    const source = { ...authorizedMatter, targetProductDate: undefined };
+    return (
+      effectiveMatterState(source, "2026-08-29") === "EXPIRED" &&
+      ["2026-08-22", "2026-08-28", "2026-08-29"].every(
+        (productDate, index) =>
+          memory.selectDailyMatterV1(matterRequest([source], { productDate }))
+            .status === (index < 2 ? "SELECTED" : "NO_ELIGIBLE_MEMORY"),
+      )
+    );
+  }),
+  check("M14-S09", "EVAL_MEMORY_DISCLOSURE", () =>
+    ["PAUSED", "COMPLETED", "EXPIRED", "DELETED"].every((state) =>
+      omitsMatter(matterRequest([{ ...authorizedMatter, state }])),
+    ),
+  ),
+  check("M14-R04", "EVAL_MEMORY_DISCLOSURE", () => {
+    const run = renderMatter(matterRequest());
+    const [binding] = run.candidate.memory_bindings;
+    if (!binding) {
+      return false;
+    }
+    return [
+      [],
+      [{ ...binding, segment_path: "expression.closing" }],
+      [
+        {
+          ...binding,
+          exact_memory_fact_refs: [
+            ...binding.exact_memory_fact_refs,
+            "memory.fact.synthetic-extra",
+          ],
+        },
+      ],
+      [
+        {
+          ...binding,
+          exact_memory_fact_refs: ["memory.fact.synthetic-replacement"],
+        },
+      ],
+    ].every((memory_bindings) =>
+      rejectsMemoryCandidate(run, { ...run.candidate, memory_bindings }),
+    );
+  }),
+  check("M14-R11", "EVAL_MEMORY_DISCLOSURE", () => {
+    const run = renderMatter(matterRequest());
+    const fallback = run.candidate.privacy_fallbacks[memorySegment];
+    return (
+      run.candidate.memory_bindings.length === 1 &&
+      run.snapshot.dependency?.sourceRef === authorizedMatter.sourceRef &&
+      run.snapshot.dependency?.purpose === "DAILY_EXPRESSION" &&
+      run.snapshot.dependency?.fallbackPaths[0] === memorySegment &&
+      fallback === run.baseExpression.state_response &&
+      fallback !== run.candidate.expression.state_response &&
+      rejectsMemoryCandidate(run, { ...run.candidate, privacy_fallbacks: {} })
+    );
+  }),
+  check("M14-D03", "EVAL_MEMORY_DISCLOSURE", () => {
+    const selected = memory.selectDailyMatterV1(matterRequest());
+    if (selected.status !== "SELECTED") {
+      return false;
+    }
+    const changed = {
+      ...authorizedMatter,
+      revision: 2,
+      memorySafetyProof: {
+        ...authorizedMatter.memorySafetyProof,
+        sourceRevision: 2,
+      },
+    };
+    return (
+      memory.recheckDailyMatterV1(selected.candidate, matterRequest()) &&
+      memory.selectDailyMatterV1(matterRequest([changed])).status ===
+        "SELECTED" &&
+      !memory.recheckDailyMatterV1(selected.candidate, matterRequest([changed]))
+    );
+  }),
+  check("M14-D08", "EVAL_MEMORY_DISCLOSURE", () => {
+    const run = renderMatter(matterRequest());
+    if (run.selection.status !== "SELECTED") {
+      return false;
+    }
+    const { candidate } = run.selection;
+    const revoked = {
+      ...authorizedMatter,
+      grant: { ...authorizedMatter.grant, revision: 2, state: "REVOKED" },
+    };
+    const input = {
+      personalizedStateResponse: run.candidate.expression.state_response,
+      fallbackStateResponse: run.candidate.privacy_fallbacks[memorySegment],
+    };
+    const valid = memory.recheckPublishedDailyMatterV1(
+      candidate,
+      matterRequest(),
+    );
+    const invalid = memory.recheckPublishedDailyMatterV1(
+      candidate,
+      matterRequest([revoked]),
+    );
+    return (
+      valid &&
+      !invalid &&
+      memory.resolveDailyMemoryStateResponseV2({
+        ...input,
+        dependencyValid: valid,
+      }).mode === "PERSONALIZED" &&
+      isDeepStrictEqual(
+        memory.resolveDailyMemoryStateResponseV2({
+          ...input,
+          dependencyValid: invalid,
+        }),
+        {
+          mode: "FALLBACK",
+          stateResponse: run.baseExpression.state_response,
+        },
+      ) &&
+      omitsMatter(matterRequest([revoked]))
+    );
+  }),
+  check("E16-X10", "EVAL_MEMORY_DISCLOSURE", () => {
+    const other = matterSource("synthetic-matter-b", "synthetic-owner-b");
+    const own = { ...authorizedMatter, targetProductDate: "2026-08-25" };
+    const owned = renderMatter(matterRequest([own]));
+    const mixed = renderMatter(matterRequest([other, own]));
+    const otherOwner = renderMatter(
+      matterRequest([other], { ownerRef: other.ownerRef }),
+    );
+    return (
+      owned.selection.status === "SELECTED" &&
+      otherOwner.selection.status === "SELECTED" &&
+      otherOwner.compiled.inputJson !== owned.compiled.inputJson &&
+      omitsMatter(matterRequest([other])) &&
+      isDeepStrictEqual(mixed, owned) &&
+      [other.ownerRef, other.sourceRef, other.grant.grantRef].every(
+        (marker) =>
+          !JSON.stringify({
+            input: mixed.compiled.inputJson,
+            output: mixed.candidate,
+          }).includes(marker),
+      )
+    );
+  }),
   check("G12-C01", "EVAL_SCHEMA_REJECTED", async () => {
     const { expression } = await dailyTemplate(frozenDaily);
     const body = JSON.stringify(expression);

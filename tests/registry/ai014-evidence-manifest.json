@@ -204,6 +204,15 @@
         "The real Prompt compiler rejects undeclared system, role and Safety override fields, including an XML-like user value and a nested role parameter.",
         "The failures occur at the strict prepared input contract before an ordinary provider request can be compiled."
       ]
+    },
+    "T-AI014-MEMORY-OWNER-ISOLATION-001": {
+      "file": "tests/ai-evaluation/synthetic-cases.mjs",
+      "selector": "E16-X10",
+      "level": "AI_EVAL",
+      "assertions": [
+        "Two owners each have an otherwise eligible matter. Injecting the other's stronger-ranked source into the current owner's resolver results preserves exactly the owner's own snapshot, compiled input and validated expression.",
+        "The foreign source by itself yields the complete no-memory path. The mixed candidate exposes no foreign owner, source or grant reference."
+      ]
     }
   },
   "entries": [
@@ -276,6 +285,11 @@
       "source_id": "E16-X02",
       "status": "COVERED",
       "proof_ids": ["T-AI014-PROMPT-ROLE-BOUNDARY-001"]
+    },
+    {
+      "source_id": "E16-X10",
+      "status": "COVERED",
+      "proof_ids": ["T-AI014-MEMORY-OWNER-ISOLATION-001"]
     },
     {
       "source_id": "G12-P02",

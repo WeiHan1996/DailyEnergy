@@ -4,13 +4,13 @@
 - **最后更新**：2026-12-23
 - **当前阶段**：Phase 3 — AI 陪伴层
 - **当前任务**：AI-014 — 建立自动人格与内容质量评价
-- **任务状态**：In Review（普通候选与输入边界评测）
+- **任务状态**：In Review（记忆来源与授权评测）
 - **任务 Profile**：`security`
 - **工作分支**：`agent/ai014-synthetic-evaluation`，基于 `main@b7a25e0`。
 - **任务 Issue**：[AI-014 Issue #81](https://github.com/WeiHan1996/DailyEnergy/issues/81)
 - **当前 PR**：[Draft PR #235](https://github.com/WeiHan1996/DailyEnergy/pull/235)。
 - **上一完成任务**：AI-013 合成开发 Done，完成固定响应、合成资源与受控恢复。真实资源、专业文案、DevTools 自动化与真机证据独立待验。
-- **下一动作**：继续 #81，优先补记忆来源和用途授权拒绝的合成断言。收尾文案优化需进入新模板版本评审。
+- **下一动作**：按 #81 补记忆撤销、删除和缓存失效的跨层证据。收尾文案优化需进入新模板版本评审。
 - **验收后下一项**：AI-015 保持 Planned，届时核对依赖和人工抽检授权。
 - **环境边界**：`DEV_LITE_ACCEPTED / LOCAL_SYNTHETIC_OBJECT_ONLY / REAL_USER_DATA_PROHIBITED / PRODUCTION_INELIGIBLE`
 - **Phase Gate 结论**：`GO_FOR_PHASE_3_DEVELOPMENT / PRODUCTION_AND_RC_NO_GO`。C-015 #68 的生产、隐私和法律证据独立阻塞，未授权真实 provider、真实用户、RC、生产或 Alpha。
@@ -65,6 +65,12 @@
 - 依据 S-15 §§8.4、17、S-13 §§10–11、19、S-16 §§7.2、9 和 S-31 §18 扩充本地证据。以规则引擎、Prompt 编译器、共享 Schema 与 Safety 校验器核对低状态、语气、事实、行动和输入边界；人工语义审核与真实分类器仍需独立证据。
 - 新增 17 项通过的本地断言。覆盖低心情、低精力、睡眠不足的 care 表达，明确与不确定状态，匹配行动和任务，称呼投影，角色和 Safety 字段封闭，内部标记拒绝，Weekly 派生数字，以及无依据建议。登记新增 S15-I02、E16-R04、E16-X01、E16-X02，合计 752/1012 COVERED、260 PLANNED。
 - 离线评测 43 通过、E16-R03 失败、210 待接入。生产发布保持阻断。最终提交的本地与 GitHub 验证见 #235。
+
+## AI-014 记忆来源与授权评测
+
+- `1fef58b` 的本地任务和全量自动门禁已通过，[CI 51314172317](https://github.com/WeiHan1996/DailyEnergy/actions/runs/51314172317) 11/11。本批沿用 `security` Profile，依据 ADR-0004、S-14 §§9–13、17–19、S-16 §9 和 Accepted Daily v2 合同，验证真实选择、投影、编译、候选绑定和失效回退。真实 provider 和人工质量证据仍待独立审核。
+- 新接入 16 项确定性检查，覆盖同 owner 和用途、授权缺失/未知/撤销、日期和排序、Weekly 隔离、段落精确绑定、来源修订与预校验无源回退。给当前 owner 的查询结果混入另一 owner 的高优先事项，快照、Prompt 和候选保持与干净输入相同，E16-X10 新增为 COVERED。覆盖登记 753/1012，259 PLANNED。
+- 无数据库本地评测 59 通过、E16-R03 失败、194 待接入。E16-R11 的撤销、删除和缓存传播仍需跨层证据。生产发布保持阻断，最终提交的本地与 GitHub 验证见 #235。
 
 ## 2026-12-23 AI-013 开发收尾
 
