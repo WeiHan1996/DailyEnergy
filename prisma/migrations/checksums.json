@@ -84,6 +84,10 @@
     {
       "name": "20261223010000_ai013_safety_resource_actions",
       "sha256": "d1828b5e3eff0ac6ca8f5909e2646fc1938928604969d25b615d47469ea2dcad"
+    },
+    {
+      "name": "20261223020000_ai013_recovery_receipt_retention",
+      "sha256": "9e713723ec21a1521603061e39573ed0ea6ad5652f5d7d63a408e26170b03cb5"
     }
   ]
 }

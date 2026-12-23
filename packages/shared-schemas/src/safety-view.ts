@@ -7,6 +7,27 @@ import {
   Rfc3339TimestampSchema,
   VersionTokenSchema,
 } from "./common.js";
+import { ClientContextSchema, CommandRefSchema } from "./public-transport.js";
+
+export const SAFETY_RECOVERY_ACTION_VERSION = "safety-recovery-v1";
+
+export const SafetyRecoveryStartRequestSchema = z.strictObject({
+  command_ref: CommandRefSchema,
+  client_context: ClientContextSchema.optional(),
+  expected_safety_revision: PositiveRevisionSchema,
+  recovery_action_version: VersionTokenSchema,
+});
+
+export const SafetyRecoveryConfirmRequestSchema =
+  SafetyRecoveryStartRequestSchema.extend({
+    recovery_ref: OpaqueIdSchema,
+  });
+export type SafetyRecoveryStartRequest = z.infer<
+  typeof SafetyRecoveryStartRequestSchema
+>;
+export type SafetyRecoveryConfirmRequest = z.infer<
+  typeof SafetyRecoveryConfirmRequestSchema
+>;
 
 export const SafetyResourceViewSchema = z
   .object({

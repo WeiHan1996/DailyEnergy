@@ -1,0 +1,63 @@
+{
+  "manifest_version": "ai-013-development-evidence-v1",
+  "scope": "Synthetic Safety recovery transaction and HTTP lifecycle",
+  "authority": [
+    "docs/ai/safety.md",
+    "docs/technical/api.md",
+    "docs/technical/testing.md"
+  ],
+  "proofs": {
+    "T-AI013-RECOVERY-RACE-AI-EVAL-001": {
+      "file": "tests/database/ai012-safety-transaction.test.mjs",
+      "selector": "AI-013 fixed plan replay and generic fallback",
+      "level": "AI_EVAL",
+      "assertions": [
+        "A repeated synthetic high-risk activation moves RECOVERY_PENDING to a new ACTIVE revision, invalidates the old epoch and rejects the old confirm before the next recovery can clear."
+      ]
+    },
+    "T-AI013-RECOVERY-HTTP-CONTRACT-001": {
+      "file": "tests/e2e/core/core-journey.test.mjs",
+      "selector": "T-C016-CORE-E2E-001 runs the deterministic seven-day, recovery, Safety and deletion journey",
+      "level": "CONTRACT",
+      "assertions": [
+        "Current, start and confirm expose the closed SafetyView; confirm rejects a missing start, receives the exact next revision and recovery reference, and returns CLEAR without a continuation."
+      ]
+    },
+    "T-AI013-RECOVERY-HTTP-E2E-001": {
+      "file": "tests/e2e/core/core-journey.test.mjs",
+      "selector": "T-C016-CORE-E2E-001 runs the deterministic seven-day, recovery, Safety and deletion journey",
+      "level": "E2E",
+      "assertions": [
+        "A continuation reads only Safety, start and its retry remain RECOVERY_PENDING, ordinary reads remain blocked, confirm clears with a new revision, and the old continuation cannot read again."
+      ]
+    }
+  },
+  "entries": [
+    {
+      "source_id": "S15-D05",
+      "status": "COVERED",
+      "proof_ids": ["T-AI013-RECOVERY-RACE-AI-EVAL-001"]
+    },
+    {
+      "source_id": "S20-S02",
+      "status": "COVERED",
+      "proof_ids": [
+        "T-AI013-RECOVERY-HTTP-CONTRACT-001",
+        "T-AI013-RECOVERY-HTTP-E2E-001"
+      ]
+    },
+    {
+      "source_id": "S20-S03",
+      "status": "COVERED",
+      "proof_ids": [
+        "T-AI013-RECOVERY-HTTP-CONTRACT-001",
+        "T-AI013-RECOVERY-HTTP-E2E-001"
+      ]
+    }
+  ],
+  "pending_evidence": {
+    "wechat_platform": "INFRA_BLOCKED / DEVTOOLS_LOGIN_REQUIRED",
+    "resource_and_copy_review": "MANUAL_EVIDENCE_REQUIRED",
+    "production_authorization": "NOT_GRANTED"
+  }
+}

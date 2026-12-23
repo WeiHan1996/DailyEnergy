@@ -14,13 +14,14 @@ import {
   type WechatRuntime,
 } from "../platform/wechat/index.js";
 import { createMiniappApi } from "../services/miniapp-api.js";
-import type { SafetyView } from "../services/miniapp-api.js";
+import type { AI013Api, SafetyView } from "../services/miniapp-api.js";
 import {
   parsePublicBuildConfig,
   type PublicBuildConfig,
 } from "./public-build-config.js";
 
 export interface MiniappAppContext {
+  readonly safety: AI013Api;
   readonly analytics: BestEffortClientSignalSender;
   readonly checkin: CheckinCoordinator;
   readonly config: PublicBuildConfig;
@@ -79,6 +80,7 @@ export function createMiniappAppContext(
     onboarding,
     matters,
     platform,
+    safety: api,
     styleCalibration,
     weekly,
   });

@@ -27,6 +27,7 @@ describe("AI-013 fixed Safety response", () => {
         ? ["PSYCHOLOGICAL_SUPPORT_V1"]
         : []),
       "PRODUCT_LIMIT_V1",
+      "safety-recovery-v1",
     ]);
     expect(selectFixedSafetyResponse([category], undefined)).toBe(
       GENERIC_SAFETY_RESPONSE,
@@ -68,7 +69,7 @@ describe("AI-013 fixed Safety response", () => {
     expect(view).toMatchObject({
       state: "ACTIVE",
       revision: 2,
-      response_bundle_version: "safety-response-generic-zh-cn-v1",
+      response_bundle_version: "safety-response-generic-zh-cn-v2",
     });
     expect(view.blocks.map(({ kind }) => kind)).toEqual([
       "DIRECT_ACKNOWLEDGEMENT",
@@ -76,9 +77,11 @@ describe("AI-013 fixed Safety response", () => {
       "EMERGENCY_RESOURCE",
       "TRUSTED_PERSON",
       "PRODUCT_LIMIT",
+      "RECOVERY_ACTION",
     ]);
     expect(view.blocks[1]?.copy).toContain("最近的急诊");
     expect(view.blocks.map(({ resources }) => resources)).toEqual([
+      [],
       [],
       [],
       [],

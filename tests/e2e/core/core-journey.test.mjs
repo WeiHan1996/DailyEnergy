@@ -650,6 +650,7 @@ test(
           },
         },
         eveningSafetyStore,
+        safetyRecoveryStore: eveningSafetyStore,
         eveningStore,
         matterStore,
         ordinaryLogSink: { write: (event) => logs.push(event) },
@@ -1394,6 +1395,94 @@ test(
         expectedStatus: 409,
       });
       assert.equal(crossDaySafety.body.error.code, "SAFETY_BLOCKED");
+
+      const current = await requestJson(baseUrl, "/v1/safety/current", {
+        authorization: authA,
+        expectedStatus: 200,
+      });
+      const active = current.body.data;
+      assert.equal(active.state, "ACTIVE");
+      assert.ok(active.safety_continuation_token);
+      const continuation = {
+        "X-Safety-Continuation": active.safety_continuation_token,
+      };
+      const safetyLaunch = await requestJson(baseUrl, "/v1/bootstrap/launch", {
+        headers: continuation,
+        expectedStatus: 200,
+      });
+      assert.deepEqual(Object.keys(safetyLaunch.body.data).sort(), [
+        "route",
+        "safety",
+      ]);
+      assert.equal(safetyLaunch.body.data.route, "SAFE_001");
+      await requestJson(baseUrl, "/v1/profile", {
+        headers: continuation,
+        expectedStatus: 401,
+      });
+      const recoveryVersion = active.blocks.find(
+        ({ kind }) => kind === "RECOVERY_ACTION",
+      ).block_id;
+      const startRecovery = {
+        command_ref: "ai013-recovery-start-001",
+        expected_safety_revision: active.revision,
+        recovery_action_version: recoveryVersion,
+      };
+      await requestJson(baseUrl, "/v1/safety/recovery/confirm", {
+        headers: continuation,
+        body: { ...startRecovery, recovery_ref: "invalid-recovery-001" },
+        expectedStatus: 409,
+      });
+      const start = await requestJson(baseUrl, "/v1/safety/recovery/start", {
+        headers: continuation,
+        body: startRecovery,
+        expectedStatus: 200,
+      });
+      const pending = start.body.data;
+      assert.equal(pending.state, "RECOVERY_PENDING");
+      assert.equal(pending.revision, active.revision + 1);
+      assert.ok(pending.recovery_ref);
+      const duplicate = await requestJson(
+        baseUrl,
+        "/v1/safety/recovery/start",
+        {
+          headers: continuation,
+          body: startRecovery,
+          expectedStatus: 200,
+        },
+      );
+      assert.deepEqual(duplicate.body.data, pending);
+      await requestJson(baseUrl, "/v1/daily/today", {
+        authorization: authA,
+        expectedStatus: 409,
+      });
+      const confirmRecovery = {
+        command_ref: "ai013-recovery-confirm-001",
+        expected_safety_revision: pending.revision,
+        recovery_action_version: recoveryVersion,
+        recovery_ref: pending.recovery_ref,
+      };
+      const clear = await requestJson(baseUrl, "/v1/safety/recovery/confirm", {
+        headers: continuation,
+        body: confirmRecovery,
+        expectedStatus: 200,
+      });
+      assert.equal(clear.body.data.state, "CLEAR");
+      assert.equal(clear.body.data.revision, pending.revision + 1);
+      assert.equal(clear.body.data.safety_continuation_token, undefined);
+      await requestJson(baseUrl, "/v1/safety/current", {
+        headers: continuation,
+        expectedStatus: 401,
+      });
+      const confirmed = await requestJson(
+        baseUrl,
+        "/v1/safety/recovery/confirm",
+        {
+          authorization: authA,
+          body: confirmRecovery,
+          expectedStatus: 200,
+        },
+      );
+      assert.deepEqual(confirmed.body.data, clear.body.data);
 
       maintenanceApplication = await apiBootstrap.createApiApplication(
         runtimeConfig.loadRuntimeConfig({

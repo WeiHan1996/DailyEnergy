@@ -20,5 +20,14 @@
     title="先把注意力放回现实里的安全"
     trusted-person-label="{{trustedPersonLabel}}"
     bind:resource="openResource"
-  ></de-safety-screen>
+  >
+    <view wx:if="{{recoveryLabel}}" class="safety-recovery">
+      <view>{{recoveryCopy}}</view>
+      <button bindtap="recover" disabled="{{recoveryBusy}}" loading="{{recoveryBusy}}">{{recoveryLabel}}</button>
+    </view>
+    <view wx:if="{{recoveryError}}" aria-live="polite" class="safety-recovery">
+      <view>暂时无法核实状态。你仍可以联系现实帮助。</view>
+      <button bindtap="refreshSafety" disabled="{{recoveryBusy}}">刷新安全响应</button>
+    </view>
+  </de-safety-screen>
 </view>

@@ -146,7 +146,18 @@ export interface MatterListEnvelope {
   readonly productDate: string;
 }
 
+export interface AI013Api {
+  getSafetyCurrent(): Promise<SafetyView>;
+  startSafetyRecovery(
+    input: components["schemas"]["SafetyRecoveryStartRequest"],
+  ): Promise<SafetyView>;
+  confirmSafetyRecovery(
+    input: components["schemas"]["SafetyRecoveryConfirmRequest"],
+  ): Promise<SafetyView>;
+}
+
 export interface C003Api {
+  getSafetyCurrent?: AI013Api["getSafetyCurrent"];
   acceptConsent(input: {
     readonly commandRef: string;
     readonly noticeVersion: string;
@@ -2093,8 +2104,39 @@ export function createMiniappApi(
   C014Api &
   C015Api &
   AI008Api &
-  AI010Api {
+  AI010Api &
+  AI013Api {
   let sessionToken: string | undefined;
+  let safetyToken: string | undefined;
+
+  async function requestSafety(
+    path: string,
+    body?:
+      | components["schemas"]["SafetyRecoveryStartRequest"]
+      | components["schemas"]["SafetyRecoveryConfirmRequest"],
+  ): Promise<SafetyView> {
+    const response = await network.request({
+      ...(body === undefined ? {} : { body: body as StorageValue }),
+      headers: {
+        ...headers(sessionToken, body?.command_ref),
+        ...(safetyToken === undefined
+          ? {}
+          : { "X-Safety-Continuation": safetyToken }),
+      },
+      method: body === undefined ? "GET" : "POST",
+      path,
+    });
+    const parsed = successData(response.data, response.statusCode);
+    const view = projectSafetyView(parsed.data);
+    if (view === undefined) {
+      throw new MiniappApiError("CONTRACT_VIOLATION", 0, false);
+    }
+    safetyToken =
+      view.state === "CLEAR"
+        ? undefined
+        : (view.safety_continuation_token ?? safetyToken);
+    return view;
+  }
 
   const api: C003Api &
     C004Api &
@@ -2106,7 +2148,13 @@ export function createMiniappApi(
     C014Api &
     C015Api &
     AI008Api &
-    AI010Api = {
+    AI010Api &
+    AI013Api = {
+    getSafetyCurrent: () => requestSafety("/v1/safety/current"),
+    startSafetyRecovery: (input) =>
+      requestSafety("/v1/safety/recovery/start", input),
+    confirmSafetyRecovery: (input) =>
+      requestSafety("/v1/safety/recovery/confirm", input),
     async submitStyleCalibration(input): Promise<ProfileEnvelope> {
       const response = await network.request({
         body: {
@@ -2135,6 +2183,7 @@ export function createMiniappApi(
       const parsed = successData(response.data, response.statusCode);
       const session = sessionView(parsed.data);
       sessionToken = session.session_token;
+      safetyToken = session.safety_continuation_token;
       return Object.freeze({ productDate: parsed.productDate, session });
     },
 
