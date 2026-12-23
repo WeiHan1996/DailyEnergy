@@ -17,6 +17,7 @@ Page({
   data: {
     ...safetyPageContent(undefined),
     actionFailed: false,
+    useLocalServices: false,
     recoveryBusy: false,
     recoveryError: false,
     recoveryLabel: "",
@@ -62,7 +63,7 @@ Page({
       recovery?.kind === "RECOVERY_ACTION" &&
       (view.state === "ACTIVE" || view.recovery_ref !== undefined);
     this.setData({
-      ...safetyPageContent(view),
+      ...safetyPageContent(view, this.data.useLocalServices),
       recoveryCopy: ready ? recovery.copy : "",
       recoveryError: false,
       recoveryLabel: ready
@@ -70,6 +71,13 @@ Page({
           ? "了解这些现实求助方式，稍后继续"
           : "返回普通功能"
         : "",
+    });
+  },
+  toggleResourceRegion() {
+    const useLocalServices = !this.data.useLocalServices;
+    this.setData({
+      useLocalServices,
+      ...safetyPageContent(currentOverlay, useLocalServices),
     });
   },
   async recover() {
@@ -126,7 +134,9 @@ Page({
   ) {
     const { ref, copy = false } = event.detail;
     const context = getMiniappAppContext();
-    const selected = resourceAction(currentOverlay, ref ?? "", copy);
+    const selected = this.data.useLocalServices
+      ? undefined
+      : resourceAction(currentOverlay, ref ?? "", copy);
     if (selected === undefined) {
       this.setData({ actionFailed: ref !== undefined });
       return;

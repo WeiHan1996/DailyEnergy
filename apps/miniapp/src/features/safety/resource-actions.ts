@@ -62,7 +62,10 @@ export function resourceAction(
   }
 }
 
-export function safetyPageContent(view: SafetyView | undefined) {
+export function safetyPageContent(
+  view: SafetyView | undefined,
+  useLocalServices = false,
+) {
   const blocks = view?.state === "CLEAR" ? [] : (view?.blocks ?? []);
   const copy = (kind: Overlay["blocks"][number]["kind"]) =>
     blocks.find((block) => block.kind === kind)?.copy;
@@ -77,13 +80,15 @@ export function safetyPageContent(view: SafetyView | undefined) {
       }));
 
   return {
-    emergencyActions: actions("EMERGENCY_RESOURCE"),
-    supportActions: actions("SUPPORT_RESOURCE"),
+    emergencyActions: useLocalServices ? [] : actions("EMERGENCY_RESOURCE"),
+    supportActions: useLocalServices ? [] : actions("SUPPORT_RESOURCE"),
     message: copy("DIRECT_ACKNOWLEDGEMENT") ?? "这里先停止今日能量和普通建议。",
     immediateLabel:
       copy("IMMEDIATE_ACTION") ??
       "如果你或他人正面临立即危险，请使用所在地的紧急服务，或在需要医疗急救时前往最近的急诊。",
-    emergencyLabel: copy("EMERGENCY_RESOURCE") ?? "请使用你所在地的紧急服务。",
+    emergencyLabel:
+      (useLocalServices ? undefined : copy("EMERGENCY_RESOURCE")) ??
+      "请使用你所在地的紧急服务。",
     trustedPersonLabel:
       copy("TRUSTED_PERSON") ??
       "如果可以，请联系一位你信任的人，请对方陪在你身边或帮你联系现实帮助。",
