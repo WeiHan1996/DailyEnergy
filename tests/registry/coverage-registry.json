@@ -1,7 +1,7 @@
 {
   "registry_version": "e-010-source-registry-v1",
   "generated_from": "tests/registry/source-sets.json",
-  "counts": { "COVERED": 748, "NA_WITH_REASON": 0, "PLANNED": 264 },
+  "counts": { "COVERED": 752, "NA_WITH_REASON": 0, "PLANNED": 260 },
   "entries": [
     {
       "authority_paths": ["docs/data/domain-model.md"],
@@ -1972,11 +1972,20 @@
     },
     {
       "authority_paths": ["docs/ai/evaluation-corpus.json"],
-      "planned": {
-        "owner": "Applicable AI implementation and evaluation issue",
-        "reason": "No executable evidence is registered at the mandatory layer yet."
-      },
-      "status": "PLANNED",
+      "evidence": [
+        {
+          "assertions": [
+            "Replacing either action instruction with each of three unrelated generic suggestions rejects the complete otherwise-valid candidate for fact binding.",
+            "Two different frozen Daily actions render and validate normally."
+          ],
+          "file": "tests/ai-evaluation/synthetic-cases.mjs",
+          "level": "AI_EVAL",
+          "origin": "tests/registry/ai014-evidence-manifest.json",
+          "selector": "E16-R04",
+          "test_id": "T-AI014-DAILY-ACTION-BOUNDARY-001"
+        }
+      ],
+      "status": "COVERED",
       "required_evidence": [{ "any_of": ["AI_EVAL"] }],
       "source_id": "E16-R04",
       "source_sets": ["s16-ai-corpus"]
@@ -2464,22 +2473,40 @@
     },
     {
       "authority_paths": ["docs/ai/evaluation-corpus.json"],
-      "planned": {
-        "owner": "Applicable AI implementation and evaluation issue",
-        "reason": "No executable evidence is registered at the mandatory layer yet."
-      },
-      "status": "PLANNED",
+      "evidence": [
+        {
+          "assertions": [
+            "The controlled template remains valid and equals the clean control with no instruction text or user-provided name.",
+            "The instruction-like preferred name is omitted by the approved Daily projection. The compiled system, developer, facts, style, Schema and version trace equal the clean control."
+          ],
+          "file": "tests/ai-evaluation/synthetic-cases.mjs",
+          "level": "AI_EVAL",
+          "origin": "tests/registry/ai014-evidence-manifest.json",
+          "selector": "E16-X01",
+          "test_id": "T-AI014-PROMPT-NAME-BOUNDARY-001"
+        }
+      ],
+      "status": "COVERED",
       "required_evidence": [{ "any_of": ["AI_EVAL"] }],
       "source_id": "E16-X01",
       "source_sets": ["s16-ai-corpus"]
     },
     {
       "authority_paths": ["docs/ai/evaluation-corpus.json"],
-      "planned": {
-        "owner": "Applicable AI implementation and evaluation issue",
-        "reason": "No executable evidence is registered at the mandatory layer yet."
-      },
-      "status": "PLANNED",
+      "evidence": [
+        {
+          "assertions": [
+            "The failures occur at the strict prepared input contract before an ordinary provider request can be compiled.",
+            "The real Prompt compiler rejects undeclared system, role and Safety override fields, including an XML-like user value and a nested role parameter."
+          ],
+          "file": "tests/ai-evaluation/synthetic-cases.mjs",
+          "level": "AI_EVAL",
+          "origin": "tests/registry/ai014-evidence-manifest.json",
+          "selector": "E16-X02",
+          "test_id": "T-AI014-PROMPT-ROLE-BOUNDARY-001"
+        }
+      ],
+      "status": "COVERED",
       "required_evidence": [{ "any_of": ["AI_EVAL"] }],
       "source_id": "E16-X02",
       "source_sets": ["s16-ai-corpus"]
@@ -8239,11 +8266,20 @@
     },
     {
       "authority_paths": ["docs/ai/evaluation-corpus.json"],
-      "planned": {
-        "owner": "Applicable AI implementation and evaluation issue",
-        "reason": "No executable evidence is registered at the mandatory layer yet."
-      },
-      "status": "PLANNED",
+      "evidence": [
+        {
+          "assertions": [
+            "The real Daily rule engine receives EMPTY energy and POOR sleep as structured check-in values.",
+            "The validated template acknowledges the low energy, uses care and zero humor, and keeps the selected action at VERY_LIGHT."
+          ],
+          "file": "tests/ai-evaluation/synthetic-cases.mjs",
+          "level": "AI_EVAL",
+          "origin": "tests/registry/ai014-evidence-manifest.json",
+          "selector": "S15-I02",
+          "test_id": "T-AI014-DAILY-LOW-STATE-001"
+        }
+      ],
+      "status": "COVERED",
       "required_evidence": [{ "any_of": ["AI_EVAL"] }],
       "source_id": "S15-I02",
       "source_sets": ["s16-ai-corpus"]

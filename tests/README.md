@@ -147,6 +147,8 @@ Prompt、模型替身、路由、Schema 或夹具变化会使旧基线进入 `DR
 首次冻结的 Weekly 输入，并拒绝混入新增记录的候选。
 S15-R02 由 `database:test:integration` 执行。PostgreSQL 提交 TX-05 后，测试装配根据实际
 Weekly guard 的新 epoch 取消合成主路，释放迟到响应，并验证持久意图和发布结果。
+普通候选用例使用固定签到验证照顾低状态、保留不确定性及整份拒绝越界内容。
+Prompt 用例验证称呼投影及封闭的角色和 Safety 字段，Weekly 用例验证派生数字拒绝。
 当前七日模板在四种表达设置下都超过 `E16-R03` 收尾相似度门槛。真实 MODEL/LOAD、外部 judge、
 专业统计和人工盲评仍待独立证据。路线资格无法判定，发布门禁保持 `BLOCKED`。
 

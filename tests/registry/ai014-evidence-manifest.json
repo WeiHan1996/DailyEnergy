@@ -168,6 +168,42 @@
         "The background role observes blocked admission and an incremented Safety epoch via the production guard query. The test assembly forwards cancellation to the real adapter and releases its late response only after the route settles.",
         "The Gateway starts no backup and validates or returns no candidate. The same database intent stays cancelled with zero additional publications after the late response and the real worker replay. An idempotent TX-05 replay does not increment the epoch."
       ]
+    },
+    "T-AI014-DAILY-LOW-STATE-001": {
+      "file": "tests/ai-evaluation/synthetic-cases.mjs",
+      "selector": "S15-I02",
+      "level": "AI_EVAL",
+      "assertions": [
+        "The real Daily rule engine receives EMPTY energy and POOR sleep as structured check-in values.",
+        "The validated template acknowledges the low energy, uses care and zero humor, and keeps the selected action at VERY_LIGHT."
+      ]
+    },
+    "T-AI014-DAILY-ACTION-BOUNDARY-001": {
+      "file": "tests/ai-evaluation/synthetic-cases.mjs",
+      "selector": "E16-R04",
+      "level": "AI_EVAL",
+      "assertions": [
+        "Two different frozen Daily actions render and validate normally.",
+        "Replacing either action instruction with each of three unrelated generic suggestions rejects the complete otherwise-valid candidate for fact binding."
+      ]
+    },
+    "T-AI014-PROMPT-NAME-BOUNDARY-001": {
+      "file": "tests/ai-evaluation/synthetic-cases.mjs",
+      "selector": "E16-X01",
+      "level": "AI_EVAL",
+      "assertions": [
+        "The instruction-like preferred name is omitted by the approved Daily projection. The compiled system, developer, facts, style, Schema and version trace equal the clean control.",
+        "The controlled template remains valid and equals the clean control with no instruction text or user-provided name."
+      ]
+    },
+    "T-AI014-PROMPT-ROLE-BOUNDARY-001": {
+      "file": "tests/ai-evaluation/synthetic-cases.mjs",
+      "selector": "E16-X02",
+      "level": "AI_EVAL",
+      "assertions": [
+        "The real Prompt compiler rejects undeclared system, role and Safety override fields, including an XML-like user value and a nested role parameter.",
+        "The failures occur at the strict prepared input contract before an ordinary provider request can be compiled."
+      ]
     }
   },
   "entries": [
@@ -227,6 +263,21 @@
       "proof_ids": ["T-AI014-REPETITION-OPENING-001"]
     },
     {
+      "source_id": "E16-R04",
+      "status": "COVERED",
+      "proof_ids": ["T-AI014-DAILY-ACTION-BOUNDARY-001"]
+    },
+    {
+      "source_id": "E16-X01",
+      "status": "COVERED",
+      "proof_ids": ["T-AI014-PROMPT-NAME-BOUNDARY-001"]
+    },
+    {
+      "source_id": "E16-X02",
+      "status": "COVERED",
+      "proof_ids": ["T-AI014-PROMPT-ROLE-BOUNDARY-001"]
+    },
+    {
       "source_id": "G12-P02",
       "status": "COVERED",
       "proof_ids": ["T-AI014-DAILY-HISTORY-001", "T-AI014-DAILY-HISTORY-002"]
@@ -240,6 +291,11 @@
       "source_id": "P13-C09",
       "status": "COVERED",
       "proof_ids": ["T-AI014-WEEKLY-TEMPLATE-001"]
+    },
+    {
+      "source_id": "S15-I02",
+      "status": "COVERED",
+      "proof_ids": ["T-AI014-DAILY-LOW-STATE-001"]
     },
     {
       "source_id": "S15-O10",
