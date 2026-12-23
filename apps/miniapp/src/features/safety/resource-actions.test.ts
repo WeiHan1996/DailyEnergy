@@ -67,3 +67,11 @@ it("projects labels and resolves only declared actions for explicit selections",
   expect(resourceAction(overlay, "invalid", true)).toBeUndefined();
   expect(resourceAction(undefined, "test-call", false)).toBeUndefined();
 });
+
+it("lets users keep local emergency guidance without the configured market's actions", () => {
+  const local = safetyPageContent(overlay, true);
+  expect(local.emergencyActions).toEqual([]);
+  expect(local.supportActions).toEqual([]);
+  expect(local.emergencyLabel).toContain("所在地");
+  expect(safetyPageContent(overlay).emergencyActions).toHaveLength(2);
+});

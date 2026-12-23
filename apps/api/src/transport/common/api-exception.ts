@@ -235,6 +235,13 @@ export const API_ERROR_CATALOG = {
     retryable: false,
     status: HttpStatus.CONFLICT,
   },
+  SAFETY_RECOVERY_PRECONDITION: {
+    category: "SAFETY",
+    message: "安全响应已更新，请查看当前求助说明。",
+    messageKey: "error.safety_recovery_precondition",
+    retryable: false,
+    status: HttpStatus.CONFLICT,
+  },
   SAFETY_OVERLAY: {
     category: "SAFETY",
     message: "当前普通流程已暂停，请先查看现实帮助。",

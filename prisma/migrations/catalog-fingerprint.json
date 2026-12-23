@@ -2,7 +2,7 @@
   "version": 1,
   "algorithm": "sha256",
   "schema": "daily_energy",
-  "catalogSha256": "7609e6c74fa409eebf15e460528381c8bdf027a9d3d61e2c3a515a58b8356b55",
+  "catalogSha256": "b87cd409299583ddf8cae1e4c04728131a47975817e38e912d34386e93e247c5",
   "sections": {
     "schemas": {
       "count": 1,
@@ -38,7 +38,7 @@
     },
     "functions": {
       "count": 92,
-      "sha256": "4860133a9f13d447e067c7086a07f6fcbb5f68102c6b75ec926b595c713e25b3"
+      "sha256": "316b28aadfcf5315d44a8f9564217d9be45e2368078c80afc4f01cbe9eba1781"
     },
     "schemaAcl": {
       "count": 9,

@@ -4,17 +4,24 @@
 - **最后更新**：2026-12-23
 - **当前阶段**：Phase 3 — AI 陪伴层
 - **当前任务**：AI-013 — 实现高风险固定响应与资源动作
-- **任务状态**：Blocked（第二段平台验收，合成数据开发）
+- **任务状态**：Blocked（第二、三段平台验收，合成数据开发）
 - **任务 Profile**：`security`
-- **工作分支**：`agent/ai013-resource-actions`，基于 `main@e9e6ade`
+- **工作分支**：`agent/ai013-recovery`，叠加第二段，最终基线为 `main@e9e6ade`
 - **任务 Issue**：[AI-013 Issue #86](https://github.com/WeiHan1996/DailyEnergy/issues/86)
-- **当前 PR**：[第二段 Draft PR #231](https://github.com/WeiHan1996/DailyEnergy/pull/231)。第一段 [#230](https://github.com/WeiHan1996/DailyEnergy/pull/230) 已合并。
+- **当前 PR**：[第三段 Draft PR #232](https://github.com/WeiHan1996/DailyEnergy/pull/232)，叠加[第三段 Draft PR #233](https://github.com/WeiHan1996/DailyEnergy/pull/233)。第二段 [#231](https://github.com/WeiHan1996/DailyEnergy/pull/231) 已合并，第一段 [#230](https://github.com/WeiHan1996/DailyEnergy/pull/230) 已合并。
 - **上一完成任务**：AI-012 Done，完成输入分类、受限事务和四入口接线的合成开发验证。真实分类器与专业评测仍待验收。
 - **依赖边界**：AI-012 与 E-004 均已完成。Daily v2 仍为 STAGED，Daily/Weekly v1 继续无记忆。
-- **下一动作**：第二段执行全量门禁并建立 Draft PR。微信开发者工具需重新登录本项目后验证资源操作、失败与离线路由。第三段按顺序在第二段代码基线上实现，平台证据通过后依次合并。
+- **下一动作**：微信开发者工具需重新登录本项目后验证 SAFE-001 资源操作、失败、离线、返回和两步恢复。第二、三段在各自自动门禁和平台证据通过后依次合并。
 - **验收后下一项**：[AI-014 自动人格评价](https://github.com/WeiHan1996/DailyEnergy/issues/81) 保持 Planned，依赖及真实模型评测授权届时再核对。
 - **环境边界**：`DEV_LITE_ACCEPTED / LOCAL_SYNTHETIC_OBJECT_ONLY / REAL_USER_DATA_PROHIBITED / PRODUCTION_INELIGIBLE`
 - **Phase Gate 结论**：`GO_FOR_PHASE_3_DEVELOPMENT / PRODUCTION_AND_RC_NO_GO`。C-015 #68 的生产、隐私和法律证据独立阻塞，未授权真实 provider、真实用户、RC、生产或 Alpha。
+
+## 2026-12-23 AI-013 第三段合成实现
+
+- 已接通 `GET /safety/current`、两步恢复和 SAFE-001 最小启动投影。合成 API 装配复用受限角色，不把 Safety 读取权限扩大给普通角色。续读凭证只保存进程内哈希，绑定账户、Safety epoch 和 15 分钟期限。过期、清除、删除、新触发和进程重启均使原凭证失效。
+- 恢复使用显式命令、幂等键、当前修订、固定动作版本和第一步回执。重复高风险触发回到 ACTIVE；第二步只解除产品覆盖，并交回 SYS-001。受限回执跟随首次 CLEAR 后 30 天清理。
+- 已登记 S15-D05、S20-S02、S20-S03 的合成数据库与 HTTP 证据。合计 731/1012 COVERED、281 PLANNED。依赖微信实际展示、资源交互或专业评审的条目仍待证据。
+- 当前使用本地合成服务装配。专业文案、真实地区资源、微信平台验收及生产授权保持独立状态。第二段 [Draft PR #231](https://github.com/WeiHan1996/DailyEnergy/pull/231) 最终提交 `5791b6b` 的 [CI 51236896724](https://github.com/WeiHan1996/DailyEnergy/actions/runs/51236896724) 11/11，需先达到平台门禁。
 
 ## 2026-12-23 AI-013 第一段合并与第二段交接
 

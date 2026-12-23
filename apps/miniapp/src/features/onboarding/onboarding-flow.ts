@@ -66,7 +66,7 @@ export class OnboardingCoordinator {
   #consentBusy = false;
   #onboardingBusy = false;
   #productDate?: string;
-  #safetyView?: NonNullable<MiniappApiError["safetyView"]>;
+  #safetyView: MiniappApiError["safetyView"];
 
   public constructor(
     private readonly login: LoginPort,
@@ -87,6 +87,24 @@ export class OnboardingCoordinator {
         code: login.code,
       });
       await this.#activateProductDate(session.productDate);
+      if (this.api.getSafetyCurrent !== undefined) {
+        try {
+          const view = await this.api.getSafetyCurrent();
+          if (view.state !== "CLEAR") {
+            this.#safetyView = view;
+            return route("safety", "SAFETY_CONTROL_REQUIRED");
+          }
+          this.#safetyView = undefined;
+        } catch (error) {
+          if (!(
+            error instanceof MiniappApiError &&
+            error.code === "FEATURE_DISABLED" &&
+            session.session.safety_continuation_token === undefined
+          )) {
+            throw error;
+          }
+        }
+      }
       if (session.session.safety_continuation_token !== undefined) {
         return route("safety", "SAFETY_CONTROL_REQUIRED");
       }

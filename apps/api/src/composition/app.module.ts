@@ -45,6 +45,8 @@ import {
   UNAVAILABLE_EVENING_SAFETY_GATE,
   UNAVAILABLE_EVENING_SAFETY_STORE,
 } from "../evening/evening-safety.js";
+import { SafetyService } from "../safety/safety.service.js";
+import { SafetyController } from "../transport/public/safety.controller.js";
 import { createSafetyInputAdapter } from "../safety/safety-input.js";
 import {
   developmentPreferredNameCodec,
@@ -108,14 +110,12 @@ import {
   READINESS_CHECKS,
   RUNTIME_CONFIG,
   SAFETY_CONTINUATION_VERIFIER,
+  SAFETY_RECOVERY_STORE,
   SHUTDOWN_DRAIN_HOOKS,
   TELEMETRY_RUNTIME,
   WECHAT_CODE_EXCHANGE,
 } from "./tokens.js";
-import {
-  DENY_ALL_AUDIENCE_VERIFIER,
-  DENY_ALL_SAFETY_CONTINUATION_VERIFIER,
-} from "./types.js";
+import { DENY_ALL_AUDIENCE_VERIFIER } from "./types.js";
 
 @Module({})
 export class ApiModule {
@@ -258,11 +258,20 @@ export class ApiModule {
           composition.overrides?.adminAudienceVerifier ??
           DENY_ALL_AUDIENCE_VERIFIER,
       },
+      SafetyService,
+      ...(composition.overrides?.safetyRecoveryStore === undefined
+        ? []
+        : [
+            {
+              provide: SAFETY_RECOVERY_STORE,
+              useValue: composition.overrides.safetyRecoveryStore,
+            },
+          ]),
       {
         provide: SAFETY_CONTINUATION_VERIFIER,
-        useValue:
-          composition.overrides?.safetyContinuationVerifier ??
-          DENY_ALL_SAFETY_CONTINUATION_VERIFIER,
+        inject: [SafetyService],
+        useFactory: (safety: SafetyService) =>
+          composition.overrides?.safetyContinuationVerifier ?? safety,
       },
       {
         provide: READINESS_CHECKS,
@@ -324,6 +333,7 @@ export class ApiModule {
         WeeklyController,
         HealthController,
         PublicController,
+        SafetyController,
         SupportController,
       ],
       module: ApiModule,
