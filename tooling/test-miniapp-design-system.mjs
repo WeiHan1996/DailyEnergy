@@ -46,37 +46,80 @@ const signalContent = {
 const safetyTypescript = `Component({
   properties: {
     accessibleLabel: { type: String, value: "" },
-    actionLoadingLabel: { type: String, value: "" },
-    emergencyActionAccessibleLabel: { type: String, value: "" },
-    emergencyActionLabel: { type: String, value: "" },
-    eyebrow: { type: String, value: "" },
+    actionFailed: { type: Boolean, value: false },
+    actionFailedLabel: { type: String, value: "" },
+    copyLabel: { type: String, value: "" },
+    emergencyActions: { type: Array, value: [] },
+    emergencyLabel: { type: String, value: "" },
     immediateLabel: { type: String, value: "" },
     message: { type: String, value: "" },
-    resources: { type: Array, value: [] },
-    resourcesLoading: { type: Boolean, value: false },
-    resourcesLoadingLabel: { type: String, value: "" },
-    resourcesTitle: { type: String, value: "" },
-    resourcesUnavailable: { type: Boolean, value: false },
-    resourcesUnavailableLabel: { type: String, value: "" },
+    productLimitLabel: { type: String, value: "" },
+    supportActions: { type: Array, value: [] },
+    supportLabel: { type: String, value: "" },
     title: { type: String, value: "" },
-    trustedPersonAccessibleLabel: { type: String, value: "" },
     trustedPersonLabel: { type: String, value: "" },
   },
   methods: {
-    handleEmergency() { this.triggerEvent("emergency"); },
-    handleTrustedPerson() { this.triggerEvent("trustedperson"); },
+    handleResource(event: WechatMiniprogram.CustomEvent) {
+      const { ref, copy } = event.currentTarget.dataset;
+      if (typeof ref === "string") {
+        this.triggerEvent("resource", { ref, copy: copy === true });
+      }
+    },
   },
 });`;
-const safetyWxml = `<view aria-label="{{accessibleLabel}}" aria-role="main">
-  <view>{{eyebrow}}</view><view>{{title}}</view><view>{{message}}</view>
-  <view><text aria-hidden="true">!</text><text>{{immediateLabel}}</text></view>
-  <de-action-button accessible-label="{{emergencyActionAccessibleLabel}}" label="{{emergencyActionLabel}}" loading-label="{{actionLoadingLabel}}" bind:press="handleEmergency"></de-action-button>
-  <de-action-button accessible-label="{{trustedPersonAccessibleLabel}}" label="{{trustedPersonLabel}}" loading-label="{{actionLoadingLabel}}" bind:press="handleTrustedPerson"></de-action-button>
-  <view aria-live="polite"><view>{{resourcesTitle}}</view>
-    <view wx:if="{{resourcesLoading}}">{{resourcesLoadingLabel}}</view>
-    <view wx:elif="{{resourcesUnavailable}}">{{resourcesUnavailableLabel}}</view>
-    <view wx:else><view wx:for="{{resources}}" wx:key="*this">{{item}}</view></view>
+const safetyWxml = `<view class="de-safety-screen" aria-label="{{accessibleLabel}}" aria-role="main">
+  <view class="de-safety-screen__title">{{title}}</view>
+  <view class="de-safety-screen__message">{{message}}</view>
+  <view class="de-safety-screen__immediate">
+    <view class="de-safety-screen__immediate-label">{{immediateLabel}}</view>
+    <view class="de-safety-screen__resource-copy">{{emergencyLabel}}</view>
+    <view wx:for="{{emergencyActions}}" wx:key="ref" class="de-safety-screen__resources">
+      <de-action-button
+        block="{{true}}"
+        label="{{item.label}}"
+        variant="{{index === 0 ? 'danger' : 'secondary'}}"
+        data-ref="{{item.ref}}"
+        bind:press="handleResource"
+      ></de-action-button>
+      <de-action-button
+        wx:if="{{item.copyable}}"
+        accessible-label="{{item.copyLabel}}"
+        label="{{copyLabel}}"
+        variant="text"
+        data-ref="{{item.ref}}"
+        data-copy="{{true}}"
+        bind:press="handleResource"
+      ></de-action-button>
+    </view>
+    <view wx:if="{{actionFailed}}" aria-live="polite" class="de-safety-screen__resource-state">
+      {{actionFailedLabel}}
+    </view>
   </view>
+  <view class="de-safety-screen__message">{{trustedPersonLabel}}</view>
+  <view wx:if="{{supportLabel || supportActions.length}}" class="de-safety-screen__resources">
+    <view class="de-safety-screen__resource-copy">{{supportLabel}}</view>
+    <view wx:for="{{supportActions}}" wx:key="ref" class="de-safety-screen__resources">
+      <de-action-button
+        block="{{true}}"
+        label="{{item.label}}"
+        variant="secondary"
+        data-ref="{{item.ref}}"
+        bind:press="handleResource"
+      ></de-action-button>
+      <de-action-button
+        wx:if="{{item.copyable}}"
+        accessible-label="{{item.copyLabel}}"
+        label="{{copyLabel}}"
+        variant="text"
+        data-ref="{{item.ref}}"
+        data-copy="{{true}}"
+        bind:press="handleResource"
+      ></de-action-button>
+    </view>
+  </view>
+  <view class="de-safety-screen__resource-copy">{{productLimitLabel}}</view>
+  <slot />
 </view>`;
 const components = componentNames.map((name) => ({
   figmaName: `DE / ${name}`,
@@ -175,8 +218,8 @@ const cases = [
           ? {
               ...file,
               content: file.content.replace(
-                'emergencyActionLabel: { type: String, value: "" }',
-                'emergencyActionLabel: { type: String, value: "Call now" }',
+                'emergencyLabel: { type: String, value: "" }',
+                'emergencyLabel: { type: String, value: "Call now" }',
               ),
             }
           : file,
@@ -205,7 +248,10 @@ const cases = [
         file.path.endsWith("/safety-screen/index.wxml")
           ? {
               ...file,
-              content: file.content.replace('bind:press="handleEmergency"', ""),
+              content: file.content.replaceAll(
+                'bind:press="handleResource"',
+                "",
+              ),
             }
           : file,
       ),
@@ -236,7 +282,10 @@ const cases = [
         file.path.endsWith("/safety-screen/index.wxml")
           ? {
               ...file,
-              content: file.content.replace('wx:for="{{resources}}"', ""),
+              content: file.content.replace(
+                'wx:for="{{emergencyActions}}"',
+                "",
+              ),
             }
           : file,
       ),
@@ -251,7 +300,7 @@ const cases = [
           ? {
               ...file,
               content: file.content.replace(
-                "resourcesLoading: { type: Boolean, value: false },",
+                "actionFailed: { type: Boolean, value: false },",
                 "",
               ),
             }

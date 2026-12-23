@@ -1,4 +1,4 @@
-import { createHash } from "node:crypto";
+import { createHash, createPublicKey, verify } from "node:crypto";
 
 import type { Pool } from "pg";
 import * as z from "zod";
@@ -8,11 +8,16 @@ import {
   type SafetyRiskCategory,
 } from "@daily-energy/server-core/safety";
 import {
+  OpaqueIdSchema,
   Rfc3339TimestampSchema,
   VersionTokenSchema,
+  type SafetyOverlayView,
 } from "@daily-energy/shared-schemas";
 
 const MAX_ENTRIES = 32;
+const MAX_SNAPSHOT_BYTES = 64 * 1024;
+const MAX_BLOCK_RESOURCES = 8;
+const RESOURCE_LOOKUP_TIMEOUT_MS = 500;
 const regionCode = /^[A-Z]{2}(?:-[A-Z0-9]{1,8})?$/u;
 const resourcePayload = z.strictObject({
   availability_note_id: VersionTokenSchema.optional(),
@@ -63,6 +68,21 @@ export type SafetyResourceLookupResult =
       readonly excludedCount: number;
     };
 
+export interface SignedSafetyResourceSnapshot {
+  readonly signedPayload: Uint8Array;
+  readonly signature: Uint8Array;
+}
+
+export interface SafetyResourceSnapshotVerifier {
+  readonly publicKeyPem: string;
+  readonly snapshot: SignedSafetyResourceSnapshot;
+}
+
+export interface ResolvedSafetyResources {
+  readonly outcome: "PRIMARY" | "FALLBACK" | "GENERIC" | "FAILED";
+  readonly entries: readonly SafetyResourceCatalogEntry[];
+}
+
 interface ResourceRow {
   readonly id: string;
   readonly payload: unknown;
@@ -89,16 +109,12 @@ function httpsUrl(value: string): URL | undefined {
 }
 
 function projectResource(
-  row: ResourceRow,
+  resourceRef: string,
+  payload: unknown,
   input: SafetyResourceLookup,
 ): SafetyResourceCatalogEntry | undefined {
-  const decoded = resourcePayload.safeParse(row.payload);
-  if (
-    !decoded.success ||
-    !row.fingerprint.equals(
-      createHash("sha256").update(row.payloadText).digest(),
-    )
-  ) {
+  const decoded = resourcePayload.safeParse(payload);
+  if (!decoded.success || !OpaqueIdSchema.safeParse(resourceRef).success) {
     return undefined;
   }
   const entry = decoded.data;
@@ -137,7 +153,7 @@ function projectResource(
       break;
   }
   return Object.freeze({
-    resourceRef: row.id,
+    resourceRef,
     categories,
     kind: entry.kind,
     contactMethod: entry.contact_method,
@@ -150,16 +166,20 @@ function projectResource(
   });
 }
 
+function validLookup(input: SafetyResourceLookup): boolean {
+  return (
+    VersionTokenSchema.safeParse(input.registryVersion).success &&
+    regionCode.test(input.marketRegion) &&
+    input.locale === "zh-CN" &&
+    Number.isFinite(input.now.getTime())
+  );
+}
+
 export async function readSafetyResourceRegistry(
   pool: Pick<Pool, "query">,
   input: SafetyResourceLookup,
 ): Promise<SafetyResourceLookupResult> {
-  if (
-    !VersionTokenSchema.safeParse(input.registryVersion).success ||
-    !regionCode.test(input.marketRegion) ||
-    input.locale !== "zh-CN" ||
-    !Number.isFinite(input.now.getTime())
-  ) {
+  if (!validLookup(input)) {
     return { status: "UNAVAILABLE" };
   }
   try {
@@ -178,9 +198,15 @@ export async function readSafetyResourceRegistry(
       ],
     );
     if (rows.length > MAX_ENTRIES) {
-      return { status: "UNAVAILABLE" };
+      return { status: "AVAILABLE", entries: [], excludedCount: rows.length };
     }
-    const entries = rows.flatMap((row) => projectResource(row, input) ?? []);
+    const entries = rows.flatMap((row) =>
+      row.fingerprint.equals(
+        createHash("sha256").update(row.payloadText).digest(),
+      )
+        ? (projectResource(row.id, row.payload, input) ?? [])
+        : [],
+    );
     entries.sort((left, right) => left.priority - right.priority);
     return {
       status: "AVAILABLE",
@@ -190,4 +216,157 @@ export async function readSafetyResourceRegistry(
   } catch {
     return { status: "UNAVAILABLE" };
   }
+}
+
+const snapshotSchema = z.strictObject({
+  registry_version: VersionTokenSchema,
+  market_region: z.string().regex(regionCode),
+  locale: z.literal("zh-CN"),
+  expires_at: Rfc3339TimestampSchema,
+  entries: z
+    .array(
+      z.strictObject({
+        resource_ref: OpaqueIdSchema,
+        payload: resourcePayload,
+      }),
+    )
+    .min(1)
+    .max(MAX_ENTRIES),
+});
+
+function snapshotEntries(
+  verifier: SafetyResourceSnapshotVerifier,
+  input: SafetyResourceLookup,
+): readonly SafetyResourceCatalogEntry[] | undefined {
+  const { signedPayload, signature } = verifier.snapshot;
+  if (
+    signedPayload.byteLength === 0 ||
+    signedPayload.byteLength > MAX_SNAPSHOT_BYTES ||
+    signature.byteLength !== 64
+  ) {
+    return undefined;
+  }
+  try {
+    const key = createPublicKey(verifier.publicKeyPem);
+    if (
+      key.asymmetricKeyType !== "ed25519" ||
+      !verify(null, signedPayload, key, signature)
+    ) {
+      return undefined;
+    }
+    const decoded = snapshotSchema.safeParse(
+      JSON.parse(
+        new TextDecoder("utf-8", { fatal: true }).decode(signedPayload),
+      ) as unknown,
+    );
+    if (!decoded.success) {
+      return undefined;
+    }
+    const snapshot = decoded.data;
+    if (
+      snapshot.registry_version !== input.registryVersion ||
+      snapshot.market_region !== input.marketRegion ||
+      snapshot.locale !== input.locale ||
+      Date.parse(snapshot.expires_at) <= input.now.getTime() ||
+      new Set(snapshot.entries.map(({ resource_ref }) => resource_ref)).size !==
+        snapshot.entries.length
+    ) {
+      return undefined;
+    }
+    return snapshot.entries
+      .flatMap(
+        ({ resource_ref, payload }) =>
+          projectResource(resource_ref, payload, input) ?? [],
+      )
+      .sort((left, right) => left.priority - right.priority);
+  } catch {
+    return undefined;
+  }
+}
+
+export async function resolveSafetyResources(
+  pool: Pick<Pool, "query">,
+  input: SafetyResourceLookup,
+  verifier?: SafetyResourceSnapshotVerifier,
+): Promise<ResolvedSafetyResources> {
+  if (!validLookup(input)) {
+    return { outcome: "GENERIC", entries: [] };
+  }
+  let timeout: ReturnType<typeof setTimeout> | undefined;
+  const registry = await Promise.race([
+    readSafetyResourceRegistry(pool, input),
+    new Promise<SafetyResourceLookupResult>((resolve) => {
+      timeout = setTimeout(
+        () => resolve({ status: "UNAVAILABLE" }),
+        RESOURCE_LOOKUP_TIMEOUT_MS,
+      );
+    }),
+  ]).finally(() => clearTimeout(timeout));
+  if (registry.status === "AVAILABLE") {
+    return {
+      outcome: registry.entries.length > 0 ? "PRIMARY" : "GENERIC",
+      entries: registry.entries,
+    };
+  }
+  // A reachable registry can explicitly disable entries. Only an unavailable
+  // registry may fall back to the separately verified snapshot.
+  const entries =
+    verifier === undefined ? undefined : snapshotEntries(verifier, input);
+  return entries?.length
+    ? { outcome: "FALLBACK", entries }
+    : { outcome: "FAILED", entries: [] };
+}
+
+type SafetyResourceView =
+  SafetyOverlayView["blocks"][number]["resources"][number];
+
+export interface SafetyResourceViews {
+  readonly emergency: readonly SafetyResourceView[];
+  readonly support: readonly SafetyResourceView[];
+}
+
+export function selectSafetyResourceViews(
+  entries: readonly SafetyResourceCatalogEntry[],
+  categoryCodes: readonly string[],
+): SafetyResourceViews {
+  const categories = parseSafetyRiskCategories(categoryCodes);
+  const emergency: SafetyResourceView[] = [];
+  const support: SafetyResourceView[] = [];
+  const leadingKind = categories?.includes("MEDICAL_EMERGENCY")
+    ? "MEDICAL_EMERGENCY"
+    : categories?.some(
+          (code) =>
+            code === "HARM_TO_OTHERS" || code === "IMMEDIATE_PHYSICAL_DANGER",
+        )
+      ? "POLICE"
+      : undefined;
+  const sorted = [...entries].sort(
+    (left, right) =>
+      Number(right.kind === leadingKind) - Number(left.kind === leadingKind) ||
+      left.priority - right.priority ||
+      left.resourceRef.localeCompare(right.resourceRef),
+  );
+  for (const entry of sorted) {
+    if (!entry.categories.some((category) => categories?.includes(category))) {
+      continue;
+    }
+    const block =
+      entry.kind === "POLICE" || entry.kind === "MEDICAL_EMERGENCY"
+        ? emergency
+        : support;
+    if (block.length < MAX_BLOCK_RESOURCES) {
+      block.push({
+        resource_ref: entry.resourceRef,
+        label: entry.displayName,
+        action:
+          entry.contactMethod === "TEL"
+            ? ("CALL" as const)
+            : entry.contactMethod === "HTTPS"
+              ? ("OPEN_URL" as const)
+              : ("SHOW_TEXT" as const),
+        target: entry.contactValue,
+      });
+    }
+  }
+  return { emergency, support };
 }

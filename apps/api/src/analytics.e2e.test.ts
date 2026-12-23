@@ -18,7 +18,16 @@ const fixedNow = new Date("2026-08-30T08:00:00.000Z");
 
 class RecordingAnalyticsStore implements AnalyticsAggregateStore {
   readonly deltas: ClientAggregateDelta[] = [];
+  readonly safetyDeltas: Parameters<
+    NonNullable<AnalyticsAggregateStore["publishSafetyResourceActions"]>
+  >[0][] = [];
   fail = false;
+
+  public async publishSafetyResourceActions(
+    input: (typeof this.safetyDeltas)[number],
+  ): Promise<void> {
+    this.safetyDeltas.push(input);
+  }
 
   public async publishClientSignalDelta(
     input: ClientAggregateDelta,
@@ -86,6 +95,43 @@ const signal = {
   scene_code: "CHANNEL_LANDING",
   surface_version_bucket: "LANDING_V1",
 } as const;
+
+it("aggregates explicit Safety action attempts only by action type", async () => {
+  const store = new RecordingAnalyticsStore();
+  const application = await app(store);
+  const endpoint = () =>
+    request(application.getHttpServer()).post(
+      "/v1/analytics/safety-resource-actions",
+    );
+  for (const field of [
+    "target",
+    "region",
+    "risk_category",
+    "account_ref",
+    "connected",
+  ]) {
+    await endpoint()
+      .send({ action_type: "CALL", [field]: "synthetic" })
+      .expect(400);
+  }
+  await endpoint().send({ action_type: "CONNECTED" }).expect(400);
+  for (let count = 0; count < 9; count += 1) {
+    await endpoint().send({ action_type: "CALL" }).expect(202);
+  }
+  await endpoint().send({ action_type: "COPY" }).expect(202);
+  expect(store.safetyDeltas).toEqual([]);
+  await endpoint().send({ action_type: "CALL" }).expect(202);
+  expect(store.deltas).toEqual([]);
+  expect(store.safetyDeltas).toEqual([
+    {
+      actionType: "CALL",
+      environment: "TEST",
+      eventCountDelta: 10,
+      generatedAt: fixedNow,
+      productDate: "2026-08-30",
+    },
+  ]);
+});
 
 describe("C-015 first-party analytics signal endpoint", () => {
   it("keeps sub-k counts in memory and publishes only after the tenth signal", async () => {

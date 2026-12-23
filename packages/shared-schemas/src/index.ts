@@ -115,12 +115,15 @@ export {
   MetricReportV1Schema,
   MetricStatusValues,
   ResearchMetricIdValues,
+  SafetyResourceActionRequestSchema,
+  SafetyResourceActionTypeValues,
 } from "./analytics.js";
 export type {
   AnalyticsEnvironment,
   AnalyticsEventName,
   AnalyticsPlane,
   AnalyticsProjectionV1,
+  SafetyResourceActionRequest,
   AnonymousDailyAggregateV1,
   ClientAnalyticsSignalAcceptedView,
   ClientAnalyticsSignalRequest,

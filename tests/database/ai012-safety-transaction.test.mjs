@@ -344,11 +344,41 @@ test(
       await t.test(
         "AI-013 fixed plan replay and generic fallback",
         async () => {
+          const resourceId = randomUUID();
+          const resource = {
+            categories: ["MEDICAL_EMERGENCY"],
+            contact_method: "SYSTEM_ACTION",
+            contact_value: "SYNTHETIC_ACTION",
+            display_name: "合成医疗资源",
+            emergency_priority: 1,
+            kind: "MEDICAL_EMERGENCY",
+            review_due_at: new Date(activatedAt.getTime() + hour).toISOString(),
+            reviewed_at: then.toISOString(),
+            rollback_registry_version: "synthetic-resources-v0",
+            source_checked_at: then.toISOString(),
+            source_publisher: "synthetic-publisher",
+            source_url: "https://resources.example.invalid/source",
+          };
+          await admin.query(
+            `INSERT INTO daily_energy.system_safety_resource_entry
+              (id,"registryVersion","entryCode","regionCode","localeCode",
+               "contentPayload","contentFingerprint",state)
+             VALUES ($1,'synthetic-resources-v1','medical','CN','zh-CN',
+               $2::jsonb,sha256(convert_to(($2::jsonb)::text,'UTF8')),'ACTIVE')`,
+            [resourceId, JSON.stringify(resource)],
+          );
           const candidate = await PostgresEveningSafetyStore.connect({
             applicationName: "ai013-fixed-response",
             connectionString: urls.safety,
             expectedDatabaseRole: "daily_energy_safety",
             fixedResponseMode: "SYNTHETIC_CANDIDATE",
+            syntheticResources: {
+              registryVersion: "synthetic-resources-v1",
+              marketRegion: "CN",
+              locale: "zh-CN",
+              allowedHttpsHosts: [],
+              allowedSystemActions: ["SYNTHETIC_ACTION"],
+            },
           });
           resources.push(() => candidate.close());
           const subject = await seedAccount(admin);
@@ -386,13 +416,36 @@ test(
             [subject.id],
           );
           assert.deepEqual(plan.blockIds, blockIds);
-          assert.deepEqual(plan.resourceEntryRefs, []);
+          assert.deepEqual(plan.resourceEntryRefs, [resourceId]);
+          assert.deepEqual(
+            view.blocks.find(({ kind }) => kind === "EMERGENCY_RESOURCE")
+              .resources,
+            [
+              {
+                resource_ref: resourceId,
+                label: "合成医疗资源",
+                action: "SHOW_TEXT",
+                target: "SYNTHETIC_ACTION",
+              },
+            ],
+          );
           assert.equal(plan.viewVersion, view.response_bundle_version);
           assert.equal(plan.responseVersion, view.response_bundle_version);
           assert.deepEqual(await candidate.activate(input), {
             status: "DUPLICATE",
             view,
           });
+          const expiredReplay = await candidate.activate({
+            ...input,
+            now: new Date(resource.review_due_at),
+          });
+          assert.equal(expiredReplay.status, "DUPLICATE");
+          assert.equal(expiredReplay.view.state, "ACTIVE");
+          assert.ok(
+            expiredReplay.view.blocks.every(
+              ({ resources }) => resources.length === 0,
+            ),
+          );
 
           const defaultReplay = await safety.activate(input);
           assert.equal(defaultReplay.status, "DUPLICATE");

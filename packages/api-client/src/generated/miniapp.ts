@@ -1,12 +1,15 @@
 // @generated
 // generator: daily-energy-contract-codegen/1.0.0
-// source-fingerprint: sha256:cdbb550d2426c2116e3410049df31532e9c9f4c765b2f85b03f0247bed94d7ef
+// source-fingerprint: sha256:5bd99c83d9d26a4f587f6f41fd7e29aa38401743d4d4a667e94bf2e40f03fa1c
 // do not edit; run `pnpm codegen`.
 
 export const MINIAPP_CONTRACT_SOURCE_FINGERPRINT =
-  "sha256:cdbb550d2426c2116e3410049df31532e9c9f4c765b2f85b03f0247bed94d7ef";
+  "sha256:5bd99c83d9d26a4f587f6f41fd7e29aa38401743d4d4a667e94bf2e40f03fa1c";
 
 export interface paths {
+  "/analytics/safety-resource-actions": {
+    post: operations["submitSafetyResourceAction"];
+  };
   "/analytics/signals": {
     post: operations["submitAnalyticsSignal"];
   };
@@ -1606,6 +1609,9 @@ export interface components {
       command_ref: components["schemas"]["CommandRef"];
       expected_safety_revision: components["schemas"]["PositiveRevision"];
       recovery_action_version: components["schemas"]["VersionToken"];
+    };
+    SafetyResourceActionRequest: {
+      action_type: "CALL" | "OPEN_LINK" | "COPY" | "OTHER";
     };
     SafetyResourceView: {
       action: "CALL" | "OPEN_URL" | "SHOW_TEXT";
@@ -4506,6 +4512,46 @@ export interface operations {
       };
     };
   };
+  submitSafetyResourceAction: {
+    parameters?: {
+      header?: {
+        "Accept-Language"?: "zh-CN";
+        "X-Request-Id"?: components["schemas"]["RequestId"];
+      };
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["SafetyResourceActionRequest"];
+      };
+    };
+    responses: {
+      "202": {
+        content: {
+          "application/json": components["schemas"]["ApiSuccessAnalyticsSignal"];
+        };
+      };
+      "400": {
+        content: {
+          "application/json": components["schemas"]["ApiErrorBody"];
+        };
+      };
+      "422": {
+        content: {
+          "application/json": components["schemas"]["ApiErrorBody"];
+        };
+      };
+      "429": {
+        content: {
+          "application/json": components["schemas"]["ApiErrorBody"];
+        };
+      };
+      "503": {
+        content: {
+          "application/json": components["schemas"]["ApiErrorBody"];
+        };
+      };
+    };
+  };
   submitStyleCalibration: {
     parameters: {
       header: {
@@ -5164,6 +5210,10 @@ export const MINIAPP_OPERATIONS = {
   submitAnalyticsSignal: { method: "POST", path: "/v1/analytics/signals" },
   submitCheckin: { method: "POST", path: "/v1/daily/checkin/submit" },
   submitFeedback: { method: "POST", path: "/v1/support/feedback" },
+  submitSafetyResourceAction: {
+    method: "POST",
+    path: "/v1/analytics/safety-resource-actions",
+  },
   submitStyleCalibration: {
     method: "POST",
     path: "/v1/profile/style-calibration",

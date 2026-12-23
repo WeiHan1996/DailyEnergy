@@ -80,6 +80,10 @@
     {
       "name": "20261223000000_ai012_safety_transaction",
       "sha256": "9b8f108da60914752e7eef37936dd60893eca86ed43a1990d580ba51cf45ad3e"
+    },
+    {
+      "name": "20261223010000_ai013_safety_resource_actions",
+      "sha256": "d1828b5e3eff0ac6ca8f5909e2646fc1938928604969d25b615d47469ea2dcad"
     }
   ]
 }

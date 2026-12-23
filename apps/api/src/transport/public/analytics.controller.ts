@@ -9,12 +9,17 @@ import {
 } from "@nestjs/common";
 import {
   ClientAnalyticsSignalRequestSchema,
+  SafetyResourceActionRequestSchema,
   type ClientAnalyticsSignalRequest,
+  type SafetyResourceActionRequest,
 } from "@daily-energy/shared-schemas";
 import type { Request } from "express";
 
 import { AnalyticsSignalLimiter } from "../../analytics/analytics-signal-limiter.js";
-import { AnalyticsService } from "../../analytics/analytics.service.js";
+import {
+  AnalyticsService,
+  type AnalyticsSignalServiceResult,
+} from "../../analytics/analytics.service.js";
 import type { RuntimeConfig } from "../../bootstrap/runtime-config.js";
 import { RUNTIME_CONFIG } from "../../composition/tokens.js";
 import { RequestContextStore } from "../common/request-context.js";
@@ -22,6 +27,7 @@ import { ZodValidationPipe } from "../common/zod-validation.pipe.js";
 
 @Controller("v1/analytics")
 export class AnalyticsController {
+  readonly #safetyLimiter = new AnalyticsSignalLimiter();
   public constructor(
     private readonly service: AnalyticsService,
     private readonly limiter: AnalyticsSignalLimiter,
@@ -37,7 +43,22 @@ export class AnalyticsController {
     body: ClientAnalyticsSignalRequest,
   ) {
     this.limiter.consume(request.ip);
-    const result = await this.service.accept(body);
+    return this.#toResponse(await this.service.accept(body));
+  }
+
+  @Post("safety-resource-actions")
+  @HttpCode(HttpStatus.ACCEPTED)
+  public async submitSafetyResourceAction(
+    @Body(new ZodValidationPipe(SafetyResourceActionRequestSchema))
+    body: SafetyResourceActionRequest,
+  ) {
+    this.#safetyLimiter.consume(undefined);
+    return this.#toResponse(
+      await this.service.acceptSafetyResourceAction(body),
+    );
+  }
+
+  #toResponse(result: AnalyticsSignalServiceResult) {
     return {
       data: result.view,
       ok: true as const,
