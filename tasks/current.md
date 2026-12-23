@@ -8,7 +8,7 @@
 - **任务 Profile**：`security`
 - **工作分支**：`agent/ai012-safety-transaction`，基于 `main@e319729`
 - **任务 Issue**：[AI-012 Issue #82](https://github.com/WeiHan1996/DailyEnergy/issues/82)
-- **当前 PR**：待第二阶段验证后创建。
+- **当前 PR**：[Draft PR #228](https://github.com/WeiHan1996/DailyEnergy/pull/228)，收录第二阶段的受限事务、任务抑制与期限证据。
 - **上一完成任务**：AI-011 Done，范围限于七天总结的合成数据开发与确定性验证。真实模型、负载与人工评测未验收。
 - **依赖边界**：AI-001、AI-004、AI-008 均已 Done。Daily v2 仍为 STAGED，Daily/Weekly v1 继续无记忆。
 - **下一动作**：owner 审查 TX-05、资源目录权限、取消和 CLEAR 后期限，随后按获批提交执行合并校验。第三阶段使用合成替身接入四个业务入口并验证普通写入、生成、日志和分析隔离。
@@ -22,6 +22,7 @@
 - 安全状态更新在 account fence 内取消待处理 Weekly、抑制待发送通知，并沿用 Daily 的同步取消和发布守卫。后台消费同一 `SafetyActivated` 可重放。资源目录只允许受限读取，按配置版本、地区、语言、审核有效期及动作白名单投影合成记录。
 - Safety 事件、对应高风险决策和响应计划在首次 CLEAR 后按 30 天到期，旧批次的期限不会随新触发重置。受限 Worker 重查期限和保全状态后小批清除，不更改当前 Safety 状态。合成数据库状态迁移只验证期限，实际恢复命令由 AI-013 交付。
 - S15-D07 和 S15-R03 已登记为 COVERED，共 724/1012 COVERED、288 PLANNED。第三阶段补四入口、跨层日志与分析证明。真实分类器和模型评测、专业审核、真实资源激活和生产授权保持待定。
+- 迁移清单包含 20 项。设置标准函数与触发器声明后，真实 PostgreSQL 目录检查通过，包含 80 张表、38 个触发器和 91 个函数。既有 Weekly 竞态用例验证同步取消，七日核心旅程用例使用 S-15 风险类别后通过。`b8ac24a` 的本地任务门禁为 `automated=PASS / MANUAL_EVIDENCE_REQUIRED`，最终全量门禁与补充证据见 #228。
 
 ## 2026-12-23 AI-012 第一阶段合并与第二阶段交接
 
