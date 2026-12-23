@@ -347,7 +347,9 @@ test(
         0,
       );
 
+      const gatewayStartedNotBefore = Date.now();
       await dueHandler.afterCommit(firstDue, "WEEKLY_SUMMARY_CLAIMED");
+      const gatewayFinishedNotAfter = Date.now();
       const available = await weekly.get({
         accountId,
         endProductDate: "2026-08-24",
@@ -382,8 +384,7 @@ test(
                   invocation."retentionScope"::text AS "retentionScope",
                   octet_length(invocation."planFingerprint") AS "planFingerprintBytes",
                   octet_length(invocation."routeFingerprint") AS "routeFingerprintBytes",
-                  (EXTRACT(EPOCH FROM (invocation."deadlineAt"-invocation."createdAt"))
-                    *1000)::numeric(20,0)::text AS "deadlineWindowMs",
+                  invocation."deadlineAt",
                   (EXTRACT(EPOCH FROM (invocation."expiresAt"-invocation."createdAt"))
                     *1000)::numeric(20,0)::text AS "retentionWindowMs"
              FROM app_published_weekly_summary_revision revision
@@ -408,12 +409,11 @@ test(
       assert.equal(firstAudit.retentionScope, "RUNTIME");
       assert.equal(firstAudit.planFingerprintBytes, 32);
       assert.equal(firstAudit.routeFingerprintBytes, 32);
-      // `createdAt` is taken after the Gateway call, so the row proves the
-      // remaining deadline stays inside the 20 s budget rather than an unbounded
-      // one; the retention window is written from the same timestamp.
-      const deadlineWindowMs = Number(firstAudit.deadlineWindowMs);
-      assert.ok(deadlineWindowMs > 0);
-      assert.ok(deadlineWindowMs <= 20_000);
+      // The Gateway freezes its deadline on the Node clock; PostgreSQL timestamps
+      // publication and retention independently.
+      const gatewayAcceptedAt = firstAudit.deadlineAt.getTime() - 20_000;
+      assert.ok(gatewayAcceptedAt >= gatewayStartedNotBefore);
+      assert.ok(gatewayAcceptedAt <= gatewayFinishedNotAfter);
       assert.equal(firstAudit.retentionWindowMs, String(30 * DAY_MS));
 
       // Provider egress is structurally absent: one invocation, no attempt and
