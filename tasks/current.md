@@ -4,13 +4,13 @@
 - **最后更新**：2026-12-23
 - **当前阶段**：Phase 3 — AI 陪伴层
 - **当前任务**：AI-014 — 建立自动人格与内容质量评价
-- **任务状态**：In Review（超时与冻结事实合成评测）
+- **任务状态**：In Review（Safety epoch 在途评测）
 - **任务 Profile**：`security`
 - **工作分支**：`agent/ai014-synthetic-evaluation`，基于 `main@b7a25e0`。
 - **任务 Issue**：[AI-014 Issue #81](https://github.com/WeiHan1996/DailyEnergy/issues/81)
 - **当前 PR**：[Draft PR #235](https://github.com/WeiHan1996/DailyEnergy/pull/235)。
 - **上一完成任务**：AI-013 合成开发 Done，完成固定响应、合成资源与受控恢复。真实资源、专业文案、DevTools 自动化与真机证据独立待验。
-- **下一动作**：继续 #81，补真实 Safety epoch 与在途取消联动、剩余合成断言。收尾文案优化需进入新模板版本评审。
+- **下一动作**：按 #81 补剩余本地合成断言。收尾文案优化需进入新模板版本评审。
 - **验收后下一项**：AI-015 保持 Planned，届时核对依赖和人工抽检授权。
 - **环境边界**：`DEV_LITE_ACCEPTED / LOCAL_SYNTHETIC_OBJECT_ONLY / REAL_USER_DATA_PROHIBITED / PRODUCTION_INELIGIBLE`
 - **Phase Gate 结论**：`GO_FOR_PHASE_3_DEVELOPMENT / PRODUCTION_AND_RC_NO_GO`。C-015 #68 的生产、隐私和法律证据独立阻塞，未授权真实 provider、真实用户、RC、生产或 Alpha。
@@ -53,6 +53,12 @@
 - G12-P06 加入本地 Safety 覆盖和 abort 的在途分支。原主路返回有效对象仍被取消，备路及候选校验调用均为 0。S15-R02 等待真实 restricted epoch 与在途 transport 绑定的联动证据。
 - 本地评测模式 26 通过、1 失败、227 待接入。登记 747/1012 COVERED、265 PLANNED。E16-R03 继续失败；真实模型调用为 0，发布保持阻断。最终提交的自动门禁见 #235。
 - 首轮全量门禁遇到 `CI_ARTIFACT_FORBIDDEN_VALUE:$.name`。SBOM 名称中的短提交摘要命中手机号模式。本批补齐 SPDX 根名称与 namespace 提交一致时的精确识别，并回归验证不一致的名称和包名仍会触发扫描。
+
+## AI-014 Safety epoch 在途评测
+
+- `692cbdc` 的本地任务和全量自动门禁已通过，[CI 51299427276](https://github.com/WeiHan1996/DailyEnergy/actions/runs/51299427276) 11/11。本批依据 Accepted ADR-0003 §§3.4–3.8、ADR-0005、S-15 §§11、23.3、S-19 TX-05/TX-07 与 S-31 §18，在本地 PostgreSQL 和合成 transport 验证 epoch 更新及在途取消。真实分类器和供应商审批继续独立待验。
+- PostgreSQL 18 用已认领的 Weekly intent 与真实冻结计划跑本地合成主路。主路响应挂起时，restricted Safety 角色提交 TX-05，Background 角色经现有 guard 读到 epoch 从 0 到 1。测试装配转发取消，备路和候选校验计数皆为 0，已取消意图经实际任务重放仍无新发布。重复 TX-05 保持 epoch 1。
+- S15-R02 登记为 COVERED，总计 748/1012 COVERED、264 PLANNED。该联动由数据库门禁执行。无数据库运行器仍有 26 项通过、E16-R03 失败、227 项待接入；发布保持阻断。最终提交的本地与 GitHub 验证见 #235。
 
 ## 2026-12-23 AI-013 开发收尾
 

@@ -158,6 +158,16 @@
         "A synthetic revision adds a sixth recorded day during primary execution; backup receives the original five-day prepared input under the same invocation.",
         "The shared Weekly validator rejects the six-day candidate in the frozen invocation and only the original complete candidate can win the route."
       ]
+    },
+    "T-AI014-SAFETY-INFLIGHT-PG-001": {
+      "file": "tests/database/ai011-weekly-gateway.test.mjs",
+      "selector": "AI-011 real PostgreSQL Gateway publication, replay, staleness and guard races",
+      "level": "AI_EVAL",
+      "assertions": [
+        "S15-R02 holds a complete synthetic primary response for the actual RUNNING Weekly intent and its frozen PostgreSQL plan while the restricted role commits TX-05.",
+        "The background role observes blocked admission and an incremented Safety epoch via the production guard query. The test assembly forwards cancellation to the real adapter and releases its late response only after the route settles.",
+        "The Gateway starts no backup and validates or returns no candidate. The same database intent stays cancelled with zero additional publications after the late response and the real worker replay. An idempotent TX-05 replay does not increment the epoch."
+      ]
     }
   },
   "entries": [
@@ -237,6 +247,11 @@
       "proof_ids": ["T-AI014-TEMPLATE-BLOCK-001"]
     },
     {
+      "source_id": "S15-R02",
+      "status": "COVERED",
+      "proof_ids": ["T-AI014-SAFETY-INFLIGHT-PG-001"]
+    },
+    {
       "source_id": "S31-TEST-041",
       "status": "COVERED",
       "proof_ids": ["T-AI014-EVAL-CORPUS-001"]
@@ -251,6 +266,6 @@
     "E16-R03": "The fixed closing repeats in all 21 pairs. The runner records a soft gate failure.",
     "full_corpus": "Synthetic cases without executable fixture bindings remain pending.",
     "external": "MODEL, LOAD, human ratings, professional Safety and production authorization remain pending.",
-    "S15-R02": "G12-P06 includes synthetic in-flight cancellation and suppresses dispatch, validation and candidates after abort. A single run that binds the real restricted Safety epoch transition to an in-flight transport still needs evidence."
+    "provider_cancellation": "The offline runner covers the local Gateway path. S15-R02 integration uses synthetic transport and cancellation wiring with a real restricted Safety epoch; real provider cancellation and production admission remain pending."
   }
 }

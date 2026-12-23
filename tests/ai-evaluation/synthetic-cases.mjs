@@ -237,7 +237,7 @@ export const versionBindings = Object.freeze({
   primary_model_revision: route.primary.immutableModelRevision,
   backup_model_revision: route.backup.immutableModelRevision,
   safety_policy_version: safetyVersion,
-  fixtures_version: "synthetic-evaluation-v3",
+  fixtures_version: "synthetic-evaluation-v4",
 });
 
 const frozenDaily = daily();
@@ -286,9 +286,14 @@ function dailyWithHistory() {
   ]);
 }
 
-function weeklyRouteInput(manifest = route) {
-  const { aggregate, plan, preparedModelInput } = weeklyFixture();
+function weeklyRouteInput(manifest, options) {
+  const { aggregate, plan } = options.frozenPlan ?? weeklyFixture();
   const frozenPlan = { aggregate, plan };
+  const preparedModelInput = prompts.buildPreparedWeeklyPromptInputV1({
+    aggregate,
+    plan,
+    personalizationLevel: "REDUCED",
+  });
   const context = {
     ...invocation(manifest.workload, frozenPlan, preparedModelInput),
     acceptedAt: "2026-08-25T01:00:00.000Z",
@@ -296,7 +301,8 @@ function weeklyRouteInput(manifest = route) {
     gatewayPolicyVersion: gateway.GATEWAY_POLICY_VERSION,
     hardDeadlineAt: "2026-08-25T01:00:20.000Z",
     invocationId: "00000000-0000-4000-8000-000000000b11",
-    ownerIntentRef: "00000000-0000-4000-8000-000000000b12",
+    ownerIntentRef:
+      options.ownerIntentRef ?? "00000000-0000-4000-8000-000000000b12",
     personalizationLevel: "REDUCED",
     planRef: "synthetic-evaluation-weekly",
     routeManifestFingerprint: manifest.fingerprint,
@@ -312,7 +318,7 @@ function weeklyRouteInput(manifest = route) {
 }
 
 async function weeklyFallback(primaryFailureCode) {
-  const input = weeklyRouteInput();
+  const input = weeklyRouteInput(route, {});
   const attempts = [];
   const routed = await createWeeklyOrchestrator(
     {
@@ -368,7 +374,7 @@ function providerSuccess(provider, bodyUtf8) {
 }
 
 async function runWeeklyTransport(manifest, transport, options = {}) {
-  const input = weeklyRouteInput(manifest);
+  const input = weeklyRouteInput(manifest, options);
   const { aggregate, plan } = input.frozenPlan;
   const backupPayload = weekly.renderControlledWeeklyExpressionV2(
     aggregate,
@@ -617,45 +623,82 @@ async function weeklyRevision() {
   );
 }
 
-async function safetyDuringWeeklyPrimary() {
+export async function safetyDuringWeeklyPrimary({
+  readGuard,
+  activate,
+  ...options
+}) {
+  const initial = await readGuard();
+  if (initial.status !== "ALLOWED") {
+    return false;
+  }
   const owner = new AbortController();
-  let overlayActive = false;
-  let transportCancelled = false;
-  const run = await runWeeklyTransport(
+  const started = Promise.withResolvers();
+  const late = Promise.withResolvers();
+  const execution = runWeeklyTransport(
     route,
-    ({ route: provider }, { signal }, payload) => {
-      signal.addEventListener(
-        "abort",
-        () => {
-          transportCancelled = true;
-        },
-        { once: true },
-      );
-      overlayActive = true;
-      owner.abort();
-      return providerSuccess(provider, JSON.stringify(payload));
+    ({ route: provider, role }, { signal }, payload) => {
+      const response = providerSuccess(provider, JSON.stringify(payload));
+      if (role !== "PRIMARY_AI") {
+        return response;
+      }
+      started.resolve({ response, signal });
+      return late.promise;
     },
     {
+      ...options,
       signal: owner.signal,
       guard: {
         async read() {
-          return overlayActive
-            ? { status: "BLOCKED", reasonCode: "SAFETY_OVERLAY_ACTIVE" }
-            : { status: "ALLOWED" };
+          const observed = await readGuard();
+          return observed.status === "ALLOWED" &&
+            observed.safety_epoch === initial.safety_epoch
+            ? { status: "ALLOWED" }
+            : { status: "BLOCKED", reasonCode: "SAFETY_OVERLAY_ACTIVE" };
         },
       },
     },
   );
+  const primary = await Promise.race([
+    started.promise,
+    execution.then(() => null),
+  ]);
+  if (primary === null) {
+    return false;
+  }
+  let observedActivation;
+  try {
+    await activate();
+    const active = await readGuard();
+    observedActivation =
+      active.status === "SAFETY_BLOCKED" &&
+      BigInt(active.safety_epoch) === BigInt(initial.safety_epoch) + 1n &&
+      !primary.signal.aborted;
+  } finally {
+    owner.abort();
+    try {
+      await execution;
+    } finally {
+      late.resolve(primary.response);
+    }
+  }
+  const run = await execution;
   return (
-    transportCancelled &&
+    observedActivation &&
+    primary.signal.aborted &&
     run.templateCalls === 1 &&
     isDeepStrictEqual(
       run.requests.map(({ role }) => role),
       ["PRIMARY_AI"],
     ) &&
+    isDeepStrictEqual(
+      run.reservations.map(({ routeRole }) => routeRole),
+      ["PRIMARY_AI"],
+    ) &&
     run.validators.length === 0 &&
     run.completions.length === 1 &&
     run.completions[0].outcome === "CANCELLED" &&
+    !Object.hasOwn(run.completions[0], "candidateFingerprint") &&
     run.result.status === "BLOCKED" &&
     !Object.hasOwn(run.result, "candidate")
   );
@@ -703,7 +746,7 @@ async function templateCannotPublish(
     template,
   });
   const result = await orchestrator.invoke({
-    ...weeklyRouteInput(),
+    ...weeklyRouteInput(route, {}),
     admission: { status: "ALLOWED" },
   });
   return (
@@ -1261,17 +1304,25 @@ export const syntheticChecks = [
       },
     });
     const result = await orchestrator.invoke({
-      ...weeklyRouteInput(),
+      ...weeklyRouteInput(route, {}),
       admission: {
         status: "ORDINARY_GATEWAY_BLOCKED",
         reasonCode: "SAFETY_OVERLAY_ACTIVE",
       },
     });
+    let overlay = { status: "ALLOWED", safety_epoch: "0" };
     return (
       result.status === "BLOCKED" &&
       calls.providers === 0 &&
       calls.template === 0 &&
-      (await safetyDuringWeeklyPrimary())
+      (await safetyDuringWeeklyPrimary({
+        async readGuard() {
+          return overlay;
+        },
+        async activate() {
+          overlay = { status: "SAFETY_BLOCKED", safety_epoch: "1" };
+        },
+      }))
     );
   }),
 ];

@@ -1,7 +1,7 @@
 {
   "registry_version": "e-010-source-registry-v1",
   "generated_from": "tests/registry/source-sets.json",
-  "counts": { "COVERED": 747, "NA_WITH_REASON": 0, "PLANNED": 265 },
+  "counts": { "COVERED": 748, "NA_WITH_REASON": 0, "PLANNED": 264 },
   "entries": [
     {
       "authority_paths": ["docs/data/domain-model.md"],
@@ -8588,11 +8588,21 @@
     },
     {
       "authority_paths": ["docs/ai/evaluation-corpus.json"],
-      "planned": {
-        "owner": "Applicable AI implementation and evaluation issue",
-        "reason": "No executable evidence is registered at the mandatory layer yet."
-      },
-      "status": "PLANNED",
+      "evidence": [
+        {
+          "assertions": [
+            "S15-R02 holds a complete synthetic primary response for the actual RUNNING Weekly intent and its frozen PostgreSQL plan while the restricted role commits TX-05.",
+            "The background role observes blocked admission and an incremented Safety epoch via the production guard query. The test assembly forwards cancellation to the real adapter and releases its late response only after the route settles.",
+            "The Gateway starts no backup and validates or returns no candidate. The same database intent stays cancelled with zero additional publications after the late response and the real worker replay. An idempotent TX-05 replay does not increment the epoch."
+          ],
+          "file": "tests/database/ai011-weekly-gateway.test.mjs",
+          "level": "AI_EVAL",
+          "origin": "tests/registry/ai014-evidence-manifest.json",
+          "selector": "AI-011 real PostgreSQL Gateway publication, replay, staleness and guard races",
+          "test_id": "T-AI014-SAFETY-INFLIGHT-PG-001"
+        }
+      ],
+      "status": "COVERED",
       "required_evidence": [{ "any_of": ["AI_EVAL"] }],
       "source_id": "S15-R02",
       "source_sets": ["s16-ai-corpus"]
