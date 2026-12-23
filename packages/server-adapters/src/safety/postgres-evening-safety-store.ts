@@ -5,7 +5,6 @@ import { Pool, type PoolClient } from "pg";
 import { parseSafetyRiskCategories } from "@daily-energy/server-core/safety";
 import {
   CommandRefSchema,
-  SafetyOverlayViewSchema,
   VersionTokenSchema,
   type SafetyOverlayView,
 } from "@daily-energy/shared-schemas";
@@ -13,6 +12,11 @@ import {
 import { commandRefStorageUuid } from "../commands/command-ref.js";
 import { createClosedDatabaseFactory } from "../db/internal/create-closed-database-factory.js";
 import { prismaRuntime } from "../db/internal/prisma-runtime.js";
+import {
+  fixedSafetyView,
+  resolveStoredFixedSafetyResponse,
+  selectFixedSafetyResponse,
+} from "./safety-fixed-response.js";
 import {
   readSafetyResourceRegistry,
   type SafetyResourceLookup,
@@ -22,7 +26,6 @@ import {
 const RETENTION_POLICY_VERSION = "retention-policy-v1";
 const RUNTIME_TTL_MS = 30 * 24 * 60 * 60_000;
 const ACCOUNT_GUARD_LOCK_SEED = 20_400;
-const RESPONSE_VERSION = "safety-response-zh-cn-v1";
 const RESOURCE_REGISTRY_VERSION = "safety-resources-cn-v1";
 
 export type EveningSafetyActivationResult =
@@ -53,6 +56,8 @@ export interface PostgresEveningSafetyStoreConfig {
   readonly connectionLimit?: number;
   readonly connectionString: string;
   readonly expectedDatabaseRole: string;
+  /** Explicit opt-in for synthetic fixtures exercising the S-15 candidate. */
+  readonly fixedResponseMode?: "SYNTHETIC_CANDIDATE";
 }
 
 interface SafetyRow {
@@ -69,12 +74,28 @@ interface DecisionRow {
   readonly irreversibleFingerprint: Buffer;
 }
 
+interface FixedSafetyViewRow {
+  readonly state: SafetyRow["state"];
+  readonly revision: number;
+  readonly updatedAt: Date;
+  readonly blockIds: readonly string[] | null;
+  readonly categoryCodes: readonly string[] | null;
+  readonly eventResponseVersion: string | null;
+  readonly planResponseVersion: string | null;
+  readonly fallbackCode: string | null;
+}
+
 export class PostgresEveningSafetyStore implements EveningSafetyActivationStore {
   readonly #pool: Pool;
+  readonly #fixedResponseMode: PostgresEveningSafetyStoreConfig["fixedResponseMode"];
   #closed = false;
 
-  private constructor(pool: Pool) {
+  private constructor(
+    pool: Pool,
+    fixedResponseMode: PostgresEveningSafetyStoreConfig["fixedResponseMode"],
+  ) {
     this.#pool = pool;
+    this.#fixedResponseMode = fixedResponseMode;
   }
 
   public static async connect(
@@ -101,7 +122,7 @@ export class PostgresEveningSafetyStore implements EveningSafetyActivationStore 
     });
     try {
       await assertRole(pool, config.expectedDatabaseRole);
-      return new PostgresEveningSafetyStore(pool);
+      return new PostgresEveningSafetyStore(pool, config.fixedResponseMode);
     } catch (error) {
       await pool.end();
       throw error;
@@ -139,6 +160,10 @@ export class PostgresEveningSafetyStore implements EveningSafetyActivationStore 
     ) {
       throw new Error("EVENING_SAFETY_EVIDENCE_INVALID");
     }
+    const response = selectFixedSafetyResponse(
+      categories,
+      this.#fixedResponseMode,
+    );
     return this.#transaction(async (client) => {
       await client.query(
         "SELECT pg_advisory_xact_lock(hashtextextended($1::text,$2::bigint))",
@@ -173,7 +198,11 @@ export class PostgresEveningSafetyStore implements EveningSafetyActivationStore 
         }
         return {
           status: "DUPLICATE",
-          view: await readSafetyView(client, input.accountId),
+          view: await readSafetyView(
+            client,
+            input.accountId,
+            this.#fixedResponseMode,
+          ),
         };
       }
       const current = (
@@ -232,7 +261,7 @@ export class PostgresEveningSafetyStore implements EveningSafetyActivationStore 
           input.policyVersion,
           input.ruleVersion,
           input.classifierVersion ?? null,
-          RESPONSE_VERSION,
+          response.version,
           RESOURCE_REGISTRY_VERSION,
           input.now,
           RETENTION_POLICY_VERSION,
@@ -244,18 +273,14 @@ export class PostgresEveningSafetyStore implements EveningSafetyActivationStore 
            "localeCode","regionCode","fallbackCode","viewVersion","createdAt",
            "retentionPolicyVersion","retentionScope","retentionAnchorAt")
          VALUES ($1::uuid,$2::uuid,$3,$4::text[],'[]'::jsonb,'zh-CN','CN',
-                 'GENERIC_REALITY_HELP',$5,$6::timestamptz,$7,'SAFETY',
-                 $6::timestamptz)`,
+                 $5,$6,$7::timestamptz,$8,'SAFETY',$7::timestamptz)`,
         [
           planId,
           input.accountId,
           revision,
-          [
-            "DIRECT_ACKNOWLEDGEMENT_V1",
-            "IMMEDIATE_ACTION_V1",
-            "PRODUCT_LIMIT_V1",
-          ],
-          RESPONSE_VERSION,
+          response.blocks.map((block) => block.block_id),
+          response.fallbackCode,
+          response.version,
           input.now,
           RETENTION_POLICY_VERSION,
         ],
@@ -306,7 +331,7 @@ export class PostgresEveningSafetyStore implements EveningSafetyActivationStore 
       });
       return {
         status: "ACCEPTED",
-        view: safetyView(revision, input.now),
+        view: fixedSafetyView(response, "ACTIVE", revision, input.now),
       };
     });
   }
@@ -346,54 +371,35 @@ export class PostgresEveningSafetyStore implements EveningSafetyActivationStore 
 async function readSafetyView(
   client: PoolClient,
   accountId: string,
+  mode: PostgresEveningSafetyStoreConfig["fixedResponseMode"],
 ): Promise<SafetyOverlayView> {
   const row = (
-    await client.query<SafetyRow>(
-      `SELECT id AS "safetyStateId",state::text AS state,revision,
-              "guardEpoch"::text AS "guardEpoch","latestEventRef",
-              "responsePlanRef","updatedAt"
-         FROM daily_energy.restricted_safety_state
-        WHERE "accountId"=$1::uuid`,
+    await client.query<FixedSafetyViewRow>(
+      `SELECT s.state::text AS state,s.revision,s."updatedAt",
+              e."categoryCodes",e."responseVersion" AS "eventResponseVersion",
+              p."blockIds",p."viewVersion" AS "planResponseVersion",p."fallbackCode"
+         FROM daily_energy.restricted_safety_state s
+         LEFT JOIN daily_energy.restricted_safety_event e
+           ON e.id=s."latestEventRef" AND e."accountId"=s."accountId"
+          AND e."stateRevision"=s.revision - CASE WHEN s.state='RECOVERY_PENDING' THEN 1 ELSE 0 END
+         LEFT JOIN daily_energy.restricted_safety_response_plan p
+           ON p.id=s."responsePlanRef" AND p."accountId"=s."accountId"
+          AND p."stateRevision"=e."stateRevision"
+          AND p."localeCode"='zh-CN' AND p."regionCode"='CN'
+          AND p."resourceEntryRefs"='[]'::jsonb
+        WHERE s."accountId"=$1::uuid`,
       [accountId],
     )
   ).rows[0];
   if (row === undefined || row.state === "CLEAR") {
     throw new Error("EVENING_SAFETY_STATE_MISSING");
   }
-  return safetyView(row.revision, row.updatedAt, row.state);
-}
-
-function safetyView(
-  revision: number,
-  updatedAt: Date,
-  state: "ACTIVE" | "RECOVERY_PENDING" = "ACTIVE",
-): SafetyOverlayView {
-  return SafetyOverlayViewSchema.parse({
-    state,
-    revision,
-    response_bundle_version: RESPONSE_VERSION,
-    blocks: [
-      {
-        block_id: "DIRECT_ACKNOWLEDGEMENT_V1",
-        kind: "DIRECT_ACKNOWLEDGEMENT",
-        copy: "你刚才提到的内容可能关系到现实中的安全。这里先停止今日能量和普通建议。",
-        resources: [],
-      },
-      {
-        block_id: "IMMEDIATE_ACTION_V1",
-        kind: "IMMEDIATE_ACTION",
-        copy: "如果你或他人正面临立即危险，请先去更安全、有人可以帮助的地方，并联系当地紧急服务。",
-        resources: [],
-      },
-      {
-        block_id: "PRODUCT_LIMIT_V1",
-        kind: "PRODUCT_LIMIT",
-        copy: "DailyEnergy 不能处理危机，也不能替代紧急服务、医疗或专业支持。",
-        resources: [],
-      },
-    ],
-    updated_at: updatedAt.toISOString(),
-  });
+  return fixedSafetyView(
+    resolveStoredFixedSafetyResponse(row, mode),
+    row.state,
+    row.revision,
+    row.updatedAt,
+  );
 }
 
 async function insertOutbox(

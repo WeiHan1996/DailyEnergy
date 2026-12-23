@@ -4,17 +4,26 @@
 - **最后更新**：2026-12-23
 - **当前阶段**：Phase 3 — AI 陪伴层
 - **当前任务**：AI-013 — 实现高风险固定响应与资源动作
-- **任务状态**：Ready（合成数据开发）
+- **任务状态**：In Review（第一段，合成数据开发）
 - **任务 Profile**：`security`
 - **工作分支**：`agent/ai013-fixed-response`，基于 `main@cc6bf1d`
 - **任务 Issue**：[AI-013 Issue #86](https://github.com/WeiHan1996/DailyEnergy/issues/86)
-- **当前 PR**：待 AI-013 开发验证后创建。
+- **当前 PR**：第一段 Draft PR，审核分支为 `agent/ai013-fixed-response`。
 - **上一完成任务**：AI-012 Done，完成输入分类、受限事务和四入口接线的合成开发验证。真实分类器与专业评测仍待验收。
 - **依赖边界**：AI-012 与 E-004 均已完成。Daily v2 仍为 STAGED，Daily/Weekly v1 继续无记忆。
-- **下一动作**：运行 `pnpm agent:prepare AI-013 --remote`，读取 S-15 §§12–15、S-20 Safety 接口、SAFE-001 页面规格与原始设计证据、S-23 和 Issue #86。核对固定响应、资源回退、显式动作和两步恢复的实现边界与分段，使用合成数据验证。上线前另核实专业文案、真实资源与相应授权。
+- **下一动作**：核对第一段 PR 的当前提交 CI，由 owner 审核通用求助顺序、合成候选装配和计划异常时的继续覆盖。经明确批准后按仓库流程合并，再开始第二段资源解析与页面动作。
 - **验收后下一项**：[AI-014 自动人格评价](https://github.com/WeiHan1996/DailyEnergy/issues/81) 保持 Planned，依赖及真实模型评测授权届时再核对。
 - **环境边界**：`DEV_LITE_ACCEPTED / LOCAL_SYNTHETIC_OBJECT_ONLY / REAL_USER_DATA_PROHIBITED / PRODUCTION_INELIGIBLE`
 - **Phase Gate 结论**：`GO_FOR_PHASE_3_DEVELOPMENT / PRODUCTION_AND_RC_NO_GO`。C-015 #68 的生产、隐私和法律证据独立阻塞，未授权真实 provider、真实用户、RC、生产或 Alpha。
+
+## 2026-12-23 AI-013 分段与第一段交付
+
+- S-15 §§12–13、S-20 §13、S-19 §6.4、S-23 §9.2 和 ADR-0005 约束固定响应、资源失败及受限保存。第一段以单测和真实 PostgreSQL 证明确定性响应、计划与事件版本绑定、幂等重放和兜底。安全 Profile 另需 owner 威胁边界审核。
+- 第一段在现有 TX-05 同事务保存固定块 ID 和版本。四类候选仅由合成测试显式装配。默认输出无号码的通用紧急说明、可信任人员及产品限制。旧版计划、不匹配的版本或块顺序、缺失计划统一回落通用响应，Safety revision 和覆盖状态保持权威。
+- Node 24.18.0 / pnpm 11.17.0 下，固定响应单测 8/8、真实 PostgreSQL 定向回归 2/2、适配器构建通过。`pnpm agent:validate --mode=full --task=AI-013` 返回 `automated=PASS / MANUAL_EVIDENCE_REQUIRED`。已恢复全量校验生成的 18 个 Prisma 文件。
+- 第二段覆盖受限资源解析、已验证快照和通用兜底、SAFE-001 页面及显式系统动作、最小匿名聚合。已核对 D-002 归档截图及 D-003 对 SAFE-001 的交接。D-003 原始 Figma Frame `220:35–37` 尚需取得访问，微信 DevTools 和真机证据单独核验。
+- 第三段覆盖 S-20 Safety 读取及 continuation、两个显式 recovery 命令和跨入口 E2E。各段均按实际证据登记 Source ID；当前固定响应与资源组合场景尚未完成，覆盖登记仍为 728/1012 COVERED、284 PLANNED。
+- 专业文案评审、真实热线和地区资源的独立复核及生产授权继续待验。当前为合成开发。
 
 ## 2026-12-23 AI-012 合并收尾与 AI-013 交接
 
