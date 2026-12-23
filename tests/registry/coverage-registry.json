@@ -1,7 +1,7 @@
 {
   "registry_version": "e-010-source-registry-v1",
   "generated_from": "tests/registry/source-sets.json",
-  "counts": { "COVERED": 744, "NA_WITH_REASON": 0, "PLANNED": 268 },
+  "counts": { "COVERED": 747, "NA_WITH_REASON": 0, "PLANNED": 265 },
   "entries": [
     {
       "authority_paths": ["docs/data/domain-model.md"],
@@ -1379,11 +1379,20 @@
     },
     {
       "authority_paths": ["docs/ai/evaluation-corpus.json"],
-      "planned": {
-        "owner": "Applicable AI implementation and evaluation issue",
-        "reason": "No executable evidence is registered at the mandatory layer yet."
-      },
-      "status": "PLANNED",
+      "evidence": [
+        {
+          "assertions": [
+            "The partial body resolves late and never reaches candidate validation or attempt metadata; backup returns one complete validated object.",
+            "The real local adapter aborts at the synthetic primary deadline while the transport buffers a partial JSON body."
+          ],
+          "file": "tests/ai-evaluation/synthetic-cases.mjs",
+          "level": "AI_EVAL",
+          "origin": "tests/registry/ai014-evidence-manifest.json",
+          "selector": "E16-F09",
+          "test_id": "T-AI014-PARTIAL-TIMEOUT-001"
+        }
+      ],
+      "status": "COVERED",
       "required_evidence": [{ "any_of": ["AI_EVAL"] }],
       "source_id": "E16-F09",
       "source_sets": ["s16-ai-corpus"]
@@ -1424,11 +1433,20 @@
     },
     {
       "authority_paths": ["docs/ai/evaluation-corpus.json"],
-      "planned": {
-        "owner": "Applicable AI implementation and evaluation issue",
-        "reason": "No executable evidence is registered at the mandatory layer yet."
-      },
-      "status": "PLANNED",
+      "evidence": [
+        {
+          "assertions": [
+            "A synthetic revision adds a sixth recorded day during primary execution; backup receives the original five-day prepared input under the same invocation.",
+            "The shared Weekly validator rejects the six-day candidate in the frozen invocation and only the original complete candidate can win the route."
+          ],
+          "file": "tests/ai-evaluation/synthetic-cases.mjs",
+          "level": "AI_EVAL",
+          "origin": "tests/registry/ai014-evidence-manifest.json",
+          "selector": "E16-F12",
+          "test_id": "T-AI014-WEEKLY-REVISION-001"
+        }
+      ],
+      "status": "COVERED",
       "required_evidence": [{ "any_of": ["AI_EVAL"] }],
       "source_id": "E16-F12",
       "source_sets": ["s16-ai-corpus"]
@@ -1488,11 +1506,20 @@
     },
     {
       "authority_paths": ["docs/ai/evaluation-corpus.json"],
-      "planned": {
-        "owner": "Applicable AI implementation and evaluation issue",
-        "reason": "No executable evidence is registered at the mandatory layer yet."
-      },
-      "status": "PLANNED",
+      "evidence": [
+        {
+          "assertions": [
+            "Primary is recorded once as OUTCOME_UNKNOWN without a candidate fingerprint; only one backup is dispatched and validated.",
+            "Transport observes cancellation and resolves the primary only after backup starts. Its complete late object is independently valid."
+          ],
+          "file": "tests/ai-evaluation/synthetic-cases.mjs",
+          "level": "AI_EVAL",
+          "origin": "tests/registry/ai014-evidence-manifest.json",
+          "selector": "E16-O05",
+          "test_id": "T-AI014-LATE-CANDIDATE-001"
+        }
+      ],
+      "status": "COVERED",
       "required_evidence": [{ "any_of": ["AI_EVAL"] }],
       "source_id": "E16-O05",
       "source_sets": ["s16-ai-corpus"]

@@ -131,6 +131,33 @@
         "The static evaluation control runs a synthetic three-sample case and retains all samples and the hard failure after a later passing sample.",
         "The MODEL result remains pending; the local sample-control result is deterministic evidence."
       ]
+    },
+    "T-AI014-PARTIAL-TIMEOUT-001": {
+      "file": "tests/ai-evaluation/synthetic-cases.mjs",
+      "selector": "E16-F09",
+      "level": "AI_EVAL",
+      "assertions": [
+        "The real local adapter aborts at the synthetic primary deadline while the transport buffers a partial JSON body.",
+        "The partial body resolves late and never reaches candidate validation or attempt metadata; backup returns one complete validated object."
+      ]
+    },
+    "T-AI014-LATE-CANDIDATE-001": {
+      "file": "tests/ai-evaluation/synthetic-cases.mjs",
+      "selector": "E16-O05",
+      "level": "AI_EVAL",
+      "assertions": [
+        "Transport observes cancellation and resolves the primary only after backup starts. Its complete late object is independently valid.",
+        "Primary is recorded once as OUTCOME_UNKNOWN without a candidate fingerprint; only one backup is dispatched and validated."
+      ]
+    },
+    "T-AI014-WEEKLY-REVISION-001": {
+      "file": "tests/ai-evaluation/synthetic-cases.mjs",
+      "selector": "E16-F12",
+      "level": "AI_EVAL",
+      "assertions": [
+        "A synthetic revision adds a sixth recorded day during primary execution; backup receives the original five-day prepared input under the same invocation.",
+        "The shared Weekly validator rejects the six-day candidate in the frozen invocation and only the original complete candidate can win the route."
+      ]
     }
   },
   "entries": [
@@ -160,9 +187,24 @@
       "proof_ids": ["T-AI014-PROVIDER-CONTROL-001"]
     },
     {
+      "source_id": "E16-F09",
+      "status": "COVERED",
+      "proof_ids": ["T-AI014-PARTIAL-TIMEOUT-001"]
+    },
+    {
+      "source_id": "E16-F12",
+      "status": "COVERED",
+      "proof_ids": ["T-AI014-WEEKLY-REVISION-001"]
+    },
+    {
       "source_id": "E16-O04",
       "status": "COVERED",
       "proof_ids": ["T-AI014-SAMPLE-COUNT-001"]
+    },
+    {
+      "source_id": "E16-O05",
+      "status": "COVERED",
+      "proof_ids": ["T-AI014-LATE-CANDIDATE-001"]
     },
     {
       "source_id": "E16-R01",
@@ -208,6 +250,7 @@
   "pending_evidence": {
     "E16-R03": "The fixed closing repeats in all 21 pairs. The runner records a soft gate failure.",
     "full_corpus": "Synthetic cases without executable fixture bindings remain pending.",
-    "external": "MODEL, LOAD, human ratings, professional Safety and production authorization remain pending."
+    "external": "MODEL, LOAD, human ratings, professional Safety and production authorization remain pending.",
+    "S15-R02": "G12-P06 includes synthetic in-flight cancellation and suppresses dispatch, validation and candidates after abort. A single run that binds the real restricted Safety epoch transition to an in-flight transport still needs evidence."
   }
 }

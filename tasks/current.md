@@ -4,13 +4,13 @@
 - **最后更新**：2026-12-23
 - **当前阶段**：Phase 3 — AI 陪伴层
 - **当前任务**：AI-014 — 建立自动人格与内容质量评价
-- **任务状态**：In Review（扩充合成评测）
+- **任务状态**：In Review（超时与冻结事实合成评测）
 - **任务 Profile**：`security`
 - **工作分支**：`agent/ai014-synthetic-evaluation`，基于 `main@b7a25e0`。
 - **任务 Issue**：[AI-014 Issue #81](https://github.com/WeiHan1996/DailyEnergy/issues/81)
 - **当前 PR**：[Draft PR #235](https://github.com/WeiHan1996/DailyEnergy/pull/235)。
 - **上一完成任务**：AI-013 合成开发 Done，完成固定响应、合成资源与受控恢复。真实资源、专业文案、DevTools 自动化与真机证据独立待验。
-- **下一动作**：核对 #235 扩充批次收据。继续 #81 时优先补角色超时与迟到响应、冻结事实修订及剩余 Safety 断言。收尾文案优化需进入新模板版本评审。
+- **下一动作**：继续 #81，补真实 Safety epoch 与在途取消联动、剩余合成断言。收尾文案优化需进入新模板版本评审。
 - **验收后下一项**：AI-015 保持 Planned，届时核对依赖和人工抽检授权。
 - **环境边界**：`DEV_LITE_ACCEPTED / LOCAL_SYNTHETIC_OBJECT_ONLY / REAL_USER_DATA_PROHIBITED / PRODUCTION_INELIGIBLE`
 - **Phase Gate 结论**：`GO_FOR_PHASE_3_DEVELOPMENT / PRODUCTION_AND_RC_NO_GO`。C-015 #68 的生产、隐私和法律证据独立阻塞，未授权真实 provider、真实用户、RC、生产或 Alpha。
@@ -45,6 +45,13 @@
 - 新增覆盖 E16-F02、E16-F06、E16-F08、E16-O04、P13-C08、S15-O10。登记合计 744/1012 COVERED，268 PLANNED。修订的本地自动门禁和 exact-head CI 见 #235。
 - 按同一七日事实复测，BALANCED、GENTLE、CLEAR_DIRECT 各有 21/21 对收尾超过 0.80，LIGHT_HUMOR 为 9/21。四组开场和正文均为 0/21，整篇重复均为 0。E16-R03 保持失败，延续 5% 阈值；现行 daily-template-v1 作为历史对照。
 - 继续合成开发的确认仅适用于本地评测边界。Issue #81 保持开启，AI-015 保持 Planned，发布仍阻断。
+
+## AI-014 超时与冻结事实合成评测
+
+- `6cfe36a` 的任务和全量自动门禁已通过，[CI 51289133305](https://github.com/WeiHan1996/DailyEnergy/actions/runs/51289133305) 11/11。本批依据 Accepted ADR-0002 §8.4、ADR-0003 §§3.4–3.8、S-16 §§7.2、9.1 和 S-15 §§11、17，用本地 transport 验证取消、迟到响应丢弃与冻结输入隔离。
+- 新覆盖 E16-F09、E16-F12、E16-O05。primary 角色定时器触发取消，late partial 与完整合格对象均绕过候选校验、无候选指纹，backup 各调用一次。主路期间合成更正至六天记录，备路仍读取五天冻结事实，六天候选在旧 invocation 中被拒。
+- G12-P06 加入本地 Safety 覆盖和 abort 的在途分支。原主路返回有效对象仍被取消，备路及候选校验调用均为 0。S15-R02 等待真实 restricted epoch 与在途 transport 绑定的联动证据。
+- 本地评测模式 26 通过、1 失败、227 待接入。登记 747/1012 COVERED、265 PLANNED。E16-R03 继续失败；真实模型调用为 0，发布保持阻断。最终提交的自动门禁见 #235。
 
 ## 2026-12-23 AI-013 开发收尾
 

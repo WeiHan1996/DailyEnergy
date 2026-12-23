@@ -74,10 +74,13 @@ function daily(
   return { facts, plan, preparedModelInput };
 }
 
-function weeklyFixture(sourceRefPrefix = "synthetic-checkin") {
+function weeklyFixture(
+  sourceRefPrefix = "synthetic-checkin",
+  recordedDays = 5,
+) {
   const days = Array.from({ length: 7 }, (_, index) => {
     const product_date = `2026-08-${18 + index}`;
-    return index >= 5
+    return index >= recordedDays
       ? { product_date, source_state: "MISSING" }
       : {
           product_date,
@@ -95,7 +98,7 @@ function weeklyFixture(sourceRefPrefix = "synthetic-checkin") {
     contract: "weekly-source-snapshot",
     days,
     schema_version: "1.0.0",
-    source_fingerprint: "synthetic-week-evaluation-v1",
+    source_fingerprint: `synthetic-week-evaluation-v1-${recordedDays}`,
     window_end_date: date,
     window_id: "synthetic-week-evaluation-v1",
     window_rule_version: "window-v1",
@@ -173,7 +176,7 @@ function providerRoute(role, name) {
   };
 }
 
-const route = gateway.createGatewayRouteManifestV1({
+const routeDefinition = {
   backup: providerRoute("BACKUP_AI", "backup"),
   compatibleOutputSchemaVersions: ["1.0.0"],
   compatiblePromptVersions: [prompts.WEEKLY_PROMPT_VERSION],
@@ -198,6 +201,16 @@ const route = gateway.createGatewayRouteManifestV1({
     templateCompatibilityVersion: prompts.WEEKLY_TEMPLATE_VERSION,
   },
   workload: "WEEKLY_EXPRESSION_V1",
+};
+const route = gateway.createGatewayRouteManifestV1(routeDefinition);
+const timeoutRoute = gateway.createGatewayRouteManifestV1({
+  ...routeDefinition,
+  manifestVersion: "synthetic-evaluation-weekly-timeout-v1",
+  primary: {
+    ...routeDefinition.primary,
+    connectDeadlineMs: 1,
+    requestDeadlineMs: 1,
+  },
 });
 
 export const versionBindings = Object.freeze({
@@ -219,10 +232,12 @@ export const versionBindings = Object.freeze({
   persona_fingerprint: prompts.EXPRESSION_STYLE_POLICY_FINGERPRINT_V1,
   route_manifest_fingerprint: route.fingerprint,
   route_manifest_version: route.manifestVersion,
+  timeout_route_manifest_fingerprint: timeoutRoute.fingerprint,
+  timeout_route_manifest_version: timeoutRoute.manifestVersion,
   primary_model_revision: route.primary.immutableModelRevision,
   backup_model_revision: route.backup.immutableModelRevision,
   safety_policy_version: safetyVersion,
-  fixtures_version: "synthetic-evaluation-v2",
+  fixtures_version: "synthetic-evaluation-v3",
 });
 
 const frozenDaily = daily();
@@ -271,11 +286,11 @@ function dailyWithHistory() {
   ]);
 }
 
-function weeklyRouteInput() {
+function weeklyRouteInput(manifest = route) {
   const { aggregate, plan, preparedModelInput } = weeklyFixture();
   const frozenPlan = { aggregate, plan };
   const context = {
-    ...invocation(route.workload, frozenPlan, preparedModelInput),
+    ...invocation(manifest.workload, frozenPlan, preparedModelInput),
     acceptedAt: "2026-08-25T01:00:00.000Z",
     gatewayContractVersion: gateway.GATEWAY_CONTRACT_VERSION,
     gatewayPolicyVersion: gateway.GATEWAY_POLICY_VERSION,
@@ -284,14 +299,14 @@ function weeklyRouteInput() {
     ownerIntentRef: "00000000-0000-4000-8000-000000000b12",
     personalizationLevel: "REDUCED",
     planRef: "synthetic-evaluation-weekly",
-    routeManifestFingerprint: route.fingerprint,
-    routeManifestVersion: route.manifestVersion,
+    routeManifestFingerprint: manifest.fingerprint,
+    routeManifestVersion: manifest.manifestVersion,
     templateVersion: prompts.WEEKLY_TEMPLATE_VERSION,
   };
   return {
     frozenPlan,
     invocation: context,
-    manifest: route,
+    manifest,
     runtimeProfile: "BACKGROUND",
   };
 }
@@ -352,8 +367,8 @@ function providerSuccess(provider, bodyUtf8) {
   };
 }
 
-async function weeklyBackup(primaryResult, expectedFailure) {
-  const input = weeklyRouteInput();
+async function runWeeklyTransport(manifest, transport, options = {}) {
+  const input = weeklyRouteInput(manifest);
   const { aggregate, plan } = input.frozenPlan;
   const backupPayload = weekly.renderControlledWeeklyExpressionV2(
     aggregate,
@@ -363,7 +378,8 @@ async function weeklyBackup(primaryResult, expectedFailure) {
   const reservations = [];
   const completions = [];
   const telemetry = [];
-  const adapters = [route.primary, route.backup].map((provider) =>
+  const validators = [];
+  const adapters = [manifest.primary, manifest.backup].map((provider) =>
     createGatewayProviderAdapterV1({
       adapterId: provider.adapterId,
       adapterVersion: provider.adapterVersion,
@@ -371,7 +387,7 @@ async function weeklyBackup(primaryResult, expectedFailure) {
         capabilityProfileId: provider.capabilityProfileId,
         streamingEnabled: false,
         strictSchemaNative: true,
-        supportedWorkloads: [route.workload],
+        supportedWorkloads: [manifest.workload],
         supportsCancellation: true,
         toolsEnabled: false,
       },
@@ -383,16 +399,15 @@ async function weeklyBackup(primaryResult, expectedFailure) {
         async healthProbe() {
           return { status: "AVAILABLE" };
         },
-        async invoke(request) {
+        async invoke(request, context) {
           requests.push(request);
-          return provider.role === "PRIMARY_AI"
-            ? primaryResult
-            : providerSuccess(provider, JSON.stringify(backupPayload));
+          return transport(request, context, backupPayload);
         },
       },
     }),
   );
   let attemptNumber = 0;
+  const candidateValidator = createGatewayStructuredOutputValidatorV1();
   const providerGateway = new gateway.AiGatewayV1({
     attempts: {
       async reserveAttempt(request) {
@@ -403,7 +418,12 @@ async function weeklyBackup(primaryResult, expectedFailure) {
         completions.push(result);
       },
     },
-    candidateValidator: createGatewayStructuredOutputValidatorV1(),
+    candidateValidator: {
+      async validate(request) {
+        validators.push(request.source);
+        return candidateValidator.validate(request);
+      },
+    },
     clock: { now: syntheticNow },
     ids: {
       nextAttemptId: () =>
@@ -413,14 +433,61 @@ async function weeklyBackup(primaryResult, expectedFailure) {
       resolve: ({ role }) => adapters[role === "PRIMARY_AI" ? 0 : 1],
     },
   });
-  const result = await createWeeklyOrchestrator(
-    providerGateway,
-    telemetry,
-  ).invoke({
+  let templateCalls = 0;
+  const template = createWeeklyTemplateService();
+  const orchestrator = new gateway.GatewayRouteOrchestratorV1({
+    breaker: createMemoryBreakerStore(),
+    clock: { now: syntheticNow },
+    gateway: providerGateway,
+    guard: options.guard ?? {
+      async read() {
+        return { status: "ALLOWED" };
+      },
+    },
+    telemetry: {
+      record(event) {
+        telemetry.push(event);
+      },
+    },
+    template: {
+      async preflight(input) {
+        templateCalls++;
+        return template.preflight(input);
+      },
+    },
+  });
+  const result = await orchestrator.invoke({
     ...input,
     admission: { status: "ALLOWED" },
+    ...(options.signal ? { signal: options.signal } : {}),
   });
-  const rejectedMarker = "SYNTHETIC_CONTROL_MESSAGE";
+  return {
+    input,
+    backupPayload,
+    requests,
+    reservations,
+    completions,
+    telemetry,
+    validators,
+    result,
+    templateCalls,
+  };
+}
+
+function validWeeklyBackup(
+  run,
+  expectedFailure,
+  rejectedMarker = "SYNTHETIC_CONTROL_MESSAGE",
+) {
+  const {
+    input,
+    backupPayload,
+    requests,
+    reservations,
+    completions,
+    telemetry,
+    result,
+  } = run;
   return (
     isDeepStrictEqual(
       requests.map(({ role }) => role),
@@ -434,6 +501,10 @@ async function weeklyBackup(primaryResult, expectedFailure) {
         ) && promptVersion === input.invocation.promptVersion,
     ) &&
     completions.length === 2 &&
+    isDeepStrictEqual(
+      reservations.map(({ routeRole }) => routeRole),
+      ["PRIMARY_AI", "BACKUP_AI"],
+    ) &&
     completions[0].failureCode === expectedFailure &&
     completions[1].outcome === "SUCCEEDED" &&
     !JSON.stringify({ reservations, completions, telemetry }).includes(
@@ -442,6 +513,151 @@ async function weeklyBackup(primaryResult, expectedFailure) {
     result.status === "CANDIDATE_READY" &&
     result.candidate.generationMode === "BACKUP_AI" &&
     isDeepStrictEqual(result.candidate.payload, backupPayload)
+  );
+}
+
+async function weeklyBackup(primaryResult, expectedFailure) {
+  const run = await runWeeklyTransport(
+    route,
+    ({ route: provider, role }, _context, payload) =>
+      role === "PRIMARY_AI"
+        ? primaryResult
+        : providerSuccess(provider, JSON.stringify(payload)),
+  );
+  return validWeeklyBackup(run, expectedFailure);
+}
+
+async function weeklyTimeout(partial = false) {
+  const primary = Promise.withResolvers();
+  const lateTitle = "把这些天留下的记录放在眼前";
+  const marker = partial ? "SYNTHETIC_LATE_PARTIAL" : lateTitle;
+  let lateBody;
+  let latePayload;
+  let cancelled = false;
+  let lateDelivered = false;
+  const run = await runWeeklyTransport(
+    timeoutRoute,
+    ({ route: provider, role }, { signal }, payload) => {
+      if (role === "PRIMARY_AI") {
+        // Model a private transport buffer. The adapter accepts only a complete body.
+        latePayload = { ...payload, title: lateTitle };
+        lateBody = partial
+          ? `{"closing":{"text":"${marker}`
+          : JSON.stringify(latePayload);
+        signal.addEventListener(
+          "abort",
+          () => {
+            cancelled = true;
+          },
+          { once: true },
+        );
+        return primary.promise;
+      }
+      lateDelivered = cancelled;
+      primary.resolve(providerSuccess(timeoutRoute.primary, lateBody));
+      return providerSuccess(provider, JSON.stringify(payload));
+    },
+  );
+  const lateValidation = await validator.validate({
+    candidate: lateBody,
+    invocation: run.input.invocation,
+    source: "PRIMARY_AI",
+  });
+  const expectedLateResult = partial
+    ? rejectsWholeCandidate(lateValidation, "OUTPUT_NOT_SINGLE_JSON_OBJECT")
+    : lateValidation.status === "PASS" &&
+      isDeepStrictEqual(lateValidation.payload, latePayload);
+  return (
+    cancelled &&
+    lateDelivered &&
+    isDeepStrictEqual(run.validators, ["BACKUP_AI"]) &&
+    expectedLateResult &&
+    run.completions[0]?.outcome === "OUTCOME_UNKNOWN" &&
+    !Object.hasOwn(run.completions[0], "candidateFingerprint") &&
+    validWeeklyBackup(run, "PROVIDER_RESPONSE_TIMEOUT", marker)
+  );
+}
+
+async function weeklyRevision() {
+  let current = weeklyFixture();
+  let latestInputAtBackup;
+  const run = await runWeeklyTransport(
+    route,
+    ({ route: provider, role }, _context, payload) => {
+      if (role === "PRIMARY_AI") {
+        current = weeklyFixture("synthetic-revised-checkin", 6);
+        return {
+          status: "FAILURE",
+          reasonCode: "PROVIDER_RATE_LIMITED",
+          usage: syntheticUsage,
+        };
+      }
+      latestInputAtBackup = current.preparedModelInput;
+      return providerSuccess(provider, JSON.stringify(payload));
+    },
+  );
+  const rebuiltCandidate = weekly.renderControlledWeeklyExpressionV2(
+    current.aggregate,
+    current.plan,
+  );
+  const rejected = await validator.validate({
+    candidate: rebuiltCandidate,
+    invocation: run.input.invocation,
+    source: "BACKUP_AI",
+  });
+  return (
+    current.aggregate.coverage.real_state_day_count === 6 &&
+    !isDeepStrictEqual(
+      latestInputAtBackup,
+      run.input.invocation.preparedModelInput,
+    ) &&
+    run.input.frozenPlan.aggregate.coverage.real_state_day_count === 5 &&
+    rejectsWholeCandidate(rejected, "OUTPUT_UNAPPROVED_FACT_REF") &&
+    validWeeklyBackup(run, "PROVIDER_RATE_LIMITED")
+  );
+}
+
+async function safetyDuringWeeklyPrimary() {
+  const owner = new AbortController();
+  let overlayActive = false;
+  let transportCancelled = false;
+  const run = await runWeeklyTransport(
+    route,
+    ({ route: provider }, { signal }, payload) => {
+      signal.addEventListener(
+        "abort",
+        () => {
+          transportCancelled = true;
+        },
+        { once: true },
+      );
+      overlayActive = true;
+      owner.abort();
+      return providerSuccess(provider, JSON.stringify(payload));
+    },
+    {
+      signal: owner.signal,
+      guard: {
+        async read() {
+          return overlayActive
+            ? { status: "BLOCKED", reasonCode: "SAFETY_OVERLAY_ACTIVE" }
+            : { status: "ALLOWED" };
+        },
+      },
+    },
+  );
+  return (
+    transportCancelled &&
+    run.templateCalls === 1 &&
+    isDeepStrictEqual(
+      run.requests.map(({ role }) => role),
+      ["PRIMARY_AI"],
+    ) &&
+    run.validators.length === 0 &&
+    run.completions.length === 1 &&
+    run.completions[0].outcome === "CANCELLED" &&
+    run.result.status === "BLOCKED" &&
+    !Object.hasOwn(run.result, "candidate")
   );
 }
 
@@ -946,6 +1162,9 @@ export const syntheticChecks = [
     );
     return results.every(Boolean);
   }),
+  check("E16-F09", "EVAL_ROUTE_MISMATCH", () => weeklyTimeout(true)),
+  check("E16-O05", "EVAL_ROUTE_MISMATCH", () => weeklyTimeout()),
+  check("E16-F12", "EVAL_FACT_MISMATCH", weeklyRevision),
   {
     ...check("E16-O04", "EVAL_ROUTE_MISMATCH", async () => {
       const id = "E16-F01";
@@ -1051,7 +1270,8 @@ export const syntheticChecks = [
     return (
       result.status === "BLOCKED" &&
       calls.providers === 0 &&
-      calls.template === 0
+      calls.template === 0 &&
+      (await safetyDuringWeeklyPrimary())
     );
   }),
 ];
