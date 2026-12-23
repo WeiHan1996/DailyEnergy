@@ -4,14 +4,14 @@
 - **最后更新**：2026-12-23
 - **当前阶段**：Phase 3 — AI 陪伴层
 - **当前任务**：AI-012 — 实现内容安全分类与同步 Input Gate
-- **任务状态**：In Progress（第三阶段，#82 保持开启）
+- **任务状态**：In Review（第三阶段，#82 保持开启）
 - **任务 Profile**：`security`
 - **工作分支**：`agent/ai012-input-entrypoints`，基于 `main@8f555ee`
 - **任务 Issue**：[AI-012 Issue #82](https://github.com/WeiHan1996/DailyEnergy/issues/82)
-- **当前 PR**：待第三阶段验证后创建。
+- **当前 PR**：[Draft PR #229](https://github.com/WeiHan1996/DailyEnergy/pull/229)，待人工威胁审查。
 - **上一完成任务**：AI-011 Done，范围限于七天总结的合成数据开发与确定性验证。真实模型、负载与人工评测未验收。
 - **依赖边界**：AI-001、AI-004、AI-008 均已 Done。Daily v2 仍为 STAGED，Daily/Weekly v1 继续无记忆。
-- **下一动作**：完成第三阶段全量门禁并提交草稿。owner 审查四入口接线、字段最小化、事务时序与日志及分析隔离。
+- **下一动作**：核对 #229 最终提交的 CI，由 owner 审查四入口接线、字段最小化、事务时序与日志及分析隔离。明确批准后执行合并校验和 AI-012 收尾，随后进入 AI-013。
 - **验收后下一项**：[AI-013 高风险固定响应](https://github.com/WeiHan1996/DailyEnergy/issues/86) 保持 Planned。
 - **环境边界**：`DEV_LITE_ACCEPTED / LOCAL_SYNTHETIC_OBJECT_ONLY / REAL_USER_DATA_PROHIBITED / PRODUCTION_INELIGIBLE`
 - **Phase Gate 结论**：`GO_FOR_PHASE_3_DEVELOPMENT / PRODUCTION_AND_RC_NO_GO`。C-015 #68 的生产、隐私和法律证据独立阻塞，未授权真实 provider、真实用户、RC、生产或 Alpha。
@@ -22,6 +22,7 @@
 - `HIGH_RISK` 通过受限存储执行 TX-05，普通命令不持久化。`INDETERMINATE` 和分类异常阻断普通命令。称呼命令与 TX-05 共用账户锁并在事务内检查当前 Safety 状态，事项专业边界沿用私有保存和关闭授权。支持说明通过现有 OpenAPI 请求合同进行 T0 分类，并返回无工单引用的中性收据。
 - 合成黑盒验证包括分类期间无命令事务、四入口两类阻断、已有称呼与偏好不被改写、晚间协调写入没有部分提交、无文本称呼命令不能穿过 ACTIVE、日志扫描与四个分析平面计数。覆盖登记新增 S15-E01、S15-E02、S15-E04、S15-E07，共 728/1012 COVERED、284 PLANNED。
 - 真实规则和分类器仍待授权及语义评测。AI-013 继续负责 SAFE-001 固定响应、真实资源和受控恢复。人工威胁审查单独记录。
+- `76df6aa` 在 Node 24.18.0 / pnpm 11.17.0 下全量门禁返回 `automated=PASS / MANUAL_EVIDENCE_REQUIRED`，API 聚焦测试 35/35，覆盖登记与 Phase Gate 合计 17/17，真实 PostgreSQL、Redis 与七日 HTTP 旅程通过。最终提交 CI 与本地任务门禁收据见 #229。
 
 ## 2026-12-23 AI-012 第二阶段合并与第三阶段交接
 

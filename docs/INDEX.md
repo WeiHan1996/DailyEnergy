@@ -189,7 +189,7 @@ ROADMAP 属于长期计划，审核后使用 Accepted；AGENTS、INDEX 和 tasks
 | [docs/technical/database-implementation.md](./technical/database-implementation.md)                                                                                                                    | Implemented | PostgreSQL 18 / Prisma 7、迁移、角色、seed、drift、SQL/TX 与恢复证据                                               | database、testing、deployment、ADR-0005、Issue #44            |
 | [docker/observability/contract.json](../docker/observability/contract.json)                                                                                                                            | Implemented | E-013 vendor-neutral 信号、字段/平面/基数、期限、成本与 Production blocked Gate                                    | observability、privacy、deployment                            |
 | [tests/README.md](../tests/README.md)                                                                                                                                                                  | Active      | E-010 registry/harness、E-011/E-016 CI/仓库控制、E-013/E-014 Gate、E-017 DEV_LITE 与 AI-005～AI-008 确定性证据入口 | testing、deployment、现有 DB/queue/API/Admin/miniapp evidence |
-| [Phase 1](https://github.com/WeiHan1996/DailyEnergy/milestone/1) / [Phase 2](https://github.com/WeiHan1996/DailyEnergy/milestone/2) / [Phase 3](https://github.com/WeiHan1996/DailyEnergy/milestone/3) | Active      | 54 个 Issues 绑定三个真实 Milestone；AI-012 第三阶段 In Progress；C-015 外部证据独立 Blocked                      | Accepted Phase 0B/1/2 specs、Phase 2 Gate、AI-012 #82         |
+| [Phase 1](https://github.com/WeiHan1996/DailyEnergy/milestone/1) / [Phase 2](https://github.com/WeiHan1996/DailyEnergy/milestone/2) / [Phase 3](https://github.com/WeiHan1996/DailyEnergy/milestone/3) | Active      | 54 个 Issues 绑定三个真实 Milestone；AI-012 第三阶段 In Review；C-015 外部证据独立 Blocked                        | Accepted Phase 0B/1/2 specs、Phase 2 Gate、AI-012 #82         |
 
 ### 7.7 Phase Gate
 
@@ -262,7 +262,7 @@ Phase 1 开始后逐步增加：
 
 ## 12. 当前读取顺序
 
-Phase 0B、Phase 1 和 Phase 2 已结束。D-001～D-005、E-001～E-017、C-001～C-014/C-016/C-017 与 AI-001～AI-011 已完成开发。[七天总结 Schema](./ai/weekly-summary-schema.md) 的表达和客户端示例已与严格校验器对齐。AI-012 [第二阶段 #228](https://github.com/WeiHan1996/DailyEnergy/pull/228) 已合并。第三阶段正在验证四个业务入口与跨层隔离。C-015 的外部证据继续 Blocked，Production/RC 保持 `NO_GO`。
+Phase 0B、Phase 1 和 Phase 2 已结束。D-001～D-005、E-001～E-017、C-001～C-014/C-016/C-017 与 AI-001～AI-011 已完成开发。[七天总结 Schema](./ai/weekly-summary-schema.md) 的表达和客户端示例已与严格校验器对齐。AI-012 [第三阶段草稿 #229](https://github.com/WeiHan1996/DailyEnergy/pull/229) 为 In Review，包含四入口接线和跨层隔离证据。C-015 的外部证据继续 Blocked，Production/RC 保持 `NO_GO`。
 
 1. 阅读根目录 `AGENTS.md`、[项目上下文](./agent/PROJECT_CONTEXT.md) 和 [当前任务](../tasks/current.md)。
 2. 运行 `pnpm agent:prepare AI-012 --remote --deep`，读取全部 required sources 和 [Issue #82](https://github.com/WeiHan1996/DailyEnergy/issues/82)。
