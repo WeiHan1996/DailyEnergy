@@ -6,6 +6,10 @@ import { fileURLToPath } from "node:url";
 import { findArtifactDiagnostics } from "../ci/policy.mjs";
 import { verifyEvaluationCorpus } from "./ai-evaluation-corpus.mjs";
 import {
+  databaseEvaluationChecks,
+  databaseSuitePaths,
+} from "./ai-evaluation-database.mjs";
+import {
   contractTestChecks,
   contractTestPaths,
 } from "./ai-evaluation-contract-tests.mjs";
@@ -55,8 +59,13 @@ async function run() {
   const started_at_utc = new Date().toISOString();
   const evaluation_run_id = randomUUID();
   const arguments_ = process.argv.slice(2);
-  const hardGateOnly = arguments_[0] === "--check-hard";
-  const baseline = await readBaseline(arguments_.slice(hardGateOnly ? 1 : 0));
+  const hardGateOnly = arguments_.includes("--check-hard");
+  const databaseEnabled = arguments_.includes("--with-db");
+  const baseline = await readBaseline(
+    arguments_.filter(
+      (argument) => argument !== "--check-hard" && argument !== "--with-db",
+    ),
+  );
   const corpus = await readJson(
     new URL("docs/ai/evaluation-corpus.json", root),
   );
@@ -89,12 +98,30 @@ async function run() {
         contractTestPaths.map(async (file) => [file, await fileDigest(file)]),
       ),
     ),
+    database_evidence: databaseEnabled
+      ? "SYNTHETIC_POSTGRESQL"
+      : "NOT_REQUESTED",
+    ...(databaseEnabled
+      ? {
+          database_tests_sha256: evaluationFingerprint(
+            await Promise.all(
+              [
+                ...databaseSuitePaths,
+                "tests/database/container-harness.mjs",
+                "prisma/schema.prisma",
+                "prisma/migrations/checksums.json",
+              ].map((file) => fileDigest(file)),
+            ),
+          ),
+        }
+      : {}),
     evaluation_profile_sha256: evaluationFingerprint(
       await Promise.all([
         fileDigest("tooling/testing/ai-evaluation.mjs"),
         fileDigest("tooling/testing/ai-evaluation-quality.mjs"),
         fileDigest("tooling/testing/ai-evaluation-corpus.mjs"),
         fileDigest("tooling/testing/ai-evaluation-contract-tests.mjs"),
+        fileDigest("tooling/testing/ai-evaluation-database.mjs"),
         fileDigest("tooling/testing/run-ai-evaluation.mjs"),
         fileDigest("vitest.projects.ts"),
       ]),
@@ -104,6 +131,9 @@ async function run() {
   const cases = await runEvaluation(corpus.cases, [
     ...syntheticChecks,
     ...contractTestChecks(fileURLToPath(root)),
+    ...(databaseEnabled
+      ? await databaseEvaluationChecks(fileURLToPath(root))
+      : []),
   ]);
   const summary = summarizeEvaluation(cases);
   const hardBlocked = cases.some(

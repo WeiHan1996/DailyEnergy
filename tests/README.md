@@ -142,6 +142,9 @@ Prompt、模型替身、路由、Schema 或夹具变化会使旧基线进入 `DR
 报告同时写入 `route_decision` 与 `route_decision_reason`。供应商资格证据待补时为
 `INVALID_RUN`；仅在资格证据完整时判断是否具备独立主备和回滚证据。本地合成报告不授予生产资格。
 `judge_status` 缺人工裁决校准时为 `UNKNOWN`。校准需达到 90% 一致率，且硬失败零漏判；通过后仅能提供软回归提示。
+启动本地 Docker 后运行 `pnpm ai:evaluate --check-hard --with-db`，复用四组真实 PostgreSQL 测试，
+把五项 Safety 和记忆跨层结果汇入同一份报告。该模式的指纹包含数据库测试、迁移清单和 schema，
+应与同模式报告比较。默认离线模式不会启动数据库。
 
 普通 PR 使用 `pnpm ai:evaluate --check-hard` 执行已接入的合成硬断言，报告仍记录软门失败。
 50 项 Daily/Weekly Prompt、模板、Gateway、熔断、记忆频率和固定 Safety 响应合同复用仓库测试。运行器执行配置的测试文件，

@@ -124,6 +124,11 @@
 
 - 按 S-16 §11.4 以纯合成校准记录验证一致率至少 90% 且硬失败零漏判。缺失、重复、跳过或没有硬失败校准样本时为 UNKNOWN，报告保留原因。即使校准通过也不生成任何硬门通过结果。真实人工裁决及外部 judge 授权仍待验，发布保持 BLOCKED。
 
+## 2026-12-25 AI-014 PostgreSQL 实际执行证据
+
+- `pnpm ai:evaluate --check-hard --with-db` 在本地合成 PostgreSQL 执行四组仓库集成测试，按文件和精确测试名汇入 M14-D02、S15-D05、S15-D07、S15-R02、S15-R03 的结果。五项均通过；报告指纹含模式、测试和迁移清单，原始测试诊断留在进程内。离线模式继续不启动数据库。
+- 含数据库本地模式共 140 通过、E16-R03 失败、113 待接入。固定语料还包含 64 项 MODEL、7 项 LOAD、35 项 HUMAN 待证模式。E16-R11 待正式读路径和设备缓存证据。收尾候选、真实供应商、专业和人工盲评待独立验收。
+
 ## 2026-12-23 AI-013 开发收尾
 
 - 第二段 [#231](https://github.com/WeiHan1996/DailyEnergy/pull/231) 的 `5791b6b` 同一 [CI 51236896724](https://github.com/WeiHan1996/DailyEnergy/actions/runs/51236896724) 11/11 且精确提交合并校验通过，squash 为 `85b5773`。[合并后 CI](https://github.com/WeiHan1996/DailyEnergy/actions/runs/51243370458) 11/11。
