@@ -147,6 +147,7 @@ ROADMAP 属于长期计划，审核后使用 Accepted；AGENTS、INDEX 和 tasks
 | [docs/ai/safety.md](./ai/safety.md)                                   | Accepted | 输入分类、专业边界、固定响应、地区资源、恢复与全候选审核            | vision、personality、schemas、gateway、prompt、memory |
 | [docs/ai/evaluation.md](./ai/evaluation.md)                           | Accepted | 不可补偿 Gate、自动/人工评价、provider bake-off、延迟成本与变更回归 | personality、schemas、gateway、prompt、memory、safety |
 | [docs/ai/evaluation-corpus.json](./ai/evaluation-corpus.json)         | Accepted | 37+52+48+60+72 共 269 项版本化机器可读测试清单                      | gateway、prompt、memory、safety、evaluation           |
+| [docs/ai/daily-template-v2-closing.md](./ai/daily-template-v2-closing.md) | Draft | Daily 收尾七句候选、冻结产品日选择与本地重复度对照                  | ADR-0002、generation-engine、prompt、safety、evaluation |
 
 ### 7.4 数据与接口
 

@@ -10,7 +10,7 @@
 - **任务 Issue**：[AI-014 Issue #81](https://github.com/WeiHan1996/DailyEnergy/issues/81)
 - **当前 PR**：[Draft PR #235](https://github.com/WeiHan1996/DailyEnergy/pull/235)。
 - **上一完成任务**：AI-013 合成开发 Done，完成固定响应、合成资源与受控恢复。真实资源、专业文案、DevTools 自动化与真机证据独立待验。
-- **下一动作**：按 #81 补齐本地可验证场景和真实证据索引，优先准备 E16-R03 新版本的可评审候选。E16-R11 待 Daily v2 正式读取与设备缓存证据。
+- **下一动作**：按 #81 补齐本地可验证场景和真实证据索引。E16-R03 [收尾候选](../docs/ai/daily-template-v2-closing.md) 待项目所有者审核，E16-R11 待 Daily v2 正式读取与设备缓存证据。
 - **验收后下一项**：AI-015 保持 Planned，届时核对依赖和人工抽检授权。
 - **环境边界**：`DEV_LITE_ACCEPTED / LOCAL_SYNTHETIC_OBJECT_ONLY / REAL_USER_DATA_PROHIBITED / PRODUCTION_INELIGIBLE`
 - **Phase Gate 结论**：`GO_FOR_PHASE_3_DEVELOPMENT / PRODUCTION_AND_RC_NO_GO`。C-015 #68 的生产、隐私和法律证据独立阻塞，未授权真实 provider、真实用户、RC、生产或 Alpha。
@@ -89,6 +89,11 @@
 
 - 本批针对 Accepted S-15 §11、§23.3、ADR-0003 §§3.3–3.6 与 S-16 §9 验证准入和实时守卫。PostgreSQL 的受限 TX-05 生效后，用真实 Background 守卫和冻结 Weekly 计划验证模板预检、尝试登记、主备 transport 和候选校验均未执行。登记 S15-R01。真实 provider 资格待独立证据。
 - 本地评测另接入 Gateway 主路成功、超时备路、两路失败回退、禁止拼接、unknown 禁止重复分派。报告 75 通过、E16-R03 失败、178 待接入，覆盖登记 756/1012。最终验证收据见 #235。
+
+## 2026-12-25 AI-014 Daily 收尾候选
+
+- 按 Accepted S-16 §12、S-13 §12 和 ADR-0002 提交 [Draft](../docs/ai/daily-template-v2-closing.md)。七句文案按冻结产品日期轮换。本地四种风格各七份通过候选校验，相似对均为 0/21。报告中现行 v1 的 E16-R03 仍失败。
+- 评审事项为七句文案与固定日历轮换。确认后再实施新模板版本和兼容性门禁，同步覆盖所有适用组合。真实模型、专业与人工证据独立待验。
 
 ## 2026-12-23 AI-013 开发收尾
 

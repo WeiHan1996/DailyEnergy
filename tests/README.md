@@ -160,6 +160,8 @@ M14-D02 由数据库集成门禁执行，验证冻结候选被真实授权撤销
 删除后依赖失效、受限 Worker 清理和无源回退。Daily v2 的正式客户端读取与设备缓存另待验。
 当前七日模板在四种表达设置下都超过 `E16-R03` 收尾相似度门槛。真实 MODEL/LOAD、外部 judge、
 专业统计和人工盲评仍待独立证据。路线资格无法判定，发布门禁保持 `BLOCKED`。
+新模板收尾的本地对照见 [待审提案](../docs/ai/daily-template-v2-closing.md)。构建依赖后运行
+`node tests/ai-evaluation/daily-closing-review.mjs` 复核四种风格的 28 份候选和相似对计数。
 
 ## 合成与 artifact 边界
 

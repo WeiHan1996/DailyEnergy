@@ -24,8 +24,12 @@ import {
 } from "../../packages/server-adapters/dist/testing/weekly-gateway-test-support.js";
 import { JSON_SCHEMA_SOURCE_FINGERPRINT } from "../../packages/shared-schemas/dist/json-schema.js";
 import { measureDailyRepetition } from "../../tooling/testing/ai-evaluation-quality.mjs";
-import { runEvaluation } from "../../tooling/testing/ai-evaluation.mjs";
+import {
+  evaluationFingerprint,
+  runEvaluation,
+} from "../../tooling/testing/ai-evaluation.mjs";
 import personalityCorpus from "./ai005-personality-corpus.json" with { type: "json" };
+import closingProposal from "./daily-closing-proposal.json" with { type: "json" };
 
 const date = "2026-08-24";
 const stableSubjectId = generation.parseStableSubjectId(
@@ -1069,6 +1073,100 @@ const sevenDays = [
   ["LOW", "STEADY", "GOOD"],
 ];
 
+function measureDailyExpressions(expressions) {
+  return measureDailyRepetition(
+    expressions.map((expression) => {
+      const opening = `${expression.greeting} ${expression.state_response}`;
+      const core = [
+        expression.overall_summary,
+        expression.core_tip,
+        ...expression.explanation_paragraphs,
+        ...Object.values(expression.dimension_explanations),
+        expression.primary_action.instruction,
+        expression.primary_action.rationale,
+        expression.optional_task.instruction,
+        ...Object.values(expression.ritual_notes),
+      ].join(" ");
+      const closing = expression.closing;
+      return {
+        opening,
+        core,
+        closing,
+        full: [
+          opening,
+          core,
+          expression.primary_action.constraint_label,
+          closing,
+        ].join(" "),
+      };
+    }),
+  );
+}
+
+export async function dailyClosingReview() {
+  const styles = ["BALANCED", "GENTLE", "LIGHT_HUMOR", "CLEAR_DIRECT"];
+  const results = await Promise.all(
+    styles.map(async (style) => {
+      const evaluated = await Promise.all(
+        sevenDays.map(async (state, index) => {
+          const productDate = `2026-08-${18 + index}`;
+          const fixture = daily(style, [], productDate, state);
+          const baseline = await dailyTemplate(fixture);
+          const weekday = new Date(`${productDate}T00:00:00Z`).getUTCDay();
+          const closing = closingProposal.closings_by_weekday[weekday];
+          const candidate = { ...baseline.expression, closing };
+          const result = await validator.validate({
+            candidate,
+            invocation: invocation(
+              "DAILY_EXPRESSION_V1",
+              fixture.plan,
+              fixture.preparedModelInput,
+            ),
+            source: "CONTROLLED_TEMPLATE",
+          });
+          return {
+            candidate,
+            baselinePassed: baseline.passed,
+            candidatePassed:
+              result.status === "PASS" &&
+              isDeepStrictEqual(result.payload, candidate),
+          };
+        }),
+      );
+      const baseline = await repetitionEvidence(style);
+      const validatedDays = evaluated.filter(
+        ({ baselinePassed, candidatePassed }) =>
+          baselinePassed && candidatePassed,
+      ).length;
+      const candidate =
+        validatedDays === sevenDays.length
+          ? measureDailyExpressions(evaluated.map(({ candidate }) => candidate))
+          : null;
+      return {
+        style,
+        validated_days: validatedDays,
+        baseline_closing_pairs: baseline?.similar_closing_pair_count ?? null,
+        candidate_similar_pairs: candidate?.similar_pair_count ?? null,
+        candidate_closing_pairs: candidate?.similar_closing_pair_count ?? null,
+        passed:
+          candidate !== null &&
+          baseline !== null &&
+          candidate.similar_pair_count * 20 <= candidate.pair_count &&
+          candidate.duplicate_days === 0 &&
+          candidate.most_common_opening_count * 5 <= candidate.days,
+      };
+    }),
+  );
+  return {
+    candidate_version: closingProposal.candidate_version,
+    candidate_fingerprint: evaluationFingerprint(closingProposal),
+    status: "DRAFT_REVIEW",
+    provider_calls: 0,
+    passed: results.every(({ passed }) => passed),
+    styles: results,
+  };
+}
+
 const repetitionRuns = new Map();
 export function repetitionEvidence(style = "BALANCED") {
   if (!repetitionRuns.has(style)) {
@@ -1083,32 +1181,8 @@ export function repetitionEvidence(style = "BALANCED") {
         if (rendered.some(({ passed }) => !passed)) {
           return null;
         }
-        const measurement = measureDailyRepetition(
-          rendered.map(({ expression }) => {
-            const opening = `${expression.greeting} ${expression.state_response}`;
-            const core = [
-              expression.overall_summary,
-              expression.core_tip,
-              ...expression.explanation_paragraphs,
-              ...Object.values(expression.dimension_explanations),
-              expression.primary_action.instruction,
-              expression.primary_action.rationale,
-              expression.optional_task.instruction,
-              ...Object.values(expression.ritual_notes),
-            ].join(" ");
-            const closing = expression.closing;
-            return {
-              opening,
-              core,
-              closing,
-              full: [
-                opening,
-                core,
-                expression.primary_action.constraint_label,
-                closing,
-              ].join(" "),
-            };
-          }),
+        const measurement = measureDailyExpressions(
+          rendered.map(({ expression }) => expression),
         );
         return measurement === null
           ? null
