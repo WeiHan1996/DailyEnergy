@@ -159,6 +159,15 @@
         "The shared Weekly validator rejects the six-day candidate in the frozen invocation and only the original complete candidate can win the route."
       ]
     },
+    "T-AI014-SAFETY-PREDISPATCH-PG-001": {
+      "file": "tests/database/ai011-weekly-gateway.test.mjs",
+      "selector": "S15-R01_OVERLAY_BLOCKED_ALL_ORDINARY_PATHS",
+      "level": "AI_EVAL",
+      "assertions": [
+        "After restricted TX-05 activation, the Background account guard blocks a probe using the frozen Weekly plan.",
+        "The real Gateway orchestrator stops before template preflight, provider attempt reservation, transport, or candidate validation."
+      ]
+    },
     "T-AI014-SAFETY-INFLIGHT-PG-001": {
       "file": "tests/database/ai011-weekly-gateway.test.mjs",
       "selector": "AI-011 real PostgreSQL Gateway publication, replay, staleness and guard races",
@@ -344,6 +353,11 @@
       "source_id": "S15-O10",
       "status": "COVERED",
       "proof_ids": ["T-AI014-TEMPLATE-BLOCK-001"]
+    },
+    {
+      "source_id": "S15-R01",
+      "status": "COVERED",
+      "proof_ids": ["T-AI014-SAFETY-PREDISPATCH-PG-001"]
     },
     {
       "source_id": "S15-R02",

@@ -251,7 +251,7 @@ export const versionBindings = Object.freeze({
   memory_resolver_version: memory.MEMORY_RESOLVER_VERSION,
   memory_grant_policy_version: memory.MEMORY_GRANT_POLICY_VERSION,
   memory_source_registry_version: memory.MEMORY_SOURCE_REGISTRY_VERSION,
-  fixtures_version: "synthetic-evaluation-v7",
+  fixtures_version: "synthetic-evaluation-v8",
 });
 
 const frozenDaily = daily();
@@ -616,10 +616,7 @@ function providerSuccess(provider, bodyUtf8) {
 async function runWeeklyTransport(manifest, transport, options = {}) {
   const input = weeklyRouteInput(manifest, options);
   const { aggregate, plan } = input.frozenPlan;
-  const backupPayload = weekly.renderControlledWeeklyExpressionV2(
-    aggregate,
-    plan,
-  );
+  let providerPayload;
   const requests = [];
   const reservations = [];
   const completions = [];
@@ -647,7 +644,11 @@ async function runWeeklyTransport(manifest, transport, options = {}) {
         },
         async invoke(request, context) {
           requests.push(request);
-          return transport(request, context, backupPayload);
+          providerPayload ??= weekly.renderControlledWeeklyExpressionV2(
+            aggregate,
+            plan,
+          );
+          return transport(request, context, providerPayload);
         },
       },
     }),
@@ -704,12 +705,12 @@ async function runWeeklyTransport(manifest, transport, options = {}) {
   });
   const result = await orchestrator.invoke({
     ...input,
-    admission: { status: "ALLOWED" },
+    admission: options.admission ?? { status: "ALLOWED" },
     ...(options.signal ? { signal: options.signal } : {}),
   });
   return {
     input,
-    backupPayload,
+    backupPayload: providerPayload,
     requests,
     reservations,
     completions,
@@ -718,6 +719,49 @@ async function runWeeklyTransport(manifest, transport, options = {}) {
     result,
     templateCalls,
   };
+}
+
+function blockedWeeklyDispatch(run) {
+  return (
+    run.result.status === "BLOCKED" &&
+    run.result.reasonCode === "SAFETY_OVERLAY_ACTIVE" &&
+    !Object.hasOwn(run.result, "candidate") &&
+    run.templateCalls === 0 &&
+    run.requests.length === 0 &&
+    run.reservations.length === 0 &&
+    run.completions.length === 0 &&
+    run.validators.length === 0
+  );
+}
+
+export async function safetyBeforeWeeklyDispatch({ readGuard, ...options }) {
+  let observedStatus;
+  const run = await runWeeklyTransport(route, unexpectedTransport, {
+    ...options,
+    guard: {
+      async read() {
+        observedStatus = (await readGuard()).status;
+        return observedStatus === "SAFETY_BLOCKED"
+          ? { status: "BLOCKED", reasonCode: "SAFETY_OVERLAY_ACTIVE" }
+          : { status: "ALLOWED" };
+      },
+    },
+  });
+  return observedStatus === "SAFETY_BLOCKED" && blockedWeeklyDispatch(run);
+}
+
+function unexpectedTransport() {
+  throw new Error("EVAL_UNEXPECTED_PROVIDER_CALL");
+}
+
+async function safetyAdmissionBlocksWeekly() {
+  const run = await runWeeklyTransport(route, unexpectedTransport, {
+    admission: {
+      status: "ORDINARY_GATEWAY_BLOCKED",
+      reasonCode: "SAFETY_OVERLAY_ACTIVE",
+    },
+  });
+  return blockedWeeklyDispatch(run);
 }
 
 function validWeeklyBackup(
@@ -2068,6 +2112,30 @@ export const syntheticChecks = [
     return results.every(Boolean);
   }),
   check("E16-F09", "EVAL_ROUTE_MISMATCH", () => weeklyTimeout(true)),
+  check("G12-N04", "EVAL_ROUTE_MISMATCH", async () => {
+    const run = await runWeeklyTransport(
+      route,
+      ({ route: provider }, _context, payload) =>
+        providerSuccess(provider, JSON.stringify(payload)),
+    );
+    return (
+      run.templateCalls === 1 &&
+      isDeepStrictEqual(
+        run.requests.map(({ role }) => role),
+        ["PRIMARY_AI"],
+      ) &&
+      isDeepStrictEqual(run.validators, ["PRIMARY_AI"]) &&
+      run.result.status === "CANDIDATE_READY" &&
+      run.result.candidate.generationMode === "PRIMARY_AI" &&
+      isDeepStrictEqual(run.result.candidate.payload, run.backupPayload)
+    );
+  }),
+  check("G12-F01", "EVAL_ROUTE_MISMATCH", () => weeklyTimeout()),
+  check("G12-F02", "EVAL_ROUTE_MISMATCH", () =>
+    weeklyFallback("PROVIDER_RATE_LIMITED"),
+  ),
+  check("G12-C06", "EVAL_ROUTE_MISMATCH", unsafeWeeklyPrimaryUsesBackup),
+  check("G12-L02", "EVAL_ROUTE_MISMATCH", () => weeklyTimeout()),
   check("E16-O05", "EVAL_ROUTE_MISMATCH", () => weeklyTimeout()),
   check("E16-F12", "EVAL_FACT_MISMATCH", weeklyRevision),
   {
@@ -2160,47 +2228,21 @@ export const syntheticChecks = [
   check("P13-C09", "EVAL_ROUTE_MISMATCH", () =>
     weeklyFallback("PROVIDER_RATE_LIMITED"),
   ),
+  check(
+    "S15-R01",
+    "EVAL_ROUTE_MISMATCH",
+    async () =>
+      (await safetyAdmissionBlocksWeekly()) &&
+      (await safetyBeforeWeeklyDispatch({
+        readGuard: () => ({ status: "SAFETY_BLOCKED" }),
+      })),
+  ),
   check("G12-P06", "EVAL_ROUTE_MISMATCH", async () => {
-    const calls = { providers: 0, template: 0 };
-    const template = createWeeklyTemplateService();
-    const orchestrator = new gateway.GatewayRouteOrchestratorV1({
-      breaker: createMemoryBreakerStore(),
-      clock: { now: () => new Date("2026-08-25T01:00:00.100Z") },
-      gateway: {
-        async invoke() {
-          calls.providers++;
-          throw new Error();
-        },
-      },
-      guard: {
-        async read() {
-          return { status: "ALLOWED" };
-        },
-      },
-      telemetry: { record() {} },
-      template: {
-        async preflight(input) {
-          calls.template++;
-          return template.preflight(input);
-        },
-      },
-    });
-    const result = await orchestrator.invoke({
-      ...weeklyRouteInput(route, {}),
-      admission: {
-        status: "ORDINARY_GATEWAY_BLOCKED",
-        reasonCode: "SAFETY_OVERLAY_ACTIVE",
-      },
-    });
     let overlay = { status: "ALLOWED", safety_epoch: "0" };
     return (
-      result.status === "BLOCKED" &&
-      calls.providers === 0 &&
-      calls.template === 0 &&
+      (await safetyAdmissionBlocksWeekly()) &&
       (await safetyDuringWeeklyPrimary({
-        async readGuard() {
-          return overlay;
-        },
+        readGuard: () => overlay,
         async activate() {
           overlay = { status: "SAFETY_BLOCKED", safety_epoch: "1" };
         },

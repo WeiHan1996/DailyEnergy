@@ -1,7 +1,7 @@
 {
   "registry_version": "e-010-source-registry-v1",
   "generated_from": "tests/registry/source-sets.json",
-  "counts": { "COVERED": 755, "NA_WITH_REASON": 0, "PLANNED": 257 },
+  "counts": { "COVERED": 756, "NA_WITH_REASON": 0, "PLANNED": 256 },
   "entries": [
     {
       "authority_paths": ["docs/data/domain-model.md"],
@@ -8641,11 +8641,20 @@
     },
     {
       "authority_paths": ["docs/ai/evaluation-corpus.json"],
-      "planned": {
-        "owner": "Applicable AI implementation and evaluation issue",
-        "reason": "No executable evidence is registered at the mandatory layer yet."
-      },
-      "status": "PLANNED",
+      "evidence": [
+        {
+          "assertions": [
+            "After restricted TX-05 activation, the Background account guard blocks a probe using the frozen Weekly plan.",
+            "The real Gateway orchestrator stops before template preflight, provider attempt reservation, transport, or candidate validation."
+          ],
+          "file": "tests/database/ai011-weekly-gateway.test.mjs",
+          "level": "AI_EVAL",
+          "origin": "tests/registry/ai014-evidence-manifest.json",
+          "selector": "S15-R01_OVERLAY_BLOCKED_ALL_ORDINARY_PATHS",
+          "test_id": "T-AI014-SAFETY-PREDISPATCH-PG-001"
+        }
+      ],
+      "status": "COVERED",
       "required_evidence": [{ "any_of": ["AI_EVAL"] }],
       "source_id": "S15-R01",
       "source_sets": ["s16-ai-corpus"]

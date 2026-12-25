@@ -187,7 +187,7 @@ test(
         await import("../../packages/server-adapters/dist/worker-background/index.js");
       const { PostgresEveningSafetyStore } =
         await import("../../packages/server-adapters/dist/api-restricted/index.js");
-      const { safetyDuringWeeklyPrimary } =
+      const { safetyBeforeWeeklyDispatch, safetyDuringWeeklyPrimary } =
         await import("../ai-evaluation/synthetic-cases.mjs");
       const testingAdapters =
         await import("../../packages/server-adapters/dist/testing/index.js");
@@ -735,6 +735,15 @@ test(
         }),
         true,
         "S15-R02_EPOCH_CANCELLED_INFLIGHT",
+      );
+      assert.equal(
+        await safetyBeforeWeeklyDispatch({
+          frozenPlan,
+          ownerIntentRef: fourthDue.aggregateRef,
+          readGuard,
+        }),
+        true,
+        "S15-R01_OVERLAY_BLOCKED_ALL_ORDINARY_PATHS",
       );
       assert.equal((await safety.activate(activation)).status, "DUPLICATE");
       assert.deepEqual(
