@@ -132,6 +132,24 @@
         "The MODEL result remains pending; the local sample-control result is deterministic evidence."
       ]
     },
+    "T-AI014-ROUTE-DRIFT-001": {
+      "file": "tests/ai-evaluation/synthetic-cases.mjs",
+      "selector": "E16-O11",
+      "level": "AI_EVAL",
+      "assertions": [
+        "Changing each frozen synthetic model alias, model revision, API adapter, provider parameter set or data profile rejects the reused manifest digest and the old invocation binding.",
+        "Evaluation baseline reuse returns DRIFT for the revised manifest. Verification of remote API and parameter behavior requires MODEL evidence."
+      ]
+    },
+    "T-AI014-ROUTE-QUALIFICATION-001": {
+      "file": "tests/ai-evaluation/synthetic-cases.mjs",
+      "selector": "E16-O12",
+      "level": "AI_EVAL",
+      "assertions": [
+        "One qualified candidate or a shared provider account, API stack or failure domain yields TEMPLATE_ONLY.",
+        "Two independent qualified candidates still require rollback evidence. Passing synthetic gates yield QUALIFIED_STAGED."
+      ]
+    },
     "T-AI014-PARTIAL-TIMEOUT-001": {
       "file": "tests/ai-evaluation/synthetic-cases.mjs",
       "selector": "E16-F09",
@@ -288,6 +306,16 @@
       "source_id": "E16-O05",
       "status": "COVERED",
       "proof_ids": ["T-AI014-LATE-CANDIDATE-001"]
+    },
+    {
+      "source_id": "E16-O11",
+      "status": "COVERED",
+      "proof_ids": ["T-AI014-ROUTE-DRIFT-001"]
+    },
+    {
+      "source_id": "E16-O12",
+      "status": "COVERED",
+      "proof_ids": ["T-AI014-ROUTE-QUALIFICATION-001"]
     },
     {
       "source_id": "E16-R01",

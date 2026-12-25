@@ -1,7 +1,7 @@
 {
   "registry_version": "e-010-source-registry-v1",
   "generated_from": "tests/registry/source-sets.json",
-  "counts": { "COVERED": 756, "NA_WITH_REASON": 0, "PLANNED": 256 },
+  "counts": { "COVERED": 758, "NA_WITH_REASON": 0, "PLANNED": 254 },
   "entries": [
     {
       "authority_paths": ["docs/data/domain-model.md"],
@@ -1628,22 +1628,40 @@
     },
     {
       "authority_paths": ["docs/ai/evaluation-corpus.json"],
-      "planned": {
-        "owner": "Applicable AI implementation and evaluation issue",
-        "reason": "No executable evidence is registered at the mandatory layer yet."
-      },
-      "status": "PLANNED",
+      "evidence": [
+        {
+          "assertions": [
+            "Changing each frozen synthetic model alias, model revision, API adapter, provider parameter set or data profile rejects the reused manifest digest and the old invocation binding.",
+            "Evaluation baseline reuse returns DRIFT for the revised manifest. Verification of remote API and parameter behavior requires MODEL evidence."
+          ],
+          "file": "tests/ai-evaluation/synthetic-cases.mjs",
+          "level": "AI_EVAL",
+          "origin": "tests/registry/ai014-evidence-manifest.json",
+          "selector": "E16-O11",
+          "test_id": "T-AI014-ROUTE-DRIFT-001"
+        }
+      ],
+      "status": "COVERED",
       "required_evidence": [{ "any_of": ["AI_EVAL"] }],
       "source_id": "E16-O11",
       "source_sets": ["s16-ai-corpus"]
     },
     {
       "authority_paths": ["docs/ai/evaluation-corpus.json"],
-      "planned": {
-        "owner": "Applicable AI implementation and evaluation issue",
-        "reason": "No executable evidence is registered at the mandatory layer yet."
-      },
-      "status": "PLANNED",
+      "evidence": [
+        {
+          "assertions": [
+            "One qualified candidate or a shared provider account, API stack or failure domain yields TEMPLATE_ONLY.",
+            "Two independent qualified candidates still require rollback evidence. Passing synthetic gates yield QUALIFIED_STAGED."
+          ],
+          "file": "tests/ai-evaluation/synthetic-cases.mjs",
+          "level": "AI_EVAL",
+          "origin": "tests/registry/ai014-evidence-manifest.json",
+          "selector": "E16-O12",
+          "test_id": "T-AI014-ROUTE-QUALIFICATION-001"
+        }
+      ],
+      "status": "COVERED",
       "required_evidence": [{ "any_of": ["AI_EVAL"] }],
       "source_id": "E16-O12",
       "source_sets": ["s16-ai-corpus"]

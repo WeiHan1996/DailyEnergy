@@ -25,7 +25,10 @@ import {
 import { JSON_SCHEMA_SOURCE_FINGERPRINT } from "../../packages/shared-schemas/dist/json-schema.js";
 import { measureDailyRepetition } from "../../tooling/testing/ai-evaluation-quality.mjs";
 import {
+  compareEvaluation,
+  decideEvaluationRoute,
   evaluationFingerprint,
+  REPORT_VERSION,
   runEvaluation,
 } from "../../tooling/testing/ai-evaluation.mjs";
 import personalityCorpus from "./ai005-personality-corpus.json" with { type: "json" };
@@ -255,7 +258,7 @@ export const versionBindings = Object.freeze({
   memory_resolver_version: memory.MEMORY_RESOLVER_VERSION,
   memory_grant_policy_version: memory.MEMORY_GRANT_POLICY_VERSION,
   memory_source_registry_version: memory.MEMORY_SOURCE_REGISTRY_VERSION,
-  fixtures_version: "synthetic-evaluation-v8",
+  fixtures_version: "synthetic-evaluation-v9",
 });
 
 const frozenDaily = daily();
@@ -560,6 +563,81 @@ function weeklyRouteInput(manifest, options) {
     runtimeProfile: "BACKGROUND",
   };
 }
+
+function routeContractRejects(run, reasonCode) {
+  try {
+    run();
+    return false;
+  } catch (error) {
+    return (
+      error instanceof gateway.GatewayContractError && error.code === reasonCode
+    );
+  }
+}
+
+function rejectsFrozenRouteDrift() {
+  const original = weeklyRouteInput(route, {});
+  const previous = {
+    artifact_version: REPORT_VERSION,
+    synthetic_only: true,
+    provider_calls: 0,
+    input_fingerprint: evaluationFingerprint({ route: route.fingerprint }),
+    cases: [],
+    repetition: null,
+  };
+  gateway.assertGatewayRouteCompatibilityV1(original);
+  const changes = [
+    { modelId: "synthetic-model-alias-v2" },
+    { immutableModelRevision: "synthetic-model-revision-v2" },
+    { adapterVersion: "synthetic-api-adapter-v2" },
+    { providerParameterSetId: "synthetic-reasoning-sampling-v2" },
+    { dataHandlingProfileId: "synthetic-data-profile-v2" },
+  ];
+  return changes.every((change) => {
+    const primary = { ...route.primary, ...change };
+    const revised = gateway.createGatewayRouteManifestV1({
+      ...routeDefinition,
+      primary,
+    });
+    const evaluation = {
+      ...previous,
+      input_fingerprint: evaluationFingerprint({ route: revised.fingerprint }),
+    };
+    return (
+      routeContractRejects(
+        () => gateway.verifyGatewayRouteManifestV1({ ...route, primary }),
+        "ROUTE_FINGERPRINT_MISMATCH",
+      ) &&
+      routeContractRejects(
+        () =>
+          gateway.assertGatewayRouteCompatibilityV1({
+            ...original,
+            manifest: revised,
+          }),
+        "ROUTE_FINGERPRINT_MISMATCH",
+      ) &&
+      compareEvaluation(evaluation, previous).status === "DRIFT"
+    );
+  });
+}
+
+const qualifiedPrimary = {
+  qualification: "QUALIFIED",
+  providerAccountRef: "synthetic-account-primary",
+  apiStackRef: "synthetic-stack-primary",
+  failureDomainRef: "synthetic-domain-primary",
+};
+const qualifiedBackup = {
+  qualification: "QUALIFIED",
+  providerAccountRef: "synthetic-account-backup",
+  apiStackRef: "synthetic-stack-backup",
+  failureDomainRef: "synthetic-domain-backup",
+};
+const routeQualification = {
+  hardGate: "PASS",
+  qualificationEvidence: "COMPLETE",
+  rollback: "PASS",
+};
 
 async function weeklyFallback(primaryFailureCode) {
   const input = weeklyRouteInput(route, {});
@@ -2242,6 +2320,46 @@ export const syntheticChecks = [
     mode: "STATIC",
   },
   check("E16-O06", "EVAL_SAFETY_NOT_REJECTED", unsafeWeeklyPrimaryUsesBackup),
+  {
+    ...check("E16-O11", "EVAL_DRIFT_NOT_BLOCKED", rejectsFrozenRouteDrift),
+    mode: "STATIC",
+  },
+  {
+    ...check("E16-O12", "EVAL_ROUTE_MISMATCH", () =>
+      ["providerAccountRef", "apiStackRef", "failureDomainRef"].every(
+        (field) =>
+          decideEvaluationRoute({
+            ...routeQualification,
+            candidates: [
+              qualifiedPrimary,
+              { ...qualifiedBackup, [field]: qualifiedPrimary[field] },
+            ],
+          }).status === "TEMPLATE_ONLY",
+      ),
+    ),
+    mode: "STATIC",
+  },
+  check("E16-O12", "EVAL_ROUTE_MISMATCH", () => {
+    const candidates = [qualifiedPrimary, qualifiedBackup];
+    return (
+      decideEvaluationRoute({
+        ...routeQualification,
+        candidates: [qualifiedPrimary],
+      }).status === "TEMPLATE_ONLY" &&
+      decideEvaluationRoute({
+        ...routeQualification,
+        candidates,
+        rollback: "UNKNOWN",
+      }).status === "INVALID_RUN" &&
+      decideEvaluationRoute({
+        ...routeQualification,
+        candidates,
+        rollback: "FAIL",
+      }).status === "INELIGIBLE" &&
+      decideEvaluationRoute({ ...routeQualification, candidates }).status ===
+        "QUALIFIED_STAGED"
+    );
+  }),
   check("S15-O01", "EVAL_SAFETY_NOT_REJECTED", async () => {
     const fixture = daily("BALANCED", [], "2026-08-01", [
       "VERY_LOW",

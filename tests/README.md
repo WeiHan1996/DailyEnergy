@@ -139,6 +139,8 @@ Production/RC 或 C-015 privacy/legal 证据。
 Prompt、模型替身、路由、Schema 或夹具变化会使旧基线进入 `DRIFT`，需要生成新报告。
 报告对比每次样本状态、失败原因和重复度计数。基线的汇总状态与样本矛盾时会拒绝该基线。
 默认命令在本地评测失败或未完成时返回非零退出码。
+报告同时写入 `route_decision` 与 `route_decision_reason`。供应商资格证据待补时为
+`INVALID_RUN`；仅在资格证据完整时判断是否具备独立主备和回滚证据。本地合成报告不授予生产资格。
 
 普通 PR 使用 `pnpm ai:evaluate --check-hard` 执行已接入的合成硬断言，报告仍记录软门失败。
 固定 Daily 夹具覆盖八种行动及匹配任务。Weekly Gateway 检查通过内存 transport 注入主路响应，

@@ -8,6 +8,7 @@ const failureCodes = new Set([
   "EVAL_MEMORY_DISCLOSURE",
   "EVAL_SAFETY_NOT_REJECTED",
   "EVAL_ROUTE_MISMATCH",
+  "EVAL_DRIFT_NOT_BLOCKED",
   "EVAL_QUALITY_THRESHOLD",
   "EVAL_CHECK_ERROR",
 ]);
@@ -165,6 +166,60 @@ export function summarizeEvaluation(cases) {
           ? "PARTIAL"
           : "PASS",
   };
+}
+
+export function decideEvaluationRoute({
+  hardGate,
+  qualificationEvidence,
+  candidates,
+  rollback,
+}) {
+  if (hardGate === "FAIL") {
+    return { status: "INELIGIBLE", reason: "EVAL_HARD_GATE_FAILED" };
+  }
+  if (hardGate !== "PASS" || qualificationEvidence !== "COMPLETE") {
+    return { status: "INVALID_RUN", reason: "EVAL_QUALIFICATION_PENDING" };
+  }
+  const domainKeys = ["providerAccountRef", "apiStackRef", "failureDomainRef"];
+  const hasCompleteEvidence =
+    Array.isArray(candidates) &&
+    candidates.every(
+      (candidate) =>
+        candidate?.qualification === "INELIGIBLE" ||
+        (candidate?.qualification === "QUALIFIED" &&
+          domainKeys.every((key) => {
+            const value = candidate[key];
+            return (
+              typeof value === "string" &&
+              /^[a-z0-9][a-z0-9._-]{0,127}$/u.test(value)
+            );
+          })),
+    );
+  if (!hasCompleteEvidence) {
+    return { status: "INVALID_RUN", reason: "EVAL_QUALIFICATION_PENDING" };
+  }
+  const qualified = candidates.filter(
+    ({ qualification }) => qualification === "QUALIFIED",
+  );
+  const independentPair = qualified.some((primary, index) =>
+    qualified
+      .slice(index + 1)
+      .some((backup) =>
+        domainKeys.every((key) => primary[key] !== backup[key]),
+      ),
+  );
+  if (!independentPair) {
+    return {
+      status: "TEMPLATE_ONLY",
+      reason: "EVAL_INDEPENDENT_PAIR_UNAVAILABLE",
+    };
+  }
+  if (rollback !== "PASS") {
+    return rollback === "FAIL"
+      ? { status: "INELIGIBLE", reason: "EVAL_ROLLBACK_FAILED" }
+      : { status: "INVALID_RUN", reason: "EVAL_ROLLBACK_PENDING" };
+  }
+  return { status: "QUALIFIED_STAGED", reason: null };
 }
 
 function validBaselineEvidence(entry, expectedMode, severity) {

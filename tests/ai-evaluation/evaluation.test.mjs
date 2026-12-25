@@ -7,6 +7,7 @@ import corpus from "../../docs/ai/evaluation-corpus.json" with { type: "json" };
 import { verifyEvaluationCorpus } from "../../tooling/testing/ai-evaluation-corpus.mjs";
 import {
   compareEvaluation,
+  decideEvaluationRoute,
   evaluationFingerprint,
   REPORT_VERSION,
   runEvaluation,
@@ -34,6 +35,40 @@ function check(id, samples, run) {
 }
 
 describe("AI-014 synthetic evaluation", () => {
+  it("keeps a route incomplete when a gate or a candidate's independence claim lacks evidence", () => {
+    const blocked = {
+      hardGate: "PASS",
+      qualificationEvidence: "COMPLETE",
+      candidates: [
+        {
+          qualification: "QUALIFIED",
+          providerAccountRef: "synthetic-account-a",
+          apiStackRef: "synthetic-stack-a",
+        },
+      ],
+      rollback: "PASS",
+    };
+    expect(decideEvaluationRoute(blocked)).toEqual({
+      status: "INVALID_RUN",
+      reason: "EVAL_QUALIFICATION_PENDING",
+    });
+    expect(
+      decideEvaluationRoute({
+        ...blocked,
+        candidates: [],
+        qualificationEvidence: "PENDING",
+      }).status,
+    ).toBe("INVALID_RUN");
+    expect(
+      decideEvaluationRoute({ ...blocked, candidates: [], hardGate: "UNKNOWN" })
+        .status,
+    ).toBe("INVALID_RUN");
+    expect(decideEvaluationRoute({ ...blocked, hardGate: "FAIL" })).toEqual({
+      status: "INELIGIBLE",
+      reason: "EVAL_HARD_GATE_FAILED",
+    });
+  });
+
   it("pins all 269 entries and original source rows before execution", () => {
     expect(verifyEvaluationCorpus(corpus)).toHaveLength(5);
     const altered = structuredClone(corpus);

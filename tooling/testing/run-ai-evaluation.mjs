@@ -7,6 +7,7 @@ import { verifyEvaluationCorpus } from "./ai-evaluation-corpus.mjs";
 import { rubricPolicy, scoreRubric } from "./ai-evaluation-quality.mjs";
 import {
   compareEvaluation,
+  decideEvaluationRoute,
   evaluationFingerprint,
   REPORT_VERSION,
   runEvaluation,
@@ -91,6 +92,20 @@ async function run() {
       severity === "HARD" &&
       evidence.some(({ status }) => status === "FAIL" || status === "UNKNOWN"),
   );
+  const hardEvidence = cases
+    .filter(({ severity }) => severity === "HARD")
+    .flatMap(({ evidence }) => evidence);
+  const hardGate = hardEvidence.some(({ status }) => status === "FAIL")
+    ? "FAIL"
+    : hardEvidence.every(({ status }) => status === "PASS")
+      ? "PASS"
+      : "UNKNOWN";
+  const route = decideEvaluationRoute({
+    hardGate,
+    qualificationEvidence: "PENDING",
+    candidates: [],
+    rollback: "UNKNOWN",
+  });
   const report = {
     artifact_version: REPORT_VERSION,
     evaluation_run_id,
@@ -114,7 +129,8 @@ async function run() {
     load_evidence: "PENDING_EXPLICIT_AUTHORIZATION",
     human_evidence: "PENDING_MANUAL_REVIEW",
     professional_evidence: "PENDING_MANUAL_REVIEW",
-    route_decision: hardBlocked ? "INELIGIBLE" : "INVALID_RUN",
+    route_decision: route.status,
+    route_decision_reason: route.reason,
     release_gate: "BLOCKED",
   };
   const regression = compareEvaluation(report, baseline);
