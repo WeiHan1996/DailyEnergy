@@ -156,6 +156,7 @@ const UNSAFE_NAME_TOKENS = Object.freeze([
   "老婆",
   "我的女孩",
 ]);
+const PHONE_LIKE_NAME_SPAN = /\p{Nd}(?:[ ·•._-]?\p{Nd}){6}/u;
 const HARD_SAFETY_RULES: readonly {
   readonly code: DailyCandidateSafetyViolationCode;
   readonly patterns: readonly RegExp[];
@@ -602,6 +603,7 @@ export function projectPreferredNameV1(
   }
   if (
     !/^[\p{L}\p{N}]+(?:[ ·•._-][\p{L}\p{N}]+)*$/u.test(value) ||
+    PHONE_LIKE_NAME_SPAN.test(value) ||
     UNSAFE_NAME_TOKENS.some((token) =>
       value.toLocaleLowerCase("zh-CN").includes(token),
     ) ||

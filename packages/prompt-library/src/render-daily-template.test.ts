@@ -319,6 +319,19 @@ describe("C-007 fail-closed and Safety boundaries", () => {
     expect(JSON.stringify(generic.expression)).not.toMatch(
       /记得|又见面|欢迎回来|一直等/u,
     );
+    for (const preferredName of [
+      "00000000000",
+      "小晨000-000-0000",
+      "晨０．００００００",
+    ]) {
+      expect(
+        renderControlledDailyTemplateV1(makePlan({ preferredName })).expression,
+      ).toEqual(generic.expression);
+    }
+    expect(
+      renderControlledDailyTemplateV1(makePlan({ preferredName: "小晨123" }))
+        .expression.greeting,
+    ).toMatch(/^小晨123，/u);
     const oneCharacterName = renderControlledDailyTemplateV1(
       makePlan({ preferredName: "明" }),
     );

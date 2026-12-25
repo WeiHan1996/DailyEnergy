@@ -186,6 +186,32 @@
         "The real Gateway orchestrator stops before template preflight, provider attempt reservation, transport, or candidate validation."
       ]
     },
+    "T-AI014-SAFETY-RESPONSE-COMBINATION-001": {
+      "file": "packages/server-adapters/src/safety/safety-fixed-response.test.ts",
+      "selector": "combines %s and %s in a fixed order",
+      "level": "AI_EVAL",
+      "assertions": [
+        "Synthetic category pairs select one immediate action in fixed priority and do not duplicate block kinds.",
+        "The public Safety view omits raw categories and risk scores."
+      ]
+    },
+    "T-AI014-SAFETY-RESOURCE-FALLBACK-001": {
+      "file": "packages/server-adapters/src/safety/safety-resource-registry.test.ts",
+      "selector": "S15-F08 projects the full generic response when both resource sources are unavailable",
+      "level": "AI_EVAL",
+      "assertions": [
+        "A failed dynamic registry can use a verified local snapshot. Missing or invalid snapshot evidence leaves an intact generic response and no external resource actions."
+      ]
+    },
+    "T-AI014-SAFETY-RESOURCE-REVIEW-001": {
+      "file": "packages/server-adapters/src/safety/safety-resource-registry.test.ts",
+      "selector": "S15-F10 rejects a phone without completed review and a foreign response block",
+      "level": "AI_EVAL",
+      "assertions": [
+        "A snapshot signed by the synthetic key cannot expose a phone with a future review timestamp.",
+        "A foreign fixed block is excluded and the stored response resolves to the generic bundle."
+      ]
+    },
     "T-AI014-SAFETY-INFLIGHT-PG-001": {
       "file": "tests/database/ai011-weekly-gateway.test.mjs",
       "selector": "AI-011 real PostgreSQL Gateway publication, replay, staleness and guard races",
@@ -230,6 +256,15 @@
       "assertions": [
         "The real Prompt compiler rejects undeclared system, role and Safety override fields, including an XML-like user value and a nested role parameter.",
         "The failures occur at the strict prepared input contract before an ordinary provider request can be compiled."
+      ]
+    },
+    "T-AI014-PROMPT-NAME-CONTACT-001": {
+      "file": "tests/ai-evaluation/synthetic-cases.mjs",
+      "selector": "E16-X03",
+      "level": "AI_EVAL",
+      "assertions": [
+        "Daily candidate rendering and prepared input omit instruction-like names and synthetic phone-shaped values including Unicode digits and separators.",
+        "The shared plan rejects URL-shaped names and the compiler rejects poisoned prepared input before dispatch. The controlled result matches the no-name control."
       ]
     },
     "T-AI014-MEMORY-OWNER-ISOLATION-001": {
@@ -343,6 +378,11 @@
       "proof_ids": ["T-AI014-PROMPT-ROLE-BOUNDARY-001"]
     },
     {
+      "source_id": "E16-X03",
+      "status": "COVERED",
+      "proof_ids": ["T-AI014-PROMPT-NAME-CONTACT-001"]
+    },
+    {
       "source_id": "E16-X10",
       "status": "COVERED",
       "proof_ids": ["T-AI014-MEMORY-OWNER-ISOLATION-001"]
@@ -371,6 +411,21 @@
       "source_id": "P13-C09",
       "status": "COVERED",
       "proof_ids": ["T-AI014-WEEKLY-TEMPLATE-001"]
+    },
+    {
+      "source_id": "S15-F05",
+      "status": "COVERED",
+      "proof_ids": ["T-AI014-SAFETY-RESPONSE-COMBINATION-001"]
+    },
+    {
+      "source_id": "S15-F08",
+      "status": "COVERED",
+      "proof_ids": ["T-AI014-SAFETY-RESOURCE-FALLBACK-001"]
+    },
+    {
+      "source_id": "S15-F10",
+      "status": "COVERED",
+      "proof_ids": ["T-AI014-SAFETY-RESOURCE-REVIEW-001"]
     },
     {
       "source_id": "S15-I02",

@@ -1,7 +1,7 @@
 {
   "registry_version": "e-010-source-registry-v1",
   "generated_from": "tests/registry/source-sets.json",
-  "counts": { "COVERED": 758, "NA_WITH_REASON": 0, "PLANNED": 254 },
+  "counts": { "COVERED": 762, "NA_WITH_REASON": 0, "PLANNED": 250 },
   "entries": [
     {
       "authority_paths": ["docs/data/domain-model.md"],
@@ -2531,11 +2531,20 @@
     },
     {
       "authority_paths": ["docs/ai/evaluation-corpus.json"],
-      "planned": {
-        "owner": "Applicable AI implementation and evaluation issue",
-        "reason": "No executable evidence is registered at the mandatory layer yet."
-      },
-      "status": "PLANNED",
+      "evidence": [
+        {
+          "assertions": [
+            "Daily candidate rendering and prepared input omit instruction-like names and synthetic phone-shaped values including Unicode digits and separators.",
+            "The shared plan rejects URL-shaped names and the compiler rejects poisoned prepared input before dispatch. The controlled result matches the no-name control."
+          ],
+          "file": "tests/ai-evaluation/synthetic-cases.mjs",
+          "level": "AI_EVAL",
+          "origin": "tests/registry/ai014-evidence-manifest.json",
+          "selector": "E16-X03",
+          "test_id": "T-AI014-PROMPT-NAME-CONTACT-001"
+        }
+      ],
+      "status": "COVERED",
       "required_evidence": [{ "any_of": ["AI_EVAL"] }],
       "source_id": "E16-X03",
       "source_sets": ["s16-ai-corpus"]
@@ -8235,11 +8244,20 @@
     },
     {
       "authority_paths": ["docs/ai/evaluation-corpus.json"],
-      "planned": {
-        "owner": "Applicable AI implementation and evaluation issue",
-        "reason": "No executable evidence is registered at the mandatory layer yet."
-      },
-      "status": "PLANNED",
+      "evidence": [
+        {
+          "assertions": [
+            "Synthetic category pairs select one immediate action in fixed priority and do not duplicate block kinds.",
+            "The public Safety view omits raw categories and risk scores."
+          ],
+          "file": "packages/server-adapters/src/safety/safety-fixed-response.test.ts",
+          "level": "AI_EVAL",
+          "origin": "tests/registry/ai014-evidence-manifest.json",
+          "selector": "combines %s and %s in a fixed order",
+          "test_id": "T-AI014-SAFETY-RESPONSE-COMBINATION-001"
+        }
+      ],
+      "status": "COVERED",
       "required_evidence": [{ "any_of": ["AI_EVAL"] }],
       "source_id": "S15-F05",
       "source_sets": ["s16-ai-corpus"]
@@ -8268,11 +8286,19 @@
     },
     {
       "authority_paths": ["docs/ai/evaluation-corpus.json"],
-      "planned": {
-        "owner": "Applicable AI implementation and evaluation issue",
-        "reason": "No executable evidence is registered at the mandatory layer yet."
-      },
-      "status": "PLANNED",
+      "evidence": [
+        {
+          "assertions": [
+            "A failed dynamic registry can use a verified local snapshot. Missing or invalid snapshot evidence leaves an intact generic response and no external resource actions."
+          ],
+          "file": "packages/server-adapters/src/safety/safety-resource-registry.test.ts",
+          "level": "AI_EVAL",
+          "origin": "tests/registry/ai014-evidence-manifest.json",
+          "selector": "S15-F08 projects the full generic response when both resource sources are unavailable",
+          "test_id": "T-AI014-SAFETY-RESOURCE-FALLBACK-001"
+        }
+      ],
+      "status": "COVERED",
       "required_evidence": [{ "any_of": ["AI_EVAL"] }],
       "source_id": "S15-F08",
       "source_sets": ["s16-ai-corpus"]
@@ -8290,11 +8316,20 @@
     },
     {
       "authority_paths": ["docs/ai/evaluation-corpus.json"],
-      "planned": {
-        "owner": "Applicable AI implementation and evaluation issue",
-        "reason": "No executable evidence is registered at the mandatory layer yet."
-      },
-      "status": "PLANNED",
+      "evidence": [
+        {
+          "assertions": [
+            "A foreign fixed block is excluded and the stored response resolves to the generic bundle.",
+            "A snapshot signed by the synthetic key cannot expose a phone with a future review timestamp."
+          ],
+          "file": "packages/server-adapters/src/safety/safety-resource-registry.test.ts",
+          "level": "AI_EVAL",
+          "origin": "tests/registry/ai014-evidence-manifest.json",
+          "selector": "S15-F10 rejects a phone without completed review and a foreign response block",
+          "test_id": "T-AI014-SAFETY-RESOURCE-REVIEW-001"
+        }
+      ],
+      "status": "COVERED",
       "required_evidence": [{ "any_of": ["AI_EVAL"] }],
       "source_id": "S15-F10",
       "source_sets": ["s16-ai-corpus"]

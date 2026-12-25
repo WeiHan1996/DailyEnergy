@@ -130,6 +130,22 @@ const contractProofsByFile = {
   "packages/server-core/src/modules/memory/domain/matter-selection.test.ts": {
     "M14-R03": ["enforces same-day and rolling seven-day mention limits"],
   },
+  "packages/server-adapters/src/safety/safety-fixed-response.test.ts": {
+    "S15-F05": [
+      "combines SELF_HARM_OR_SUICIDE and MEDICAL_EMERGENCY in a fixed order",
+      "combines IMMEDIATE_PHYSICAL_DANGER and HARM_TO_OTHERS in a fixed order",
+    ],
+  },
+  "packages/server-adapters/src/safety/safety-resource-registry.test.ts": {
+    "S15-F08": [
+      "uses a validated snapshot only when the registry cannot be read",
+      "drops invalid, expired, cross-region, or disallowed fallback entries",
+      "S15-F08 projects the full generic response when both resource sources are unavailable",
+    ],
+    "S15-F10": [
+      "S15-F10 rejects a phone without completed review and a foreign response block",
+    ],
+  },
 };
 
 export const contractTestPaths = Object.freeze(

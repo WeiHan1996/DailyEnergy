@@ -169,7 +169,14 @@ export const PreparedDailyPromptInputV1Schema = z
       .max(2),
     greeting: z.strictObject({
       relationship_mode: z.literal("GENERIC"),
-      preferred_name: z.string().min(1).max(20).optional(),
+      preferred_name: z
+        .string()
+        .min(1)
+        .max(20)
+        .refine((name) => projectPreferredNameV1(name) === name, {
+          message: "preferred name must be approved for prompt projection",
+        })
+        .optional(),
     }),
     segment_rules: z.strictObject({
       required_sections: z.array(StableTokenSchema).length(10),
