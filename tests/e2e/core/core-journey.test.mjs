@@ -184,7 +184,12 @@ async function scalar(admin, statement, values = []) {
   return (await admin.query(statement, values)).rows[0]?.value;
 }
 
-async function proveSafetyInputs(baseUrl, admin, seenFields) {
+async function proveSafetyInputs(
+  baseUrl,
+  admin,
+  seenFields,
+  classificationCalls,
+) {
   const start = await requestJson(baseUrl, "/v1/auth/wechat/session", {
     body: { code: "dev:ai012-owner:device-a" },
     expectedStatus: 200,
@@ -231,6 +236,22 @@ async function proveSafetyInputs(baseUrl, admin, seenFields) {
       ORDER BY plane`)
     ).rows;
   const aggregatesBefore = await analyticsSnapshot();
+  const callsBeforeInvalidTitle = classificationCalls.length;
+  const invalidTitle = await requestJson(baseUrl, "/v1/matters", {
+    authorization,
+    body: {
+      command_ref: "ai014-overlong-matter-title",
+      title: "合成事项".repeat(128),
+      daily_use_granted: true,
+    },
+    expectedStatus: 400,
+  });
+  assert.equal(invalidTitle.body.error.code, "VALIDATION_FAILED");
+  assert.equal(
+    classificationCalls.length,
+    callsBeforeInvalidTitle,
+    "S15-E09_OVERLONG_TITLE_NOT_CLASSIFIED",
+  );
   for (const [route, field, surface, payload] of cases) {
     const refused = await requestJson(baseUrl, route, {
       authorization,
@@ -277,13 +298,14 @@ async function proveSafetyInputs(baseUrl, admin, seenFields) {
   );
 
   for (const [route, field, surface, payload] of cases) {
+    const command = {
+      ...payload,
+      [field]: "synthetic-safety-trigger",
+      command_ref: `ai012-risk-${surface}`,
+    };
     const diverted = await requestJson(baseUrl, route, {
       authorization,
-      body: {
-        ...payload,
-        [field]: "synthetic-safety-trigger",
-        command_ref: `ai012-risk-${surface}`,
-      },
+      body: command,
       expectedStatus: 409,
     });
     assert.equal(diverted.body.error.code, "SAFETY_OVERLAY");
@@ -291,6 +313,17 @@ async function proveSafetyInputs(baseUrl, admin, seenFields) {
     assert.doesNotMatch(
       JSON.stringify(diverted.body),
       /synthetic-safety-trigger|SELF_HARM|classifier|fingerprint/iu,
+    );
+    const replay = await requestJson(baseUrl, route, {
+      authorization,
+      body: command,
+      expectedStatus: 409,
+    });
+    assert.equal(replay.body.error.code, "SAFETY_OVERLAY");
+    assert.equal(
+      replay.body.error.safety_view.revision,
+      diverted.body.error.safety_view.revision,
+      "S15-E10_HIGH_RISK_REPLAY_KEEPS_REVISION",
     );
   }
   const noTextBypass = await requestJson(baseUrl, cases[0][0], {
@@ -1308,7 +1341,11 @@ test(
       assert.equal(safetyResponse.body.error.code, "SAFETY_OVERLAY");
       assert.equal(safetyResponse.body.error.safety_view.state, "ACTIVE");
       assert.ok(seenFields.has("EVENING_NOTE"));
-      assert.deepEqual(await readEveningFacts(), beforeEveningSafety);
+      assert.deepEqual(
+        await readEveningFacts(),
+        beforeEveningSafety,
+        "S15-E08_MULTIFIELD_EVENING_WRITE_NOT_COMMITTED",
+      );
       const profileSnapshot = () =>
         scalar(
           admin,
@@ -1333,7 +1370,12 @@ test(
         /合成测试者|synthetic-safety-trigger|SELF_HARM|classifier|fingerprint/iu,
       );
       assert.deepEqual(await profileSnapshot(), priorProfile);
-      await proveSafetyInputs(baseUrl, admin, seenFields);
+      await proveSafetyInputs(
+        baseUrl,
+        admin,
+        seenFields,
+        openCommandTransactions,
+      );
       assert.ok(openCommandTransactions.length >= 11);
       assert.ok(openCommandTransactions.every((count) => count === 0));
       assert.doesNotMatch(

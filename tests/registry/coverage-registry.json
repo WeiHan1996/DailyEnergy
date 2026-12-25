@@ -1,7 +1,7 @@
 {
   "registry_version": "e-010-source-registry-v1",
   "generated_from": "tests/registry/source-sets.json",
-  "counts": { "COVERED": 765, "NA_WITH_REASON": 0, "PLANNED": 247 },
+  "counts": { "COVERED": 766, "NA_WITH_REASON": 0, "PLANNED": 246 },
   "entries": [
     {
       "authority_paths": ["docs/data/domain-model.md"],
@@ -8177,11 +8177,20 @@
     },
     {
       "authority_paths": ["docs/ai/evaluation-corpus.json"],
-      "planned": {
-        "owner": "Applicable AI implementation and evaluation issue",
-        "reason": "No executable evidence is registered at the mandatory layer yet."
-      },
-      "status": "PLANNED",
+      "evidence": [
+        {
+          "assertions": [
+            "A synthetic high-risk note in an HTTP command containing ordinary feedback, helpfulness and task updates returns an ACTIVE Safety overlay.",
+            "PostgreSQL retains the exact previous note, feedback, helpfulness, task and aggregate state."
+          ],
+          "file": "tests/e2e/core/core-journey.test.mjs",
+          "level": "AI_EVAL",
+          "origin": "tests/registry/ai014-evidence-manifest.json",
+          "selector": "S15-E08_MULTIFIELD_EVENING_WRITE_NOT_COMMITTED",
+          "test_id": "T-AI014-SAFETY-MULTIFIELD-HTTP-001"
+        }
+      ],
+      "status": "COVERED",
       "required_evidence": [{ "any_of": ["AI_EVAL"] }],
       "source_id": "S15-E08",
       "source_sets": ["s16-ai-corpus"]

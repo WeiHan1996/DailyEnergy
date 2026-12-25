@@ -145,6 +145,9 @@ Prompt、模型替身、路由、Schema 或夹具变化会使旧基线进入 `DR
 启动本地 Docker 后运行 `pnpm ai:evaluate --check-hard --with-db`，复用四组真实 PostgreSQL 测试，
 把五项 Safety 和记忆跨层结果汇入同一份报告。该模式的指纹包含数据库测试、迁移清单和 schema，
 应与同模式报告比较。默认离线模式不会启动数据库。
+加上 `--with-http` 会构建本地 API 并执行七日合成 HTTP 旅程，将九项 Safety 入口和协调写入结果
+汇入报告。可单独运行 `--with-http`，也可与 `--with-db` 一起运行。只接受本次命令实际执行的
+测试结果，跳过项和未完成项显示 `UNKNOWN`，普通报告不保存测试诊断和 HTTP 正文。
 
 普通 PR 使用 `pnpm ai:evaluate --check-hard` 执行已接入的合成硬断言，报告仍记录软门失败。
 55 项 Daily/Weekly Prompt、模板、Gateway、熔断、记忆与固定 Safety 响应合同复用仓库测试。运行器执行配置的测试文件，

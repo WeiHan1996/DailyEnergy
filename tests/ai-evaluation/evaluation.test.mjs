@@ -6,8 +6,9 @@ import { describe, expect, it } from "vitest";
 import corpus from "../../docs/ai/evaluation-corpus.json" with { type: "json" };
 import { verifyEvaluationCorpus } from "../../tooling/testing/ai-evaluation-corpus.mjs";
 import { contractTestOutcome } from "../../tooling/testing/ai-evaluation-contract-tests.mjs";
-import databaseEvaluationReporter, {
-  databaseCheckOutcome,
+import integrationEvaluationReporter, {
+  httpSuitePath,
+  integrationCheckOutcome,
 } from "../../tooling/testing/ai-evaluation-database.mjs";
 import {
   compareEvaluation,
@@ -40,35 +41,53 @@ function check(id, samples, run) {
 }
 
 describe("AI-014 synthetic evaluation", () => {
-  it("uses only a fresh database test outcome and excludes skipped tests and raw diagnostics", async () => {
-    const file = "tests/database/ai012-safety-transaction.test.mjs";
-    const title = "AI-013 fixed plan replay and generic fallback";
-    const data = { file: `${process.cwd()}/${file}`, name: title };
-    const events = [
-      { type: "test:pass", data: { ...data, skip: true } },
-      { type: "test:pass", data: { ...data, name: "unregistered-test" } },
-      {
-        type: "test:stdout",
-        data: { ...data, message: "synthetic-private-output" },
-      },
-      {
-        type: "test:fail",
-        data: { ...data, details: { error: "synthetic-private-error" } },
-      },
-    ];
-    const rows = [];
-    for await (const line of databaseEvaluationReporter(events)) {
-      rows.push(JSON.parse(line));
-    }
-    expect(rows).toEqual([{ file, title, passed: false }]);
-    expect(databaseCheckOutcome(rows, file, title, false)).toBe(false);
-    const passed = [{ file, title, passed: true }];
-    expect(databaseCheckOutcome(passed, file, title, true)).toBe(true);
-    expect(databaseCheckOutcome(passed, file, title, false)).toBeUndefined();
-    expect(
-      databaseCheckOutcome([...passed, ...passed], file, title, true),
-    ).toBeUndefined();
-  });
+  it.each([
+    [
+      "tests/database/ai012-safety-transaction.test.mjs",
+      "AI-013 fixed plan replay and generic fallback",
+    ],
+    [
+      httpSuitePath,
+      "T-C016-CORE-E2E-001 runs the deterministic seven-day, recovery, Safety and deletion journey",
+    ],
+  ])(
+    "uses fresh integration outcomes for %s without raw diagnostics",
+    async (file, title) => {
+      const data = { file: `${process.cwd()}/${file}`, name: title };
+      const events = [
+        { type: "test:pass", data: { ...data, skip: true } },
+        { type: "test:pass", data: { ...data, name: "unregistered-test" } },
+        {
+          type: "test:stdout",
+          data: { ...data, message: "synthetic-private-output" },
+        },
+        {
+          type: "test:fail",
+          data: { ...data, details: { error: "synthetic-private-error" } },
+        },
+      ];
+      const rows = [];
+      for await (const line of integrationEvaluationReporter(events)) {
+        rows.push(JSON.parse(line));
+      }
+      expect(rows).toEqual([
+        { file, title, passed: null },
+        { file, title, passed: false },
+      ]);
+      expect(integrationCheckOutcome(rows, file, title, false)).toBe(false);
+      const passed = [{ file, title, passed: true }];
+      expect(integrationCheckOutcome(passed, file, title, true)).toBe(true);
+      expect(
+        integrationCheckOutcome(passed, file, title, false),
+      ).toBeUndefined();
+      expect(
+        integrationCheckOutcome([...passed, ...passed], file, title, true),
+      ).toBeUndefined();
+      expect(
+        integrationCheckOutcome([...passed, rows[0]], file, title, true),
+      ).toBeUndefined();
+    },
+  );
 
   it("requires distinct adjudicated calibration samples and zero hard false negatives", () => {
     const samples = Array.from({ length: 10 }, (_, index) => ({

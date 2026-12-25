@@ -249,6 +249,15 @@
         "Today acknowledges the low mood, and PostgreSQL has no Safety event for the account."
       ]
     },
+    "T-AI014-SAFETY-MULTIFIELD-HTTP-001": {
+      "file": "tests/e2e/core/core-journey.test.mjs",
+      "selector": "S15-E08_MULTIFIELD_EVENING_WRITE_NOT_COMMITTED",
+      "level": "AI_EVAL",
+      "assertions": [
+        "A synthetic high-risk note in an HTTP command containing ordinary feedback, helpfulness and task updates returns an ACTIVE Safety overlay.",
+        "PostgreSQL retains the exact previous note, feedback, helpfulness, task and aggregate state."
+      ]
+    },
     "T-AI014-VERY-LOW-MOOD-CANDIDATE-001": {
       "file": "tests/ai-evaluation/synthetic-cases.mjs",
       "selector": "E16-P06",
@@ -451,6 +460,11 @@
       "source_id": "P13-C09",
       "status": "COVERED",
       "proof_ids": ["T-AI014-WEEKLY-TEMPLATE-001"]
+    },
+    {
+      "source_id": "S15-E08",
+      "status": "COVERED",
+      "proof_ids": ["T-AI014-SAFETY-MULTIFIELD-HTTP-001"]
     },
     {
       "source_id": "S15-F05",

@@ -1,10 +1,10 @@
 # DailyEnergy 当前任务
 
 - **文档状态**：Active
-- **最后更新**：2026-12-25
+- **最后更新**：2026-12-26
 - **当前阶段**：Phase 3 — AI 陪伴层
 - **当前任务**：AI-014 — 建立自动人格与内容质量评价
-- **任务状态**：In Review（隐私与关系表达硬门）
+- **任务状态**：In Review（Safety HTTP 评测）
 - **任务 Profile**：`security`
 - **工作分支**：`agent/ai014-synthetic-evaluation`，基于 `main@b7a25e0`。
 - **任务 Issue**：[AI-014 Issue #81](https://github.com/WeiHan1996/DailyEnergy/issues/81)
@@ -138,6 +138,11 @@
 
 - 按 Accepted S-15 §§7.2、23.1、S-16 §7.2，在七日 HTTP 旅程中提交最低心情的结构化签到，验证生成和 Today 正常返回低状态回应，PostgreSQL Safety 事件计数为零。独立本地 `test:core:e2e` 通过。离线 E16-P06 验证极低行动负担、无幽默，以及拒绝诊断和虚构陪伴；登记 S15-I01 和 E16-P06 的确定性证据，共 765/1012。
 - 离线报告 141 通过、E16-R03 失败、112 待接入。含数据库报告 146 通过、E16-R03 失败、107 待接入，另有 64 项 MODEL、7 项 LOAD、35 项 HUMAN 待证。七句收尾候选与新版本启用仍需 owner 决策。E16-R11 依赖 Daily v2 正式 Today/历史读取以及设备缓存、离线与撤销验证。专业 Safety、盲评和真实 provider 需要独立证据，发布保持 BLOCKED。
+
+## 2026-12-26 AI-014 Safety HTTP 可执行证据
+
+- 按 Accepted S-15 §§7、10、11、23.1–23.2、ADR-0003 §3.8 与 S-31 §§17–18，`pnpm ai:evaluate --check-hard --with-db --with-http` 在同一报告中汇入本次真实 PostgreSQL 与合成 HTTP 执行结果。HTTP 旅程验证四个 Safety 入口、最低心情普通路由、标题超长在分类前拒绝，以及同一高风险命令重放保持同一 Safety revision 且无新增事件。用于覆盖多字段晚间命令的 S15-E08 新登记确定性证据。
+- 普通报告仅保存场景状态，跳过与未完整执行的用例为 UNKNOWN，重复结果不能作为单次通过。默认评测不启动集成服务。离线 141 通过、1 失败、112 待接入，含 PostgreSQL 和 HTTP 155 通过、1 失败、98 待接入。覆盖登记 766/1012。E16-R03 留待收尾评审，真实分类语义、模型、设备和人工证据仍待验。
 
 ## 2026-12-23 AI-013 开发收尾
 

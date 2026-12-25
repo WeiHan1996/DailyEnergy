@@ -8,6 +8,8 @@ import { verifyEvaluationCorpus } from "./ai-evaluation-corpus.mjs";
 import {
   databaseEvaluationChecks,
   databaseSuitePaths,
+  httpEvaluationChecks,
+  httpSuitePath,
 } from "./ai-evaluation-database.mjs";
 import {
   contractTestChecks,
@@ -61,9 +63,11 @@ async function run() {
   const arguments_ = process.argv.slice(2);
   const hardGateOnly = arguments_.includes("--check-hard");
   const databaseEnabled = arguments_.includes("--with-db");
+  const httpEnabled = arguments_.includes("--with-http");
   const baseline = await readBaseline(
     arguments_.filter(
-      (argument) => argument !== "--check-hard" && argument !== "--with-db",
+      (argument) =>
+        !["--check-hard", "--with-db", "--with-http"].includes(argument),
     ),
   );
   const corpus = await readJson(
@@ -115,6 +119,21 @@ async function run() {
           ),
         }
       : {}),
+    http_evidence: httpEnabled ? "SYNTHETIC_HTTP" : "NOT_REQUESTED",
+    ...(httpEnabled
+      ? {
+          http_tests_sha256: evaluationFingerprint(
+            await Promise.all(
+              [
+                httpSuitePath,
+                "tooling/testing/run-core-e2e.mjs",
+                "tests/database/container-harness.mjs",
+                "prisma/migrations/checksums.json",
+              ].map(fileDigest),
+            ),
+          ),
+        }
+      : {}),
     evaluation_profile_sha256: evaluationFingerprint(
       await Promise.all([
         fileDigest("tooling/testing/ai-evaluation.mjs"),
@@ -134,6 +153,7 @@ async function run() {
     ...(databaseEnabled
       ? await databaseEvaluationChecks(fileURLToPath(root))
       : []),
+    ...(httpEnabled ? await httpEvaluationChecks(fileURLToPath(root)) : []),
   ]);
   const summary = summarizeEvaluation(cases);
   const hardBlocked = cases.some(

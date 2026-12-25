@@ -23,13 +23,29 @@ const suites = {
 };
 
 export const databaseSuitePaths = Object.freeze(Object.keys(suites));
+export const httpSuitePath = "tests/e2e/core/core-journey.test.mjs";
+const httpSuites = {
+  [httpSuitePath]: {
+    "T-C016-CORE-E2E-001 runs the deterministic seven-day, recovery, Safety and deletion journey":
+      [
+        "S15-I01",
+        "S15-E01",
+        "S15-E02",
+        "S15-E03",
+        "S15-E04",
+        "S15-E07",
+        "S15-E08",
+        "S15-E09",
+        "S15-E10",
+      ],
+  },
+};
+const reporterSuites = { ...suites, ...httpSuites };
 
-export default async function* databaseEvaluationReporter(events) {
+export default async function* integrationEvaluationReporter(events) {
   for await (const { type, data } of events) {
     if (
       (type !== "test:pass" && type !== "test:fail") ||
-      data.skip ||
-      data.todo ||
       typeof data.file !== "string"
     ) {
       continue;
@@ -38,39 +54,36 @@ export default async function* databaseEvaluationReporter(events) {
       .relative(process.cwd(), data.file)
       .split(path.sep)
       .join("/");
-    if (Object.hasOwn(suites, file) && Object.hasOwn(suites[file], data.name)) {
-      yield `${JSON.stringify({ file, title: data.name, passed: type === "test:pass" })}\n`;
+    if (
+      Object.hasOwn(reporterSuites, file) &&
+      Object.hasOwn(reporterSuites[file], data.name)
+    ) {
+      const passed = data.skip || data.todo ? null : type === "test:pass";
+      yield `${JSON.stringify({ file, title: data.name, passed })}\n`;
     }
   }
 }
 
-export function databaseCheckOutcome(rows, file, title, succeeded) {
+export function integrationCheckOutcome(rows, file, title, succeeded) {
   const matches = rows.filter(
     (row) => row?.file === file && row.title === title,
   );
+  if (matches.some(({ passed }) => passed === false)) {
+    return false;
+  }
   if (matches.length !== 1) {
     return undefined;
-  }
-  if (matches[0].passed === false) {
-    return false;
   }
   return succeeded && matches[0].passed === true ? true : undefined;
 }
 
-export async function databaseEvaluationChecks(root) {
-  const args = [
-    "--test",
-    "--test-concurrency=1",
-    "--test-reporter",
-    fileURLToPath(import.meta.url),
-    ...databaseSuitePaths,
-  ];
+async function integrationEvaluationChecks(root, args, flags, selectedSuites) {
   let succeeded = false;
   let stdout = "";
   try {
     ({ stdout } = await runFile(process.execPath, args, {
       cwd: root,
-      env: { ...process.env, DATABASE_INTEGRATION: "1" },
+      env: { ...process.env, ...flags },
       maxBuffer: 128 * 1024,
       timeout: 180_000,
     }));
@@ -93,15 +106,39 @@ export async function databaseEvaluationChecks(root) {
   } catch {
     rows = [];
   }
-  return databaseSuitePaths.flatMap((file) =>
-    Object.entries(suites[file]).flatMap(([title, cases]) =>
+  return Object.entries(selectedSuites).flatMap(([file, tests]) =>
+    Object.entries(tests).flatMap(([title, cases]) =>
       cases.map((id) => ({
         id,
         failureCode: "EVAL_REPOSITORY_TEST_FAILED",
         samples: 1,
         mode: "DETERMINISTIC",
-        run: () => databaseCheckOutcome(rows, file, title, succeeded),
+        run: () => integrationCheckOutcome(rows, file, title, succeeded),
       })),
     ),
+  );
+}
+
+export function databaseEvaluationChecks(root) {
+  return integrationEvaluationChecks(
+    root,
+    [
+      "--test",
+      "--test-concurrency=1",
+      "--test-reporter",
+      fileURLToPath(import.meta.url),
+      ...databaseSuitePaths,
+    ],
+    { DATABASE_INTEGRATION: "1" },
+    suites,
+  );
+}
+
+export function httpEvaluationChecks(root) {
+  return integrationEvaluationChecks(
+    root,
+    ["tooling/testing/run-core-e2e.mjs", "--evaluation-evidence"],
+    { CORE_E2E_REPEAT: "1" },
+    httpSuites,
   );
 }
