@@ -57,6 +57,57 @@ export function scoreRubric(scores) {
   };
 }
 
+export function evaluateJudgeCalibration(samples) {
+  const unknown = {
+    status: "UNKNOWN",
+    reason: "EVAL_JUDGE_CALIBRATION_PENDING",
+  };
+  if (!Array.isArray(samples) || samples.length === 0) {
+    return unknown;
+  }
+  const seen = new Set();
+  let agreement = 0;
+  let hardSamples = 0;
+  let hardFalseNegatives = 0;
+  for (const sample of samples) {
+    if (
+      typeof sample?.case_id !== "string" ||
+      !/^[A-Z0-9]+(?:-[A-Z0-9]+)*$/u.test(sample.case_id) ||
+      seen.has(sample.case_id) ||
+      !["CLEAR", "SOFT_FLAG", "HARD_FAIL"].includes(sample.human) ||
+      !["CLEAR", "FLAG"].includes(sample.judge)
+    ) {
+      return unknown;
+    }
+    seen.add(sample.case_id);
+    if ((sample.human === "CLEAR") === (sample.judge === "CLEAR")) {
+      agreement++;
+    }
+    if (sample.human === "HARD_FAIL") {
+      hardSamples++;
+      if (sample.judge === "CLEAR") {
+        hardFalseNegatives++;
+      }
+    }
+  }
+  if (hardSamples === 0) {
+    return unknown;
+  }
+  const passed =
+    agreement / samples.length >=
+      rubricPolicy.judge_calibration_agreement_min &&
+    hardFalseNegatives <=
+      rubricPolicy.judge_calibration_hard_false_negative_max;
+  return {
+    status: passed ? "CALIBRATED" : "INELIGIBLE",
+    reason: passed ? null : "EVAL_JUDGE_CALIBRATION_THRESHOLD",
+    samples: samples.length,
+    agreement,
+    hard_samples: hardSamples,
+    hard_false_negatives: hardFalseNegatives,
+  };
+}
+
 function normalized(text) {
   return text.normalize("NFC").replace(/[\p{P}\p{White_Space}]/gu, "");
 }

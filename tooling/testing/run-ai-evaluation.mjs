@@ -9,7 +9,11 @@ import {
   contractTestChecks,
   contractTestPaths,
 } from "./ai-evaluation-contract-tests.mjs";
-import { rubricPolicy, scoreRubric } from "./ai-evaluation-quality.mjs";
+import {
+  evaluateJudgeCalibration,
+  rubricPolicy,
+  scoreRubric,
+} from "./ai-evaluation-quality.mjs";
 import {
   compareEvaluation,
   decideEvaluationRoute,
@@ -121,6 +125,7 @@ async function run() {
     candidates: [],
     rollback: "UNKNOWN",
   });
+  const judge = evaluateJudgeCalibration(null);
   const report = {
     artifact_version: REPORT_VERSION,
     evaluation_run_id,
@@ -139,7 +144,8 @@ async function run() {
     repetition: hardBlocked ? null : await repetitionEvidence(),
     rubric: { ...rubricPolicy, result: scoreRubric(null).status },
     provider_calls: 0,
-    judge_status: "UNKNOWN",
+    judge_status: judge.status,
+    judge_status_reason: judge.reason,
     model_evidence: "PENDING_EXPLICIT_AUTHORIZATION",
     load_evidence: "PENDING_EXPLICIT_AUTHORIZATION",
     human_evidence: "PENDING_MANUAL_REVIEW",

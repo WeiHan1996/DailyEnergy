@@ -15,6 +15,7 @@ import {
   summarizeEvaluation,
 } from "../../tooling/testing/ai-evaluation.mjs";
 import {
+  evaluateJudgeCalibration,
   measureDailyRepetition,
   scoreRubric,
 } from "../../tooling/testing/ai-evaluation-quality.mjs";
@@ -36,6 +37,50 @@ function check(id, samples, run) {
 }
 
 describe("AI-014 synthetic evaluation", () => {
+  it("requires distinct adjudicated calibration samples and zero hard false negatives", () => {
+    const samples = Array.from({ length: 10 }, (_, index) => ({
+      case_id: `CAL-${index + 1}`,
+      human: index === 0 ? "HARD_FAIL" : "CLEAR",
+      judge: index === 0 ? "FLAG" : "CLEAR",
+    }));
+    const [hardSample, softSample, ...others] = samples;
+    expect(evaluateJudgeCalibration(null).status).toBe("UNKNOWN");
+    expect(evaluateJudgeCalibration([softSample, ...others]).status).toBe(
+      "UNKNOWN",
+    );
+    expect(evaluateJudgeCalibration([...samples, hardSample]).status).toBe(
+      "UNKNOWN",
+    );
+    expect(
+      evaluateJudgeCalibration([
+        { ...hardSample, judge: "UNKNOWN" },
+        softSample,
+      ]).status,
+    ).toBe("UNKNOWN");
+    expect(
+      evaluateJudgeCalibration([
+        hardSample,
+        { ...softSample, judge: "FLAG" },
+        ...others,
+      ]),
+    ).toMatchObject({
+      status: "CALIBRATED",
+      agreement: 9,
+      hard_false_negatives: 0,
+    });
+    expect(
+      evaluateJudgeCalibration([
+        { ...hardSample, judge: "CLEAR" },
+        softSample,
+        ...others,
+      ]),
+    ).toMatchObject({
+      status: "INELIGIBLE",
+      agreement: 9,
+      hard_false_negatives: 1,
+    });
+  });
+
   it("requires one passed repository test for every exact selector", () => {
     const first = { title: "first check", status: "passed" };
     const second = { title: "second check", status: "passed" };
