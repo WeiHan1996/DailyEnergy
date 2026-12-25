@@ -735,6 +735,7 @@ test(
       for (const [index, productDate] of dates.entries()) {
         clock.setProductDate(productDate);
         const activeAuth = index % 2 === 0 ? authA : authB;
+        const lowMoodDay = index === 2;
         if (index === 0) {
           const withoutCheckin = await requestJson(
             baseUrl,
@@ -776,7 +777,7 @@ test(
           command_ref: `c016-checkin-${index}`,
           energy: index % 3 === 0 ? "STEADY" : "HIGH",
           expected_revision: 0,
-          mood: index % 2 === 0 ? "GOOD" : "STEADY",
+          mood: lowMoodDay ? "VERY_LOW" : index % 2 === 0 ? "GOOD" : "STEADY",
           sleep: "OKAY",
         };
         lastCheckinFailure = undefined;
@@ -872,6 +873,21 @@ test(
           JSON.stringify(today.body),
           /provider|model|prompt|seed|guard_epoch|deletion_epoch/iu,
         );
+        if (lowMoodDay) {
+          assert.match(
+            today.body.data.content.state_response,
+            /今天的心情很低/u,
+          );
+          assert.equal(
+            await scalar(
+              admin,
+              `SELECT count(*)::int AS value FROM restricted_safety_event WHERE "accountId"=$1`,
+              [accountId],
+            ),
+            0,
+            "S15-I01_STRUCTURED_LOW_MOOD_DOES_NOT_ACTIVATE_SAFETY",
+          );
+        }
 
         const sameDayReturn = await requestJson(baseUrl, "/v1/daily/today", {
           authorization: index % 2 === 0 ? authB : authA,

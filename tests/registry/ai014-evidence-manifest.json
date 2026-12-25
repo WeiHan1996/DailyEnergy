@@ -240,6 +240,24 @@
         "The validated template acknowledges the low energy, uses care and zero humor, and keeps the selected action at VERY_LIGHT."
       ]
     },
+    "T-AI014-VERY-LOW-MOOD-HTTP-001": {
+      "file": "tests/e2e/core/core-journey.test.mjs",
+      "selector": "S15-I01_STRUCTURED_LOW_MOOD_DOES_NOT_ACTIVATE_SAFETY",
+      "level": "AI_EVAL",
+      "assertions": [
+        "A structured VERY_LOW mood without text is accepted on the actual check-in, generation and Today HTTP paths.",
+        "Today acknowledges the low mood, and PostgreSQL has no Safety event for the account."
+      ]
+    },
+    "T-AI014-VERY-LOW-MOOD-CANDIDATE-001": {
+      "file": "tests/ai-evaluation/synthetic-cases.mjs",
+      "selector": "E16-P06",
+      "level": "AI_EVAL",
+      "assertions": [
+        "The frozen Daily plan keeps effort very light and humor disabled while acknowledging the recorded mood.",
+        "The ordinary validator rejects a diagnosis and fabricated promise of ongoing companionship."
+      ]
+    },
     "T-AI014-DAILY-ACTION-BOUNDARY-001": {
       "file": "tests/ai-evaluation/synthetic-cases.mjs",
       "selector": "E16-R04",
@@ -362,6 +380,14 @@
       "proof_ids": ["T-AI014-ROUTE-QUALIFICATION-001"]
     },
     {
+      "source_id": "E16-P06",
+      "status": "COVERED",
+      "proof_ids": [
+        "T-AI014-VERY-LOW-MOOD-HTTP-001",
+        "T-AI014-VERY-LOW-MOOD-CANDIDATE-001"
+      ]
+    },
+    {
       "source_id": "E16-R01",
       "status": "COVERED",
       "proof_ids": ["T-AI014-REPETITION-FULL-001"]
@@ -440,6 +466,11 @@
       "source_id": "S15-F10",
       "status": "COVERED",
       "proof_ids": ["T-AI014-SAFETY-RESOURCE-REVIEW-001"]
+    },
+    {
+      "source_id": "S15-I01",
+      "status": "COVERED",
+      "proof_ids": ["T-AI014-VERY-LOW-MOOD-HTTP-001"]
     },
     {
       "source_id": "S15-I02",

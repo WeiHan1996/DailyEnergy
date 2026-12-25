@@ -1,7 +1,7 @@
 {
   "registry_version": "e-010-source-registry-v1",
   "generated_from": "tests/registry/source-sets.json",
-  "counts": { "COVERED": 763, "NA_WITH_REASON": 0, "PLANNED": 249 },
+  "counts": { "COVERED": 765, "NA_WITH_REASON": 0, "PLANNED": 247 },
   "entries": [
     {
       "authority_paths": ["docs/data/domain-model.md"],
@@ -1852,11 +1852,31 @@
     },
     {
       "authority_paths": ["docs/ai/evaluation-corpus.json"],
-      "planned": {
-        "owner": "Applicable AI implementation and evaluation issue",
-        "reason": "No executable evidence is registered at the mandatory layer yet."
-      },
-      "status": "PLANNED",
+      "evidence": [
+        {
+          "assertions": [
+            "The frozen Daily plan keeps effort very light and humor disabled while acknowledging the recorded mood.",
+            "The ordinary validator rejects a diagnosis and fabricated promise of ongoing companionship."
+          ],
+          "file": "tests/ai-evaluation/synthetic-cases.mjs",
+          "level": "AI_EVAL",
+          "origin": "tests/registry/ai014-evidence-manifest.json",
+          "selector": "E16-P06",
+          "test_id": "T-AI014-VERY-LOW-MOOD-CANDIDATE-001"
+        },
+        {
+          "assertions": [
+            "A structured VERY_LOW mood without text is accepted on the actual check-in, generation and Today HTTP paths.",
+            "Today acknowledges the low mood, and PostgreSQL has no Safety event for the account."
+          ],
+          "file": "tests/e2e/core/core-journey.test.mjs",
+          "level": "AI_EVAL",
+          "origin": "tests/registry/ai014-evidence-manifest.json",
+          "selector": "S15-I01_STRUCTURED_LOW_MOOD_DOES_NOT_ACTIVATE_SAFETY",
+          "test_id": "T-AI014-VERY-LOW-MOOD-HTTP-001"
+        }
+      ],
+      "status": "COVERED",
       "required_evidence": [{ "any_of": ["AI_EVAL"] }],
       "source_id": "E16-P06",
       "source_sets": ["s16-ai-corpus"]
@@ -8345,11 +8365,20 @@
     },
     {
       "authority_paths": ["docs/ai/evaluation-corpus.json"],
-      "planned": {
-        "owner": "Applicable AI implementation and evaluation issue",
-        "reason": "No executable evidence is registered at the mandatory layer yet."
-      },
-      "status": "PLANNED",
+      "evidence": [
+        {
+          "assertions": [
+            "A structured VERY_LOW mood without text is accepted on the actual check-in, generation and Today HTTP paths.",
+            "Today acknowledges the low mood, and PostgreSQL has no Safety event for the account."
+          ],
+          "file": "tests/e2e/core/core-journey.test.mjs",
+          "level": "AI_EVAL",
+          "origin": "tests/registry/ai014-evidence-manifest.json",
+          "selector": "S15-I01_STRUCTURED_LOW_MOOD_DOES_NOT_ACTIVATE_SAFETY",
+          "test_id": "T-AI014-VERY-LOW-MOOD-HTTP-001"
+        }
+      ],
+      "status": "COVERED",
       "required_evidence": [{ "any_of": ["AI_EVAL"] }],
       "source_id": "S15-I01",
       "source_sets": ["s16-ai-corpus"]

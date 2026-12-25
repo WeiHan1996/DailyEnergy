@@ -76,6 +76,8 @@ const promptProofs = {
 
 const styleRendering =
   "renders all four style tokens as one personality with bounded differences";
+const weeklyFailedView =
+  "keeps the seven slots, metrics and counts readable when every expression path failed";
 const contractProofsByFile = {
   "packages/prompt-library/src/structured-output-validator.test.ts":
     promptProofs,
@@ -100,6 +102,17 @@ const contractProofsByFile = {
       "fails closed for unknown fields, stale fingerprints and incompatible versions",
     ],
   },
+  "packages/prompt-library/src/daily-memory-v2.test.ts": {
+    "M14-D09": [
+      "pins a STAGED package with no external provider calls",
+      "keeps no-memory output complete and rejects a substituted fact ref",
+    ],
+  },
+  "packages/server-core/src/modules/weekly-reflection/domain/weekly-aggregate.test.ts":
+    {
+      "G12-F05": [weeklyFailedView],
+      "P13-W17": [weeklyFailedView],
+    },
   "packages/server-core/src/modules/ai-gateway/application/invoke-gateway.test.ts":
     {
       "G12-N01": [
@@ -114,6 +127,9 @@ const contractProofsByFile = {
       "G12-B07": [
         "G12-B07 preserves the template reserve without reserving or calling a provider",
       ],
+      "G12-P01": [
+        "pins semantic fields and rejects latest, drift and forbidden prepared input keys",
+      ],
     },
   "packages/server-core/src/modules/ai-gateway/application/route-gateway.test.ts":
     {
@@ -122,6 +138,9 @@ const contractProofsByFile = {
       ],
       "G12-F04": [
         "G12-B06/G12-F04 routes provider admission BUDGET_HARD_LIMIT to the validated template",
+      ],
+      "G12-B06": [
+        "G12-B06/G12-F04 routes provider admission COST_UNKNOWN to the validated template",
       ],
       "G12-L04": [
         "G12-L04/G12-L06 discards a complete candidate when the live guard changes to RESULT_ALREADY_AVAILABLE",
