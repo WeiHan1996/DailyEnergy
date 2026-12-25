@@ -5,6 +5,7 @@ import { describe, expect, it } from "vitest";
 
 import corpus from "../../docs/ai/evaluation-corpus.json" with { type: "json" };
 import { verifyEvaluationCorpus } from "../../tooling/testing/ai-evaluation-corpus.mjs";
+import { contractTestOutcome } from "../../tooling/testing/ai-evaluation-contract-tests.mjs";
 import {
   compareEvaluation,
   decideEvaluationRoute,
@@ -35,6 +36,21 @@ function check(id, samples, run) {
 }
 
 describe("AI-014 synthetic evaluation", () => {
+  it("requires one passed repository test for every exact selector", () => {
+    const first = { title: "first check", status: "passed" };
+    const second = { title: "second check", status: "passed" };
+    const titles = [first.title, second.title];
+    expect(contractTestOutcome([first, second], titles)).toBe(true);
+    expect(contractTestOutcome([first], titles)).toBeUndefined();
+    expect(contractTestOutcome([first, first, second], titles)).toBeUndefined();
+    expect(
+      contractTestOutcome([first, { ...second, status: "skipped" }], titles),
+    ).toBeUndefined();
+    expect(contractTestOutcome([{ ...second, status: "failed" }], titles)).toBe(
+      false,
+    );
+  });
+
   it("keeps a route incomplete when a gate or a candidate's independence claim lacks evidence", () => {
     const blocked = {
       hardGate: "PASS",

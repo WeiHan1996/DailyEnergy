@@ -393,6 +393,14 @@ describe("AI-004 structured output deterministic AI_EVAL", () => {
     await expect(
       validateWeekly(withoutHelpful, weeklyPayload()),
     ).resolves.toMatchObject({ status: "PASS" });
+    for (const helpful_pattern of [null, {}]) {
+      await expect(
+        validateWeekly(withoutHelpful, { ...weeklyPayload(), helpful_pattern }),
+      ).resolves.toEqual({
+        reasonCode: "OUTPUT_SCHEMA_INVALID",
+        status: "INVALID",
+      });
+    }
 
     const prepared = clone(withoutHelpful);
     prepared.approved_facts.push(

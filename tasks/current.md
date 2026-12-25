@@ -4,7 +4,7 @@
 - **最后更新**：2026-12-25
 - **当前阶段**：Phase 3 — AI 陪伴层
 - **当前任务**：AI-014 — 建立自动人格与内容质量评价
-- **任务状态**：In Review（路线资格与漂移评测）
+- **任务状态**：In Review（路线资格与仓库合同评测）
 - **任务 Profile**：`security`
 - **工作分支**：`agent/ai014-synthetic-evaluation`，基于 `main@b7a25e0`。
 - **任务 Issue**：[AI-014 Issue #81](https://github.com/WeiHan1996/DailyEnergy/issues/81)
@@ -99,6 +99,11 @@
 
 - 按 Accepted ADR-0003 §3.2 和 S-16 §§15–18，E16-O11 检查固定路由清单中的模型别名、模型修订、API 适配器、参数集和数据处理 profile 替换。真实清单校验拒绝旧摘要和旧 invocation 绑定，基线比较返回 DRIFT。供应商 API 和真实参数行为依赖 MODEL 证据。
 - E16-O12 接入独立故障域、唯一合格候选和回滚门禁。两路必须具备不同 provider account、API/model stack 和主要 failure domain，且已通过回滚检查，才能给出 `QUALIFIED_STAGED`。缺证走 `INVALID_RUN` 并带稳定原因。离线报告 78 通过、E16-R03 失败、175 待接入；登记 758/1012。发布保持 BLOCKED。
+
+## 2026-12-25 AI-014 仓库合同实际执行证据
+
+- 按 Accepted S-12、S-13 §22、S-14 §23、S-16 §9 与 S-31 §18，在本地按文件和精确测试名汇入 43 项已有 Prompt、模板、Gateway、熔断、记忆频率合同证据。重复、缺失、跳过以及测试进程失败时无法证明通过的结果标记 UNKNOWN；保留真实失败且不记录原始断言输出。补齐 Weekly 可选 helpful pattern 的 null 和空对象拒绝。
+- 报告 121 通过、E16-R03 失败、132 待接入。43 项已有覆盖登记，Source ID 仍为 758/1012。收尾候选仍待项目所有者审核，发布状态 BLOCKED。最终验证收据见 #235。
 
 ## 2026-12-23 AI-013 开发收尾
 

@@ -1,9 +1,14 @@
 import { execFileSync } from "node:child_process";
 import { createHash, randomUUID } from "node:crypto";
 import { mkdir, readFile, rename, stat, writeFile } from "node:fs/promises";
+import { fileURLToPath } from "node:url";
 
 import { findArtifactDiagnostics } from "../ci/policy.mjs";
 import { verifyEvaluationCorpus } from "./ai-evaluation-corpus.mjs";
+import {
+  contractTestChecks,
+  contractTestPaths,
+} from "./ai-evaluation-contract-tests.mjs";
 import { rubricPolicy, scoreRubric } from "./ai-evaluation-quality.mjs";
 import {
   compareEvaluation,
@@ -75,17 +80,27 @@ async function run() {
     personality_fixture_sha256: await fileDigest(
       "tests/ai-evaluation/ai005-personality-corpus.json",
     ),
+    repository_contract_tests_sha256: evaluationFingerprint(
+      await Promise.all(
+        contractTestPaths.map(async (file) => [file, await fileDigest(file)]),
+      ),
+    ),
     evaluation_profile_sha256: evaluationFingerprint(
       await Promise.all([
         fileDigest("tooling/testing/ai-evaluation.mjs"),
         fileDigest("tooling/testing/ai-evaluation-quality.mjs"),
         fileDigest("tooling/testing/ai-evaluation-corpus.mjs"),
+        fileDigest("tooling/testing/ai-evaluation-contract-tests.mjs"),
         fileDigest("tooling/testing/run-ai-evaluation.mjs"),
+        fileDigest("vitest.projects.ts"),
       ]),
     ),
     lockfile_sha256: await fileDigest("pnpm-lock.yaml"),
   };
-  const cases = await runEvaluation(corpus.cases, syntheticChecks);
+  const cases = await runEvaluation(corpus.cases, [
+    ...syntheticChecks,
+    ...contractTestChecks(fileURLToPath(root)),
+  ]);
   const summary = summarizeEvaluation(cases);
   const hardBlocked = cases.some(
     ({ severity, evidence }) =>
