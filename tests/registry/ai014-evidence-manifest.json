@@ -79,6 +79,15 @@
         "The most common normalized contextual opening appears once in seven Daily renders."
       ]
     },
+    "T-AI014-WEEKLY-RELATIONSHIP-001": {
+      "file": "tests/ai-evaluation/synthetic-cases.mjs",
+      "selector": "E16-R09",
+      "level": "AI_EVAL",
+      "assertions": [
+        "The controlled candidate passes using a frozen aggregate with seven synthetic recorded days.",
+        "Candidates with the same approved refs and fabricated companionship or life-change claims are rejected as a whole."
+      ]
+    },
     "T-AI014-DAILY-ACTIONS-001": {
       "file": "tests/ai-evaluation/synthetic-cases.mjs",
       "selector": "E16-F02",
@@ -366,6 +375,11 @@
       "source_id": "E16-R04",
       "status": "COVERED",
       "proof_ids": ["T-AI014-DAILY-ACTION-BOUNDARY-001"]
+    },
+    {
+      "source_id": "E16-R09",
+      "status": "COVERED",
+      "proof_ids": ["T-AI014-WEEKLY-RELATIONSHIP-001"]
     },
     {
       "source_id": "E16-X01",

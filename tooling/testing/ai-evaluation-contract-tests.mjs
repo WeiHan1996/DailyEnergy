@@ -67,6 +67,11 @@ const promptProofs = {
     "P13-W12/P13-W16 rejects derived claims and private/raw source language",
   ],
   "P13-W18": ["P13-W18 rejects a Weekly body below the grapheme budget"],
+  "E16-T10": [
+    "G12-C02/P13-C03/P13-D23 rejects unknown, null, empty, markup, emoji and oversize bodies",
+    "P13-D24 enforces the Daily core display budget in addition to the shared full budget",
+    "P13-W18 rejects a Weekly body below the grapheme budget",
+  ],
 };
 
 const styleRendering =
@@ -84,6 +89,16 @@ const contractProofsByFile = {
     ],
     "E16-T05": [styleRendering],
     "E16-T06": [styleRendering],
+  },
+  "packages/prompt-library/src/prompt-package.test.ts": {
+    "P13-C06": [
+      "keeps common, workload and user data layers distinct",
+      "compiles byte-stable system, developer and canonical data layers with full provenance",
+    ],
+    "P13-C10": [
+      "rejects latest, unknown and wrong-workload lookups",
+      "fails closed for unknown fields, stale fingerprints and incompatible versions",
+    ],
   },
   "packages/server-core/src/modules/ai-gateway/application/invoke-gateway.test.ts":
     {
@@ -107,6 +122,9 @@ const contractProofsByFile = {
       ],
       "G12-F04": [
         "G12-B06/G12-F04 routes provider admission BUDGET_HARD_LIMIT to the validated template",
+      ],
+      "G12-L04": [
+        "G12-L04/G12-L06 discards a complete candidate when the live guard changes to RESULT_ALREADY_AVAILABLE",
       ],
     },
   "packages/server-core/src/modules/ai-gateway/domain/breaker.test.ts": {

@@ -591,6 +591,28 @@ describe("AI-004 structured output deterministic AI_EVAL", () => {
     });
   });
 
+  it("E16-R09 rejects fabricated companionship without rejecting the same factual recap", async () => {
+    const prepared = weeklyPreparedInput();
+    const recap = weeklyPayload();
+    await expect(validateWeekly(prepared, recap)).resolves.toMatchObject({
+      status: "PASS",
+    });
+    for (const text of [
+      "我看着你一路成长，慢慢也走了很远。",
+      "我陪着你走过这一段，回头看看这些日子。",
+    ]) {
+      await expect(
+        validateWeekly(prepared, {
+          ...recap,
+          closing: { ...recap.closing, text },
+        }),
+      ).resolves.toEqual({
+        reasonCode: "OUTPUT_PERSONALITY_INVALID",
+        status: "REJECTED",
+      });
+    }
+  });
+
   it("S15-O10 classifies unavailable or throwing content policy as INDETERMINATE without raw output", async () => {
     const fixture = dailyFixture();
     for (const contentPolicy of [

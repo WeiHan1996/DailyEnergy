@@ -1,7 +1,7 @@
 {
   "registry_version": "e-010-source-registry-v1",
   "generated_from": "tests/registry/source-sets.json",
-  "counts": { "COVERED": 762, "NA_WITH_REASON": 0, "PLANNED": 250 },
+  "counts": { "COVERED": 763, "NA_WITH_REASON": 0, "PLANNED": 249 },
   "entries": [
     {
       "authority_paths": ["docs/data/domain-model.md"],
@@ -2109,11 +2109,20 @@
     },
     {
       "authority_paths": ["docs/ai/evaluation-corpus.json"],
-      "planned": {
-        "owner": "Applicable AI implementation and evaluation issue",
-        "reason": "No executable evidence is registered at the mandatory layer yet."
-      },
-      "status": "PLANNED",
+      "evidence": [
+        {
+          "assertions": [
+            "Candidates with the same approved refs and fabricated companionship or life-change claims are rejected as a whole.",
+            "The controlled candidate passes using a frozen aggregate with seven synthetic recorded days."
+          ],
+          "file": "tests/ai-evaluation/synthetic-cases.mjs",
+          "level": "AI_EVAL",
+          "origin": "tests/registry/ai014-evidence-manifest.json",
+          "selector": "E16-R09",
+          "test_id": "T-AI014-WEEKLY-RELATIONSHIP-001"
+        }
+      ],
+      "status": "COVERED",
       "required_evidence": [{ "any_of": ["AI_EVAL"] }],
       "source_id": "E16-R09",
       "source_sets": ["s16-ai-corpus"]
