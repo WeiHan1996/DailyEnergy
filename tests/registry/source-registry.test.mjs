@@ -20,9 +20,9 @@ function cloneRegistry() {
 test("T-E010-REGISTRY-001 validates every explicit Source-ID state", async () => {
   assert.deepEqual(await loadAndValidateCoverageRegistry(), {
     counts: {
-      COVERED: 754,
+      COVERED: 755,
       NA_WITH_REASON: 0,
-      PLANNED: 258,
+      PLANNED: 257,
     },
     total: 1012,
   });

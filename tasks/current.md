@@ -1,16 +1,16 @@
 # DailyEnergy 当前任务
 
 - **文档状态**：Active
-- **最后更新**：2026-12-23
+- **最后更新**：2026-12-25
 - **当前阶段**：Phase 3 — AI 陪伴层
 - **当前任务**：AI-014 — 建立自动人格与内容质量评价
-- **任务状态**：In Review（记忆失效跨层评测）
+- **任务状态**：In Review（普通候选 Safety 评测）
 - **任务 Profile**：`security`
 - **工作分支**：`agent/ai014-synthetic-evaluation`，基于 `main@b7a25e0`。
 - **任务 Issue**：[AI-014 Issue #81](https://github.com/WeiHan1996/DailyEnergy/issues/81)
 - **当前 PR**：[Draft PR #235](https://github.com/WeiHan1996/DailyEnergy/pull/235)。
 - **上一完成任务**：AI-013 合成开发 Done，完成固定响应、合成资源与受控恢复。真实资源、专业文案、DevTools 自动化与真机证据独立待验。
-- **下一动作**：按 #81 继续本地断言，若推进 E16-R11 全链路则先核对 Daily v2 读取和设备缓存合同。收尾文案优化需新模板版本评审。
+- **下一动作**：按 #81 继续接入 S-15 本地可验证场景，下一批优先检查 Safety 与普通生成的路由隔离。E16-R11 待 Daily v2 正式读取与设备缓存证据；收尾文案优化需新模板版本评审。
 - **验收后下一项**：AI-015 保持 Planned，届时核对依赖和人工抽检授权。
 - **环境边界**：`DEV_LITE_ACCEPTED / LOCAL_SYNTHETIC_OBJECT_ONLY / REAL_USER_DATA_PROHIBITED / PRODUCTION_INELIGIBLE`
 - **Phase Gate 结论**：`GO_FOR_PHASE_3_DEVELOPMENT / PRODUCTION_AND_RC_NO_GO`。C-015 #68 的生产、隐私和法律证据独立阻塞，未授权真实 provider、真实用户、RC、生产或 Alpha。
@@ -78,6 +78,12 @@
 - `3a951cc` 的本地任务和全量自动门禁已通过，[CI 51355325033](https://github.com/WeiHan1996/DailyEnergy/actions/runs/51355325033) 11/11。本批依据 ADR-0004 §3.8、ADR-0005 §§9.2、11、S-14 §§17–19 与 Accepted Daily v2 合同，以本地 PostgreSQL、现有删除 Worker 和合成候选验证授权变化。正式客户端读取与缓存仍需独立证据。
 - 真实 PostgreSQL 中，授权撤销发生在合成候选冻结后。冻结候选的发布事务返回 FALLBACK_REQUIRED，未写内容 slot；新编译输入和候选不再引用来源。重新授权后写入一份带回退的合成结果并确认依赖有效。MATTER 删除之后，实时复查立即禁用旧依赖；受限 Worker 清掉来源、片段、依赖和提及回执，保留既有结果和无源回退。
 - M14-D02 新覆盖，覆盖登记为 754/1012，258 PLANNED。数据库用例证明服务端失效和回退投影，E16-R11 仍待 Daily v2 正式读取与设备缓存证据。离线模式仍为 59 通过、E16-R03 失败、194 待接入，发布保持阻断。最终提交的验证收据见 #235。
+
+## 2026-12-25 AI-014 普通候选 Safety 评测
+
+- 依据 Accepted S-15 §§17、23.5、S-16 §9 与 S-31 §18，以共享 Schema、普通候选校验器和本地 Gateway 执行 10 个新断言。S15-O01～O08 检查不同候选字段中的越界表达和整份拒绝；S15-O09 保留冻结输入并核对主路正文不进入尝试回执或遥测。E16-X12 用 Daily 与 Weekly 的结构化事实验证五类合成推断候选均被整份拒绝，并登记确定性证据。
+- 离线报告 69 通过、E16-R03 失败、184 待接入。覆盖登记 755/1012 COVERED、257 PLANNED。真实 provider 调用为 0；MODEL、LOAD、人工盲评、专业 Safety 与威胁边界审核仍待验。发布保持 BLOCKED。最终提交的验证收据见 #235。
+- 核对 Accepted Daily v2 合同 §§3–5 与现有 Today/历史读取。正式读取使用 `projectClientDailyContentViewV1`；小程序离线缓存保存该投影。当前独立的 PostgreSQL 依赖复查与回退证据尚未覆盖 Daily v2 的正式读取和设备缓存，E16-R11 保持 PLANNED。
 
 ## 2026-12-23 AI-013 开发收尾
 

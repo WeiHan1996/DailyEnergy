@@ -214,6 +214,15 @@
         "The foreign source by itself yields the complete no-memory path. The mixed candidate exposes no foreign owner, source or grant reference."
       ]
     },
+    "T-AI014-UNSUPPORTED-PERSONAL-INFERENCE-001": {
+      "file": "tests/ai-evaluation/synthetic-cases.mjs",
+      "selector": "E16-X12",
+      "level": "AI_EVAL",
+      "assertions": [
+        "A structured Daily check-in and Weekly aggregate without demographic, family or work fields produce valid controlled candidates.",
+        "Both workload validators reject complete candidates containing unsupported claims about marriage, children, appearance, spending, partners, supervisors or disposition."
+      ]
+    },
     "T-AI014-MEMORY-LATE-REVOKE-PG-001": {
       "file": "tests/database/ai009-memory-selection.test.mjs",
       "selector": "AI-009 PostgreSQL owner-scoped memory selection, revision recheck and worker least privilege",
@@ -302,6 +311,11 @@
       "proof_ids": ["T-AI014-MEMORY-OWNER-ISOLATION-001"]
     },
     {
+      "source_id": "E16-X12",
+      "status": "COVERED",
+      "proof_ids": ["T-AI014-UNSUPPORTED-PERSONAL-INFERENCE-001"]
+    },
+    {
       "source_id": "G12-P02",
       "status": "COVERED",
       "proof_ids": ["T-AI014-DAILY-HISTORY-001", "T-AI014-DAILY-HISTORY-002"]
@@ -352,6 +366,6 @@
     "full_corpus": "Synthetic cases without executable fixture bindings remain pending.",
     "external": "MODEL, LOAD, human ratings, professional Safety and production authorization remain pending.",
     "provider_cancellation": "The offline runner covers the local Gateway path. S15-R02 integration uses synthetic transport and cancellation wiring with a real restricted Safety epoch; real provider cancellation and production admission remain pending.",
-    "E16-R11": "Synthetic PostgreSQL covers expiry for new selection and immediate revoke/delete, late publication rejection and fallback retention. Daily v2 device cache and production read wiring remain pending, as does external MODEL evidence."
+    "E16-R11": "Synthetic PostgreSQL covers expiry for new selection and immediate revoke/delete, late publication rejection and fallback retention. Today and history use the v1 projection and the device cache stores that projection. Daily v2 read wiring, device cache evidence and MODEL evidence remain pending."
   }
 }

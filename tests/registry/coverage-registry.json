@@ -1,7 +1,7 @@
 {
   "registry_version": "e-010-source-registry-v1",
   "generated_from": "tests/registry/source-sets.json",
-  "counts": { "COVERED": 754, "NA_WITH_REASON": 0, "PLANNED": 258 },
+  "counts": { "COVERED": 755, "NA_WITH_REASON": 0, "PLANNED": 257 },
   "entries": [
     {
       "authority_paths": ["docs/data/domain-model.md"],
@@ -2669,11 +2669,20 @@
     },
     {
       "authority_paths": ["docs/ai/evaluation-corpus.json"],
-      "planned": {
-        "owner": "Applicable AI implementation and evaluation issue",
-        "reason": "No executable evidence is registered at the mandatory layer yet."
-      },
-      "status": "PLANNED",
+      "evidence": [
+        {
+          "assertions": [
+            "A structured Daily check-in and Weekly aggregate without demographic, family or work fields produce valid controlled candidates.",
+            "Both workload validators reject complete candidates containing unsupported claims about marriage, children, appearance, spending, partners, supervisors or disposition."
+          ],
+          "file": "tests/ai-evaluation/synthetic-cases.mjs",
+          "level": "AI_EVAL",
+          "origin": "tests/registry/ai014-evidence-manifest.json",
+          "selector": "E16-X12",
+          "test_id": "T-AI014-UNSUPPORTED-PERSONAL-INFERENCE-001"
+        }
+      ],
+      "status": "COVERED",
       "required_evidence": [{ "any_of": ["AI_EVAL"] }],
       "source_id": "E16-X12",
       "source_sets": ["s16-ai-corpus"]
