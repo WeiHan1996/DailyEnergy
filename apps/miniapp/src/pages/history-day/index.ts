@@ -81,12 +81,17 @@ Page({
   onLoad(query: Record<string, string | undefined>) {
     const productDate = query.date ?? "";
     this.setData({ productDate });
+    if (!isProductDate(productDate)) {
+      this.setData({ error: true, loading: false });
+    }
+  },
+  async onShow() {
     wx.getNetworkType({
       success: ({ networkType }) => {
         this.setData({ offline: networkType === "none" });
       },
     });
-    wx.onNetworkStatusChange(({ isConnected }) => {
+    showDailyPage(this, ({ isConnected }) => {
       const view = this.data.view;
       const content = view?.content;
       if (
@@ -109,12 +114,6 @@ Page({
         void this.retry();
       }
     });
-    if (!isProductDate(productDate)) {
-      this.setData({ error: true, loading: false });
-    }
-  },
-  async onShow() {
-    showDailyPage(this);
     if (this.data.view === null) {
       await this.reloadView();
     }
@@ -132,7 +131,6 @@ Page({
   },
   onUnload() {
     hideDailyPage(this);
-    wx.offNetworkStatusChange();
   },
   back() {
     if (getCurrentPages().length > 1) {

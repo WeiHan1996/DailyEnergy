@@ -32,6 +32,7 @@ vi.mock("../../app/app-context.js", () => ({
 const registerPage = vi.fn<(page: DailyTestPage) => void>();
 const networkStateCallbacks =
   vi.fn<(listener: (event: { isConnected: boolean }) => void) => void>();
+const removedNetworkCallbacks = vi.fn();
 const memoryText = "你还留着一件在意的事，今天先给它一个不着急的小位置。";
 let todayPage: DailyTestPage;
 let historyPage: DailyTestPage;
@@ -51,6 +52,7 @@ beforeAll(async () => {
   vi.stubGlobal("wx", {
     getNetworkType: vi.fn(),
     onNetworkStatusChange: networkStateCallbacks,
+    offNetworkStatusChange: removedNetworkCallbacks,
   });
   await import("../../pages/today/index.js");
   todayPage = registerPage.mock.calls[0]![0];
@@ -62,6 +64,7 @@ beforeEach(() => {
   mocks.loadToday.mockReset();
   mocks.loadHistory.mockReset();
   networkStateCallbacks.mockClear();
+  removedNetworkCallbacks.mockClear();
 });
 
 function todayResult(memory: boolean): DailyFlowResult {
@@ -123,9 +126,15 @@ describe.each([
     await page.onShow();
     expect(page.data.view?.content?.state_response).toBe(memoryText);
     page.onHide();
+    expect(removedNetworkCallbacks).toHaveBeenCalledWith(
+      networkStateCallbacks.mock.calls[0]![0],
+    );
     expect(page.data.view).toBeNull();
     await page.onShow();
     expect(load).toHaveBeenCalledTimes(2);
+    expect(networkStateCallbacks).toHaveBeenCalledTimes(2);
+    networkStateCallbacks.mock.calls[0]![0]({ isConnected: false });
+    expect(page.data.offline).toBe(false);
     expect(page.data.view?.content?.state_response).not.toBe(memoryText);
     expect(page.data.view?.content?.result_version).toBe("daily-v2");
   });

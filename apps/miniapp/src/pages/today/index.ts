@@ -66,12 +66,14 @@ Page({
   onLoad() {
     const analytics = getMiniappAppContext().analytics;
     this.setData({ analyticsPageKey: analytics.beginPage(TODAY_SCREEN_ID) });
+  },
+  async onShow() {
     wx.getNetworkType({
       success: ({ networkType }) => {
         this.setData({ offline: networkType === "none" });
       },
     });
-    wx.onNetworkStatusChange(({ isConnected }) => {
+    showDailyPage(this, ({ isConnected }) => {
       const view = this.data.view;
       if (
         !isConnected &&
@@ -91,9 +93,6 @@ Page({
         void this.retry();
       }
     });
-  },
-  async onShow() {
-    showDailyPage(this);
     if (this.data.view === null) {
       await this.reloadView();
     }
@@ -111,7 +110,6 @@ Page({
     hideDailyPage(this);
     actionObserver?.disconnect();
     actionObserver = undefined;
-    wx.offNetworkStatusChange();
   },
   async retry() {
     if (this.data.offline) {
