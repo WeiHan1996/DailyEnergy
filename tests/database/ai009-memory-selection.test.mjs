@@ -337,7 +337,7 @@ test(
         /permission denied/u,
       );
       let decodeCalls = 0;
-      let protectedResponse;
+      const protectedResponse = { ciphertext: Buffer.alloc(0), text: "" };
       const readConfig = {
         applicationName: "ai014-daily-read",
         connectionString: loginUrls.api,
@@ -789,10 +789,9 @@ test(
       );
       assert.equal(active.selection.status, "SELECTED");
       const publication = memoryPublication(active, failedResultId);
-      protectedResponse = {
-        ...publication.protectedStateResponse,
-        text: active.candidate.expression.state_response,
-      };
+      protectedResponse.ciphertext =
+        publication.protectedStateResponse.ciphertext;
+      protectedResponse.text = active.candidate.expression.state_response;
       assert.equal(await memory.commitDailyUse(publication), "COMMITTED");
       const published = { ...otherQuery, resultId: failedResultId };
       assert.equal(await memory.isDailyDependencyValid(published), true);
