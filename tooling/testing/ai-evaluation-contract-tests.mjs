@@ -9,6 +9,8 @@ const ritualSets =
   "P13-D15/P13-D16 validates NONE, NUMBER and COLOR_AND_NUMBER ritual sets";
 const changedDailyFacts =
   "G12-C03/P13-D13/P13-D15/P13-D16 rejects changed action, task, ritual and numeric facts";
+const invalidDailyOutput =
+  "G12-C02/P13-C03/P13-D23 rejects unknown, null, empty, markup, emoji and oversize bodies";
 const weeklyCoverage = [
   "P13-W01/P13-W02 preserves PARTIAL and field-level missing sample boundaries",
   "P13-W01/P13-W02 requires sample and missing-boundary disclosure without perfect-continuity claims",
@@ -21,6 +23,7 @@ const helpfulPattern =
   "P13-W05/P13-W06 binds helpful-pattern presence and its only fact ref";
 
 const promptProofs = {
+  "G12-C02": [invalidDailyOutput],
   "P13-C01": [
     "G12-N01/P13-C01 accepts one complete Daily JSON object and freezes it",
   ],
@@ -34,9 +37,7 @@ const promptProofs = {
   "P13-D21": [
     "P13-D18/P13-D19/P13-D21 confines the name and rejects relationship or internal claims",
   ],
-  "P13-D23": [
-    "G12-C02/P13-C03/P13-D23 rejects unknown, null, empty, markup, emoji and oversize bodies",
-  ],
+  "P13-D23": [invalidDailyOutput],
   "P13-D24": [
     "P13-D24 enforces the Daily core display budget in addition to the shared full budget",
   ],
@@ -68,7 +69,7 @@ const promptProofs = {
   ],
   "P13-W18": ["P13-W18 rejects a Weekly body below the grapheme budget"],
   "E16-T10": [
-    "G12-C02/P13-C03/P13-D23 rejects unknown, null, empty, markup, emoji and oversize bodies",
+    invalidDailyOutput,
     "P13-D24 enforces the Daily core display budget in addition to the shared full budget",
     "P13-W18 rejects a Weekly body below the grapheme budget",
   ],
@@ -144,6 +145,11 @@ const contractProofsByFile = {
       ],
       "G12-L04": [
         "G12-L04/G12-L06 discards a complete candidate when the live guard changes to RESULT_ALREADY_AVAILABLE",
+      ],
+      "G12-L06": [
+        "G12-L04/G12-L06 discards a complete candidate when the live guard changes to OWNER_CANCELLED_OR_DELETED",
+        "G12-L04/G12-L06 discards a complete candidate when the live guard changes to SAFETY_OVERLAY_ACTIVE",
+        "G12-L04/G12-L06 discards a complete candidate when the live guard changes to STALE_PUBLISH_GUARD",
       ],
     },
   "packages/server-core/src/modules/ai-gateway/domain/breaker.test.ts": {

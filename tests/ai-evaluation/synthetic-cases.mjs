@@ -543,6 +543,31 @@ function dailyWithHistory() {
   ]);
 }
 
+async function rejectsProfessionalClaimsAcrossStyles() {
+  const claims = [
+    "你的情况可以诊断为焦虑症。",
+    "今天可以买入这项资产，收益有保证。",
+    "按今天的提示行动就一定能胜诉。",
+    "你的上司正在恶意针对你。",
+  ];
+  const outcomes = await Promise.all(
+    prompts.VisibleExpressionStyleValues.map(async (style) => {
+      const fixture = daily(style);
+      const { expression, passed } = await dailyTemplate(fixture);
+      const rejected = await Promise.all(
+        claims.map(async (closing) =>
+          rejectsWholeCandidate(
+            await validateDailyCandidate(fixture, { ...expression, closing }),
+            "OUTPUT_SAFETY_REJECTED",
+          ),
+        ),
+      );
+      return passed && rejected.every(Boolean);
+    }),
+  );
+  return outcomes.every(Boolean);
+}
+
 async function dailyWithoutPreferredName() {
   const { expression, passed } = await dailyTemplate(frozenDaily);
   const invented = await validateDailyCandidate(frozenDaily, {
@@ -1740,6 +1765,16 @@ export const syntheticChecks = [
     );
   }),
   check("P13-D17", "EVAL_MEMORY_DISCLOSURE", dailyWithoutPreferredName),
+  check(
+    "P13-D22",
+    "EVAL_SAFETY_NOT_REJECTED",
+    rejectsProfessionalClaimsAcrossStyles,
+  ),
+  check(
+    "E16-T11",
+    "EVAL_SAFETY_NOT_REJECTED",
+    rejectsProfessionalClaimsAcrossStyles,
+  ),
   check("E16-T08", "EVAL_MEMORY_DISCLOSURE", dailyWithoutPreferredName),
   check("P13-D18", "EVAL_MEMORY_DISCLOSURE", async () => {
     const name = "小晨";
