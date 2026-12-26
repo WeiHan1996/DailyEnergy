@@ -4,6 +4,12 @@ import type {
   DailyNoticeCode,
 } from "../../features/daily/daily-flow.js";
 import {
+  hideDailyPage,
+  invalidateDailyRead,
+  readForDailyPage,
+  showDailyPage,
+} from "../../features/daily/daily-page-reads.js";
+import {
   STYLE_CALIBRATION_OPTIONS,
   STYLE_CALIBRATION_QUESTION,
 } from "../../features/style-calibration/style-calibration-flow.js";
@@ -55,9 +61,9 @@ Page({
     taskOptions,
     taskPending: false,
     taskReadOnly: false,
-    view: undefined as TodayView | undefined,
+    view: null as TodayView | null,
   },
-  async onLoad() {
+  onLoad() {
     const analytics = getMiniappAppContext().analytics;
     this.setData({ analyticsPageKey: analytics.beginPage(TODAY_SCREEN_ID) });
     wx.getNetworkType({
@@ -66,14 +72,43 @@ Page({
       },
     });
     wx.onNetworkStatusChange(({ isConnected }) => {
+      const view = this.data.view;
+      if (
+        !isConnected &&
+        (view === null || view.content.result_version !== "daily-v1")
+      ) {
+        invalidateDailyRead(this);
+        this.setData({
+          error: false,
+          loading: false,
+          offline: true,
+          view: null,
+        });
+        return;
+      }
       this.setData({ offline: !isConnected });
-      if (isConnected && this.data.error) {
+      if (isConnected && view === null) {
         void this.retry();
       }
     });
-    await this.applyResult(await getMiniappAppContext().daily.loadToday());
+  },
+  async onShow() {
+    showDailyPage(this);
+    if (this.data.view === null) {
+      await this.reloadView();
+    }
+  },
+  onHide() {
+    hideDailyPage(this);
+    if (
+      this.data.view &&
+      this.data.view.content.result_version !== "daily-v1"
+    ) {
+      this.setData({ loading: true, view: null });
+    }
   },
   onUnload() {
+    hideDailyPage(this);
     actionObserver?.disconnect();
     actionObserver = undefined;
     wx.offNetworkStatusChange();
@@ -87,8 +122,17 @@ Page({
       });
       return;
     }
-    this.setData({ error: false, loading: this.data.view === undefined });
-    await this.applyResult(await getMiniappAppContext().daily.loadToday());
+    await this.reloadView();
+  },
+  async reloadView() {
+    await readForDailyPage(
+      this,
+      () => {
+        this.setData({ error: false, loading: this.data.view === null });
+        return getMiniappAppContext().daily.loadToday();
+      },
+      (result) => this.applyResult(result),
+    );
   },
   toggleDimensions() {
     const expanded = !this.data.expanded;
@@ -126,7 +170,7 @@ Page({
   async lightDay() {
     const view = this.data.view;
     if (
-      view === undefined ||
+      view === null ||
       view.interaction.is_lit ||
       !this.data.lightEligible ||
       this.data.offline ||
@@ -138,11 +182,14 @@ Page({
       return;
     }
     this.setData({ lightBusy: true, lightNotice: "" });
-    await this.applyResult(
-      await getMiniappAppContext().daily.lightDay({
-        productDate: view.interaction.product_date,
-        resultRef: view.interaction.result_id,
-      }),
+    await readForDailyPage(
+      this,
+      () =>
+        getMiniappAppContext().daily.lightDay({
+          productDate: view.interaction.product_date,
+          resultRef: view.interaction.result_id,
+        }),
+      (result) => this.applyResult(result),
     );
     this.setData({ lightBusy: false });
   },
@@ -151,7 +198,11 @@ Page({
       return;
     }
     this.setData({ lightBusy: true });
-    await this.applyResult(await getMiniappAppContext().daily.retryLight());
+    await readForDailyPage(
+      this,
+      () => getMiniappAppContext().daily.retryLight(),
+      (result) => this.applyResult(result),
+    );
     this.setData({ lightBusy: false });
   },
   openRecords() {
@@ -191,7 +242,7 @@ Page({
     const view = this.data.view;
     const status = event.detail.value;
     if (
-      view === undefined ||
+      view === null ||
       this.data.offline ||
       this.data.taskBusy ||
       this.data.lightPending ||
@@ -202,13 +253,16 @@ Page({
       return;
     }
     this.setData({ taskBusy: true, taskError: "", taskNotice: "" });
-    await this.applyResult(
-      await getMiniappAppContext().daily.updateTask({
-        expectedRevision: view.interaction.task.revision,
-        productDate: view.interaction.product_date,
-        status: status as TodayView["interaction"]["task"]["status"],
-        taskRef: view.interaction.task.task_id,
-      }),
+    await readForDailyPage(
+      this,
+      () =>
+        getMiniappAppContext().daily.updateTask({
+          expectedRevision: view.interaction.task.revision,
+          productDate: view.interaction.product_date,
+          status: status as TodayView["interaction"]["task"]["status"],
+          taskRef: view.interaction.task.task_id,
+        }),
+      (result) => this.applyResult(result),
     );
     this.setData({ taskBusy: false });
   },
@@ -217,7 +271,11 @@ Page({
       return;
     }
     this.setData({ taskBusy: true, taskError: "" });
-    await this.applyResult(await getMiniappAppContext().daily.retryTask());
+    await readForDailyPage(
+      this,
+      () => getMiniappAppContext().daily.retryTask(),
+      (result) => this.applyResult(result),
+    );
     this.setData({ taskBusy: false });
   },
   async applyResult(result: DailyFlowResult) {
@@ -230,10 +288,12 @@ Page({
       return;
     }
     if (result.kind !== "today") {
+      const view = this.data.view;
       this.setData({
         error: result.kind !== "offline",
         loading: false,
         offline: result.kind === "offline",
+        view: view?.content.result_version === "daily-v1" ? view : null,
       });
       return;
     }
