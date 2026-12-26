@@ -4,13 +4,13 @@
 - **最后更新**：2026-12-26
 - **当前阶段**：Phase 3 — AI 陪伴层
 - **当前任务**：AI-014 — 建立自动人格与内容质量评价
-- **任务状态**：In Review（Safety HTTP 评测）
+- **任务状态**：In Review（Daily 记忆离线缓存）
 - **任务 Profile**：`security`
 - **工作分支**：`agent/ai014-synthetic-evaluation`，基于 `main@b7a25e0`。
 - **任务 Issue**：[AI-014 Issue #81](https://github.com/WeiHan1996/DailyEnergy/issues/81)
 - **当前 PR**：[Draft PR #235](https://github.com/WeiHan1996/DailyEnergy/pull/235)。
 - **上一完成任务**：AI-013 合成开发 Done，完成固定响应、合成资源与受控恢复。真实资源、专业文案、DevTools 自动化与真机证据独立待验。
-- **下一动作**：按 #81 补齐本地可验证场景和真实证据索引。E16-R03 [收尾候选](../docs/ai/daily-template-v2-closing.md) 待项目所有者审核，E16-R11 待 Daily v2 正式读取与设备缓存证据。
+- **下一动作**：按 #81 补齐本地可验证场景和真实证据索引。E16-R11 下一段为 Daily v2 的 Today/历史读取，绑定当前产品日期与授权复查，随后在微信验证跨设备撤销和离线读取。E16-R03 [收尾候选](../docs/ai/daily-template-v2-closing.md) 待项目所有者审核。
 - **验收后下一项**：AI-015 保持 Planned，届时核对依赖和人工抽检授权。
 - **环境边界**：`DEV_LITE_ACCEPTED / LOCAL_SYNTHETIC_OBJECT_ONLY / REAL_USER_DATA_PROHIBITED / PRODUCTION_INELIGIBLE`
 - **Phase Gate 结论**：`GO_FOR_PHASE_3_DEVELOPMENT / PRODUCTION_AND_RC_NO_GO`。C-015 #68 的生产、隐私和法律证据独立阻塞，未授权真实 provider、真实用户、RC、生产或 Alpha。
@@ -143,6 +143,11 @@
 
 - 按 Accepted S-15 §§7、10、11、23.1–23.2、ADR-0003 §3.8 与 S-31 §§17–18，`pnpm ai:evaluate --check-hard --with-db --with-http` 在同一报告中汇入本次真实 PostgreSQL 与合成 HTTP 执行结果。HTTP 旅程验证四个 Safety 入口、最低心情普通路由、标题超长在分类前拒绝，以及同一高风险命令重放保持同一 Safety revision 且无新增事件。用于覆盖多字段晚间命令的 S15-E08 新登记确定性证据。
 - 普通报告仅保存场景状态，跳过与未完整执行的用例为 UNKNOWN，重复结果不能作为单次通过。默认评测不启动集成服务。离线 141 通过、1 失败、112 待接入，含 PostgreSQL 和 HTTP 155 通过、1 失败、98 待接入。覆盖登记 766/1012。E16-R03 留待收尾评审，真实分类语义、模型、设备和人工证据仍待验。
+
+## 2026-12-26 AI-014 Daily 记忆离线缓存
+
+- 按 Accepted ADR-0004 §3.8、S-14 §§18–19、S-21 §7 与 Daily 记忆 v2 合同 §4，小程序设备缓存仅保存确认无记忆的 daily-v1 正文。收到其他版本的在线视图时淘汰对应旧快照；读取已有缓存也会清除这些版本，保留无关日期和原到期时间。在线 Today/历史详情依然可展示 API 返回的合规视图。
+- 缓存与协调器模块测试验证旧快照清除、在线展示和冷启动离线零重放。该证据不包含 Daily v2 正式 API 读取、微信运行时或真实模型，E16-R11 继续待验。覆盖登记仍为 766/1012。
 
 ## 2026-12-23 AI-013 开发收尾
 

@@ -39,6 +39,58 @@ describe("C-009 daily view cache", () => {
     ).resolves.toBeUndefined();
   });
 
+  it("purges old online-only snapshots while keeping the original expiry and other dates", async () => {
+    const state = storage();
+    const cache = new DailyViewCache(state.port, "scope", () => 1_000);
+    const onlineOnlyHistory = {
+      ...historyFixture,
+      content: {
+        ...historyFixture.content!,
+        result_version: "daily-v2",
+        state_response: "你还留着一件在意的事，今天先给它一个不着急的小位置。",
+      },
+    };
+    const onlineOnlyToday = {
+      ...todayFixture,
+      content: {
+        ...todayFixture.content,
+        result_version: "daily-v2",
+        state_response: onlineOnlyHistory.content.state_response,
+      },
+    };
+    const retainedDate = "2026-08-22";
+    const retainedHistory = {
+      product_date: retainedDate,
+      checkin: { ...historyFixture.checkin!, product_date: retainedDate },
+    };
+    const expiresAt = 9_000;
+    const stored = {
+      expiresAt,
+      histories: {
+        [onlineOnlyHistory.product_date]: onlineOnlyHistory,
+        [retainedDate]: retainedHistory,
+      },
+      scope: "scope",
+      today: onlineOnlyToday,
+      version: 1,
+    };
+    await state.port.set("daily:views", stored as unknown as StorageValue);
+
+    await expect(cache.loadToday()).resolves.toBeUndefined();
+    await expect(
+      cache.loadHistory(onlineOnlyHistory.product_date),
+    ).resolves.toBeUndefined();
+    await expect(cache.loadHistory(retainedDate)).resolves.toEqual(
+      retainedHistory,
+    );
+    expect(state.values.get("daily:views")).toEqual({
+      expiresAt,
+      histories: { [retainedDate]: retainedHistory },
+      scope: "scope",
+      version: 1,
+    });
+  });
+
   it("does not replay a one-time relationship node from the offline cache", async () => {
     const state = storage();
     const cache = new DailyViewCache(state.port, "scope", () => 1_000);

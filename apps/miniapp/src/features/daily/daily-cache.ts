@@ -83,6 +83,11 @@ function storageValue(value: unknown): StorageValue {
   return JSON.parse(JSON.stringify(value)) as StorageValue;
 }
 
+function canCacheDailyContent(content: HistoryDayView["content"]): boolean {
+  // Offline reads cannot recheck a memory grant revoked on another device.
+  return content === undefined || content.result_version === "daily-v1";
+}
+
 export class DailyViewCache {
   public constructor(
     private readonly storage: StoragePort,
@@ -105,6 +110,10 @@ export class DailyViewCache {
   }
 
   public async saveToday(view: TodayView): Promise<void> {
+    if (!canCacheDailyContent(view.content)) {
+      await this.#evictDay(view.content.product_date, true);
+      return;
+    }
     const current = await this.#load();
     await this.#save({
       ...(current === undefined ? {} : { expiresAt: current.expiresAt }),
@@ -117,6 +126,10 @@ export class DailyViewCache {
   }
 
   public async saveHistory(view: HistoryDayView): Promise<void> {
+    if (!canCacheDailyContent(view.content)) {
+      await this.#evictDay(view.product_date, false);
+      return;
+    }
     const current = await this.#load();
     const cacheableView = historyCacheProjection(view);
     const histories = {
@@ -181,6 +194,29 @@ export class DailyViewCache {
     return this.storage.remove(VIEW_CACHE_KEY);
   }
 
+  async #evictDay(productDate: string, replaceToday: boolean): Promise<void> {
+    const current = await this.#load();
+    if (current === undefined) {
+      return;
+    }
+    const { today, ...stored } = current;
+    const keepToday =
+      !replaceToday && today?.content.product_date !== productDate;
+    if (
+      current.histories[productDate] === undefined &&
+      (today === undefined || keepToday)
+    ) {
+      return;
+    }
+    const histories = { ...stored.histories };
+    delete histories[productDate];
+    await this.#save({
+      ...stored,
+      histories,
+      ...(today !== undefined && keepToday ? { today } : {}),
+    });
+  }
+
   async #load(): Promise<
     | {
         readonly histories: Readonly<Record<string, HistoryDayView>>;
@@ -206,6 +242,7 @@ export class DailyViewCache {
     }
     try {
       const histories: Record<string, HistoryDayView> = {};
+      const onlineOnlyDates = new Set<string>();
       for (const [date, history] of Object.entries(value.histories)) {
         if (
           !isProductDate(date) ||
@@ -214,20 +251,41 @@ export class DailyViewCache {
         ) {
           throw new Error("DAILY_HISTORY_CACHE_INVALID");
         }
-        histories[date] = projectHistoryDayView(history);
+        const projected = projectHistoryDayView(history);
+        if (!canCacheDailyContent(projected.content)) {
+          onlineOnlyDates.add(projected.product_date);
+          continue;
+        }
+        histories[date] = projected;
       }
-      const today = isRecord(value.today)
+      let today = isRecord(value.today)
         ? projectTodayView(value.today)
         : undefined;
+      if (today !== undefined && !canCacheDailyContent(today.content)) {
+        onlineOnlyDates.add(today.content.product_date);
+      }
+      for (const date of onlineOnlyDates) {
+        delete histories[date];
+      }
+      if (
+        today !== undefined &&
+        onlineOnlyDates.has(today.content.product_date)
+      ) {
+        today = undefined;
+      }
       const historyList = isRecord(value.historyList)
         ? projectHistoryListView(value.historyList)
         : undefined;
-      return Object.freeze({
+      const views = Object.freeze({
         expiresAt: value.expiresAt,
         histories: Object.freeze(histories),
         ...(historyList === undefined ? {} : { historyList }),
         ...(today === undefined ? {} : { today }),
       });
+      if (onlineOnlyDates.size > 0) {
+        await this.#save(views);
+      }
+      return views;
     } catch {
       await this.storage.remove(VIEW_CACHE_KEY);
       return undefined;
