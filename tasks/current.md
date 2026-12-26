@@ -4,7 +4,7 @@
 - **最后更新**：2026-12-26
 - **当前阶段**：Phase 3 — AI 陪伴层
 - **当前任务**：AI-014 — 建立自动人格与内容质量评价
-- **任务状态**：In Review（Daily v2 页面失效）
+- **任务状态**：In Review（Daily v2 双会话撤销）
 - **任务 Profile**：`security`
 - **工作分支**：`agent/ai014-synthetic-evaluation`，基于 `main@b7a25e0`。
 - **任务 Issue**：[AI-014 Issue #81](https://github.com/WeiHan1996/DailyEnergy/issues/81)
@@ -14,6 +14,13 @@
 - **验收后下一项**：AI-015 保持 Planned，届时核对依赖和人工抽检授权。
 - **环境边界**：`DEV_LITE_ACCEPTED / LOCAL_SYNTHETIC_OBJECT_ONLY / REAL_USER_DATA_PROHIBITED / PRODUCTION_INELIGIBLE`
 - **Phase Gate 结论**：`GO_FOR_PHASE_3_DEVELOPMENT / PRODUCTION_AND_RC_NO_GO`。C-015 #68 的生产、隐私和法律证据独立阻塞，未授权真实 provider、真实用户、RC、生产或 Alpha。
+
+## AI-014 当前验收摘要
+
+- #235 已有版本化评测、固定 269 场景、合成 Gateway、PostgreSQL、HTTP 和小程序模块证据。E16-R11 的两会话 HTTP 旅程证明撤销后今日与历史保留结果 ID 并切回无源文案。现行服务使用无源回退，个性化片段仅由本地合成测试显式装配。
+- E16-R03 现行模板仍因收尾重复失败。项目所有者确认七句文案和产品日期轮换后，接入独立模板版本并验证历史兼容。
+- E16-R11 仍需微信运行时完成跨设备在线撤销和离线重开；DevTools 启动握手超时，仍需本机打开 DailyEnergy 并完成所需登录。其他剩余本地场景按评测清单和来源登记继续执行。
+- 完整验收还需获批的合成 MODEL/LOAD、专业 Safety、双人盲评及威胁边界审核。待独立证据与项目所有者的合并批准后收尾 AI-014；AI-015 保持 Planned，发布保持 BLOCKED。
 
 ## 2026-12-23 AI-014 开工范围
 
@@ -158,6 +165,11 @@
 
 - 按 ADR-0004 §3.8、S-14 §§18–19 和 S-31 §16.1，微信 Today 与历史详情在页面隐藏或断网时清除内存中的 v2 视图，返回前台或重新联网时重新读取。按页面和请求隔离结果，迟到的读响应不能覆盖新状态。没有缓存的今日页显示现有离线组件。
 - 缓存、协调器和页面生命周期 28/28；小程序类型、lint 和设计系统通过。本地微信构建成功，DevTools automator 启动仍为 `INFRA_BLOCKED / MINIAPP_DEVTOOLS_LAUNCH_TIMEOUT`，本机直接启动未进入项目。平台测试步骤见测试说明。真机、MODEL 和人工证据继续待验，E16-R11 未登记完成，覆盖登记 766/1012。
+
+## 2026-12-26 AI-014 Daily v2 双会话撤销
+
+- 复用 S-19 受限数据库与 Accepted Daily v2 合同，在七日 HTTP 旅程中以合成账号建立两个真实会话，在 API 读取已持久化的今日和历史合成片段。第二个会话撤销事项每日授权，第一个会话的两次重读均返回原结果 ID 与无源回退，HTTP 禁止缓存，普通日志及读取响应不暴露源标题或内部引用。
+- 复用 Daily v2 合成夹具并纳入报告版本指纹。双会话 HTTP 是服务端证据，微信与 MODEL 仍待验，E16-R11 和覆盖登记保持原状态。
 
 ## 2026-12-23 AI-013 开发收尾
 

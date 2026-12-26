@@ -14,6 +14,10 @@ import {
   POSTGRES_IMAGE,
   runNode,
 } from "../../database/container-harness.mjs";
+import {
+  createSyntheticDailyMemoryResult,
+  syntheticMemoryPublication,
+} from "../../fixtures/daily-memory-result.mjs";
 
 const enabled = process.env.CORE_E2E_ENABLED === "1";
 const runOrdinal = process.env.CORE_E2E_RUN_ORDINAL ?? "1";
@@ -146,6 +150,168 @@ async function requestJson(baseUrl, route, options = {}) {
 
 function authenticated(sessionToken) {
   return `Bearer ${sessionToken}`;
+}
+
+async function verifyDailyMemoryRevocation({
+  baseUrl,
+  admin,
+  authStore,
+  memory,
+  clock,
+  fragments,
+  logs,
+}) {
+  const { sessionTokenHash } =
+    await import("../../../apps/api/dist/auth/contracts.js");
+  const { renderMatterSelection } =
+    await import("../../ai-evaluation/synthetic-cases.mjs");
+  const historyDate = JOURNEY_END_PRODUCT_DATE;
+  const todayDate = JOURNEY_NEXT_PRODUCT_DATE;
+  clock.setProductDate(historyDate);
+
+  async function openDevice(label) {
+    const { body } = await requestJson(baseUrl, "/v1/auth/wechat/session", {
+      body: { code: `dev:ai014-memory-owner:${label}` },
+      expectedStatus: 200,
+    });
+    const token = body.data.session_token;
+    const session = await authStore.inspectSession(
+      sessionTokenHash(token),
+      new Date(),
+    );
+    assert.equal(session.status, "ACTIVE");
+    return { authorization: authenticated(token), session: session.session };
+  }
+  const first = await openDevice("device-a");
+  const second = await openDevice("device-b");
+  const accountId = first.session.accountId;
+  assert.equal(second.session.accountId, accountId);
+  assert.notEqual(first.session.sessionId, second.session.sessionId);
+
+  await requestJson(baseUrl, "/v1/consent/accept", {
+    authorization: first.authorization,
+    body: {
+      command_ref: "ai014-http-consent",
+      notice_version: "necessary-consent-v1",
+    },
+    expectedStatus: 200,
+  });
+  await requestJson(baseUrl, "/v1/onboarding/complete", {
+    authorization: first.authorization,
+    body: {
+      command_ref: "ai014-http-onboarding",
+      expression_style: "BALANCED",
+    },
+    expectedStatus: 200,
+  });
+  const preference = await requestJson(baseUrl, "/v1/memory/preferences", {
+    authorization: first.authorization,
+    expectedStatus: 200,
+  });
+  await requestJson(baseUrl, "/v1/memory/preferences", {
+    authorization: first.authorization,
+    body: {
+      command_ref: "ai014-http-memory-preferences",
+      expected_revision: preference.body.data.revision,
+      master_enabled: true,
+      daily_use_enabled: true,
+      weekly_use_enabled: false,
+    },
+    expectedStatus: 200,
+  });
+  const syntheticTitle = "合成跨会话事项";
+  const { body: created } = await requestJson(baseUrl, "/v1/matters", {
+    authorization: first.authorization,
+    body: {
+      command_ref: "ai014-http-memory-matter",
+      title: syntheticTitle,
+      target_date: todayDate,
+      daily_use_granted: true,
+      weekly_use_granted: false,
+    },
+    expectedStatus: 200,
+  });
+
+  const expectedViews = [];
+  for (const [productDate, route] of [
+    [historyDate, `/v1/daily/by-date/${historyDate}`],
+    [todayDate, "/v1/daily/today"],
+  ]) {
+    clock.setProductDate(productDate);
+    const selection = await memory.resolveDaily({
+      ownerRef: accountId,
+      productDate,
+    });
+    assert.equal(selection.status, "SELECTED");
+    const run = renderMatterSelection(selection, productDate);
+    const now = clock.now();
+    const resultId = await createSyntheticDailyMemoryResult(admin, {
+      accountId,
+      productDate,
+      now,
+    });
+    const publication = syntheticMemoryPublication(run, {
+      resultId,
+      productDate,
+      now,
+    });
+    const memoryText = run.candidate.expression.state_response;
+    fragments.set(
+      publication.protectedStateResponse.ciphertext.toString("hex"),
+      memoryText,
+    );
+    assert.equal(await memory.commitDailyUse(publication), "COMMITTED");
+    expectedViews.push({
+      resultId,
+      route,
+      memoryText,
+      fallback: publication.fallbackStateResponse,
+    });
+  }
+
+  async function readFromFirstDevice(expected) {
+    const result = await requestJson(baseUrl, expected.route, {
+      authorization: first.authorization,
+      expectedStatus: 200,
+    });
+    assert.equal(result.response.headers.get("cache-control"), "no-store");
+    assert.equal(result.body.data.content.result_id, expected.resultId);
+    assert.equal(result.body.data.content.result_version, "daily-v2");
+    const serialized = JSON.stringify(result.body.data);
+    assert.ok(!serialized.includes(syntheticTitle));
+    assert.ok(
+      !/(?:source_ref|grant_ref|payload|fingerprint)/u.test(serialized),
+    );
+    return result.body.data.content.state_response;
+  }
+
+  for (const expected of expectedViews) {
+    assert.equal(await readFromFirstDevice(expected), expected.memoryText);
+  }
+  const revoked = await requestJson(
+    baseUrl,
+    `/v1/matters/${created.data.matter_ref}`,
+    {
+      authorization: second.authorization,
+      method: "PATCH",
+      body: {
+        command_ref: "ai014-http-memory-revoke",
+        expected_revision: created.data.revision,
+        daily_use_granted: false,
+      },
+      expectedStatus: 200,
+    },
+  );
+  assert.equal(revoked.body.data.daily_use_granted, false);
+  for (const expected of expectedViews) {
+    assert.notEqual(expected.memoryText, expected.fallback);
+    assert.equal(await readFromFirstDevice(expected), expected.fallback);
+  }
+  const ordinaryLogs = JSON.stringify(logs);
+  assert.ok(!ordinaryLogs.includes(syntheticTitle));
+  assert.ok(
+    expectedViews.every(({ memoryText }) => !ordinaryLogs.includes(memoryText)),
+  );
 }
 
 function percentile95(samples) {
@@ -422,7 +588,7 @@ test(
     skip: enabled ? false : "set CORE_E2E_ENABLED=1 to run real dependencies",
     timeout: 180_000,
   },
-  async () => {
+  async (t) => {
     const { PostgreSqlContainer } = await loadTestcontainers();
     const [postgresContainer, redis] = await Promise.all([
       new PostgreSqlContainer(POSTGRES_IMAGE).start(),
@@ -466,6 +632,7 @@ test(
       const admin = await connectAdmin(adminUrl);
       resources.push(admin);
       const clock = new MutableClock();
+      const syntheticMemoryFragments = new Map();
       const cache = await apiAdapters.RedisDailyContentCache.connect({
         keyPrefix: `c016-cache-${runOrdinal}`,
         redisUrl: redis.url,
@@ -498,6 +665,12 @@ test(
           "generation",
           {
             cache,
+            revealDailyMemoryFragment({ ciphertext, keyVersion }) {
+              return keyVersion === "synthetic-memory-key-v1"
+                ? (syntheticMemoryFragments.get(ciphertext.toString("hex")) ??
+                    "")
+                : "";
+            },
           },
         ),
         connectApiStore(
@@ -1580,6 +1753,26 @@ test(
       assert.doesNotMatch(
         JSON.stringify(logs),
         /合成测试者|合成不确定|合成支持说明|synthetic-safety-trigger|SELF_HARM|openid|authorization|prompt/iu,
+      );
+      await t.test(
+        "AI-014 Daily v2 grant revocation reaches another HTTP session",
+        async () => {
+          const memory = await interactiveAdapters.PostgresMemoryStore.connect({
+            applicationName: "ai014-http-memory",
+            connectionString: loginUrls.interactive,
+            expectedDatabaseRole: "daily_energy_interactive",
+          });
+          resources.push(memory);
+          await verifyDailyMemoryRevocation({
+            baseUrl,
+            admin,
+            authStore,
+            memory,
+            clock,
+            fragments: syntheticMemoryFragments,
+            logs,
+          });
+        },
       );
     } finally {
       await maintenanceApplication?.close().catch(() => undefined);

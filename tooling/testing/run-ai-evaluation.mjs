@@ -112,6 +112,7 @@ async function run() {
               [
                 ...databaseSuitePaths,
                 "tests/database/container-harness.mjs",
+                "tests/fixtures/daily-memory-result.mjs",
                 "prisma/schema.prisma",
                 "prisma/migrations/checksums.json",
               ].map((file) => fileDigest(file)),
@@ -128,6 +129,7 @@ async function run() {
                 httpSuitePath,
                 "tooling/testing/run-core-e2e.mjs",
                 "tests/database/container-harness.mjs",
+                "tests/fixtures/daily-memory-result.mjs",
                 "prisma/migrations/checksums.json",
               ].map(fileDigest),
             ),
