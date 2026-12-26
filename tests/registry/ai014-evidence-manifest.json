@@ -522,6 +522,6 @@
     "full_corpus": "Synthetic cases without executable fixture bindings remain pending.",
     "external": "MODEL, LOAD, human ratings, professional Safety and production authorization remain pending.",
     "provider_cancellation": "The offline runner covers the local Gateway path. S15-R02 integration uses synthetic transport and cancellation wiring with a real restricted Safety epoch; real provider cancellation and production admission remain pending.",
-    "E16-R11": "Synthetic PostgreSQL covers expiry for new selection, immediate revoke/delete, late publication rejection and fallback retention. Miniapp unit tests exercise the real cache and coordinator with synthetic Daily v2 views: the views can render online, are excluded from offline storage, and old stored views are purged before offline display. Daily v2 API read wiring, WeChat platform validation and MODEL evidence remain pending."
+    "E16-R11": "The API read adapter checks an owner-scoped Daily v2 slot under the account lock and never caches it in Redis. Synthetic PostgreSQL tests cover a valid protected fragment, expiry using the current product date, grant revocation, deletion before and after cleanup, and fallback integrity. Production composition has no fragment decoder, so it serves the verified fallback. Miniapp unit tests exclude these results from offline storage. A full WeChat device journey and MODEL evidence remain pending."
   }
 }

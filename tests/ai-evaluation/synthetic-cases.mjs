@@ -345,7 +345,15 @@ export function renderMatterSelection(selection, productDate) {
     }),
     prepared,
   });
-  return { selection, snapshot, baseExpression, prepared, compiled, candidate };
+  return {
+    selection,
+    snapshot,
+    baseExpression,
+    prepared,
+    compiled,
+    candidate,
+    facts: dailyFixture.facts,
+  };
 }
 
 function renderMatter(request) {

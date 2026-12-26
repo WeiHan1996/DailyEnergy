@@ -178,6 +178,7 @@ describe("C-008 generation application service", () => {
     ).resolves.toMatchObject({ view: history });
     expect(getByDate).toHaveBeenCalledWith({
       accountId: principal.accountId,
+      currentProductDate: "2026-08-24",
       productDate: "2026-08-23",
     });
     await expect(
