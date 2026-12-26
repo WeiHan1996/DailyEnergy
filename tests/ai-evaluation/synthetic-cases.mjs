@@ -2440,7 +2440,9 @@ export const syntheticChecks = [
   check("E16-T01", "EVAL_FACT_MISMATCH", async () => {
     const styles = prompts.VisibleExpressionStyleValues;
     const variants = styles.map((style) => daily(style));
-    const candidates = await Promise.all(variants.map(dailyTemplate));
+    const candidates = await Promise.all(
+      variants.map((fixture) => dailyTemplate(fixture)),
+    );
     return (
       candidates.every(({ passed }) => passed) &&
       variants.every(({ facts }) =>
