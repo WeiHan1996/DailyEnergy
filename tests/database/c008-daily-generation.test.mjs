@@ -2042,7 +2042,7 @@ test(
         await import("../../packages/prompt-library/dist/index.js");
       const expectedClosing =
         DAILY_TEMPLATE_V2_CLOSINGS[
-          new Date(productDate + "T00:00:00Z").getUTCDay()
+          new Date(`${productDate}T00:00:00Z`).getUTCDay()
         ];
       for (const [owner, intent, resultVersion, templateVersion] of [
         [legacyOwner, legacy.value.intent_ref, "daily-v1", "daily-template-v1"],

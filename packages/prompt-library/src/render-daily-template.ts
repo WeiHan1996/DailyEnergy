@@ -378,7 +378,7 @@ export function validateControlledDailyTemplateCandidateV2(
 }
 
 function closingForProductDate(productDate: string): string {
-  const weekday = new Date(productDate + "T00:00:00Z").getUTCDay();
+  const weekday = new Date(`${productDate}T00:00:00Z`).getUTCDay();
   const closing = DAILY_TEMPLATE_V2_CLOSINGS[weekday];
   if (closing === undefined) {
     throw new ControlledTemplateError("TEMPLATE_PLAN_INVALID");
