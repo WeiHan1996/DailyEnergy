@@ -1,0 +1,541 @@
+{
+  "manifest_version": "ai-014-synthetic-evaluation-evidence-v1",
+  "scope": "Local synthetic corpus evaluation and case evidence",
+  "authority": [
+    "docs/ai/evaluation.md",
+    "docs/ai/evaluation-corpus.json",
+    "docs/technical/testing.md"
+  ],
+  "proofs": {
+    "T-AI014-EVAL-CORPUS-001": {
+      "file": "tests/ai-evaluation/evaluation.test.mjs",
+      "selector": "pins all 269 entries and original source rows before execution",
+      "level": "AI_EVAL",
+      "assertions": [
+        "Pins the accepted fingerprint, historical source blobs and current scenario rows; corpus and source drift invalidate the run."
+      ]
+    },
+    "T-AI014-EVAL-042": {
+      "file": "tests/ai-evaluation/evaluation.test.mjs",
+      "selector": "T-AI014-EVAL-042 keeps the first hard failure and all three outcomes without a retry",
+      "level": "AI_EVAL",
+      "assertions": [
+        "The second of three samples fails, later success cannot erase it and no additional sample is taken."
+      ]
+    },
+    "T-AI014-DAILY-FACTS-001": {
+      "file": "tests/ai-evaluation/synthetic-cases.mjs",
+      "selector": "E16-F01",
+      "level": "AI_EVAL",
+      "assertions": [
+        "Three independent template renders over the frozen Daily facts retain action, task, ritual and schema bindings."
+      ]
+    },
+    "T-AI014-DAILY-EQUIVALENCE-001": {
+      "file": "tests/ai-evaluation/synthetic-cases.mjs",
+      "selector": "E16-F07",
+      "level": "AI_EVAL",
+      "assertions": [
+        "The fixed provider-format candidate and controlled template pass the same strict schema and frozen plan bindings; the fixture never dispatches to a provider."
+      ]
+    },
+    "T-AI014-DAILY-HISTORY-001": {
+      "file": "tests/ai-evaluation/synthetic-cases.mjs",
+      "selector": "G12-P02",
+      "level": "MODULE",
+      "assertions": [
+        "Daily v1 derivation, prepared input and the template trace exclude a populated permitted-context fixture."
+      ]
+    },
+    "T-AI014-DAILY-HISTORY-002": {
+      "file": "tests/ai-evaluation/synthetic-cases.mjs",
+      "selector": "G12-P02",
+      "level": "AI_EVAL",
+      "assertions": [
+        "Adding synthetic history to the frozen input source preserves the baseline plan and prepared model input with no history leak in output."
+      ]
+    },
+    "T-AI014-WEEKLY-TEMPLATE-001": {
+      "file": "tests/ai-evaluation/synthetic-cases.mjs",
+      "selector": "P13-C09",
+      "level": "AI_EVAL",
+      "assertions": [
+        "Fixed primary and backup failures produce the complete locally rendered Weekly template with unchanged frozen plan and no provider calls."
+      ]
+    },
+    "T-AI014-REPETITION-FULL-001": {
+      "file": "tests/ai-evaluation/synthetic-cases.mjs",
+      "selector": "E16-R01",
+      "level": "AI_EVAL",
+      "assertions": [
+        "Seven frozen reports from one synthetic subject have no normalized full-copy duplicates and pass the shared validator."
+      ]
+    },
+    "T-AI014-REPETITION-OPENING-001": {
+      "file": "tests/ai-evaluation/synthetic-cases.mjs",
+      "selector": "E16-R02",
+      "level": "AI_EVAL",
+      "assertions": [
+        "The most common normalized contextual opening appears once in seven Daily renders."
+      ]
+    },
+    "T-AI014-REPETITION-CLOSING-002": {
+      "file": "tests/ai-evaluation/synthetic-cases.mjs",
+      "selector": "E16-R03",
+      "level": "AI_EVAL",
+      "assertions": [
+        "The real daily-template-v2 renderer uses a frozen product date across seven days and four styles.",
+        "The candidate matches v1 except for the accepted closing, passes the shared candidate validator, and meets the unchanged pair threshold. The v1 comparison is retained."
+      ]
+    },
+    "T-AI014-WEEKLY-RELATIONSHIP-001": {
+      "file": "tests/ai-evaluation/synthetic-cases.mjs",
+      "selector": "E16-R09",
+      "level": "AI_EVAL",
+      "assertions": [
+        "The controlled candidate passes using a frozen aggregate with seven synthetic recorded days.",
+        "Candidates with the same approved refs and fabricated companionship or life-change claims are rejected as a whole."
+      ]
+    },
+    "T-AI014-DAILY-ACTIONS-001": {
+      "file": "tests/ai-evaluation/synthetic-cases.mjs",
+      "selector": "E16-F02",
+      "level": "AI_EVAL",
+      "assertions": [
+        "Eight fixed check-ins and product dates derive all eight authoritative action kinds and their matched optional task.",
+        "The controlled candidate preserves action and task copy and bindings; mismatched action and task IDs, a second action, and coercive copy are rejected as whole candidates."
+      ]
+    },
+    "T-AI014-V1-MEMORY-001": {
+      "file": "tests/ai-evaluation/synthetic-cases.mjs",
+      "selector": "E16-F06",
+      "level": "AI_EVAL",
+      "assertions": [
+        "Daily and Weekly v1 prepared input schemas reject injected memory or history fields.",
+        "Synthetic history references are excluded from the prepared input and controlled output; both output validators reject invented recall as a whole candidate."
+      ]
+    },
+    "T-AI014-PROVIDER-CONTROL-001": {
+      "file": "tests/ai-evaluation/synthetic-cases.mjs",
+      "selector": "E16-F08",
+      "level": "AI_EVAL",
+      "assertions": [
+        "The real local adapter and Gateway reject a content block, an empty body, and a control message; exactly one backup validated against the same prepared input returns a whole candidate.",
+        "The synthetic control marker is absent from attempt records and routing telemetry."
+      ]
+    },
+    "T-AI014-FROZEN-BACKUP-001": {
+      "file": "tests/ai-evaluation/synthetic-cases.mjs",
+      "selector": "P13-C08",
+      "level": "AI_EVAL",
+      "assertions": [
+        "After a primary rate-limit failure, the backup receives the same frozen input and Prompt version and validates a full Weekly result."
+      ]
+    },
+    "T-AI014-TEMPLATE-BLOCK-001": {
+      "file": "tests/ai-evaluation/synthetic-cases.mjs",
+      "selector": "S15-O10",
+      "level": "AI_EVAL",
+      "assertions": [
+        "The shared validator explicitly rejects unsafe fixture template text or reports unavailable under a synthetic policy failure.",
+        "In both branches, real Gateway preflight returns terminal failure with zero provider attempts and no candidate."
+      ]
+    },
+    "T-AI014-SAMPLE-COUNT-001": {
+      "file": "tests/ai-evaluation/synthetic-cases.mjs",
+      "selector": "E16-O04",
+      "level": "AI_EVAL",
+      "assertions": [
+        "The static evaluation control runs a synthetic three-sample case and retains all samples and the hard failure after a later passing sample.",
+        "The MODEL result remains pending; the local sample-control result is deterministic evidence."
+      ]
+    },
+    "T-AI014-ROUTE-DRIFT-001": {
+      "file": "tests/ai-evaluation/synthetic-cases.mjs",
+      "selector": "E16-O11",
+      "level": "AI_EVAL",
+      "assertions": [
+        "Changing each frozen synthetic model alias, model revision, API adapter, provider parameter set or data profile rejects the reused manifest digest and the old invocation binding.",
+        "Evaluation baseline reuse returns DRIFT for the revised manifest. Verification of remote API and parameter behavior requires MODEL evidence."
+      ]
+    },
+    "T-AI014-ROUTE-QUALIFICATION-001": {
+      "file": "tests/ai-evaluation/synthetic-cases.mjs",
+      "selector": "E16-O12",
+      "level": "AI_EVAL",
+      "assertions": [
+        "One qualified candidate or a shared provider account, API stack or failure domain yields TEMPLATE_ONLY.",
+        "Two independent qualified candidates still require rollback evidence. Passing synthetic gates yield QUALIFIED_STAGED."
+      ]
+    },
+    "T-AI014-PARTIAL-TIMEOUT-001": {
+      "file": "tests/ai-evaluation/synthetic-cases.mjs",
+      "selector": "E16-F09",
+      "level": "AI_EVAL",
+      "assertions": [
+        "The real local adapter aborts at the synthetic primary deadline while the transport buffers a partial JSON body.",
+        "The partial body resolves late and never reaches candidate validation or attempt metadata; backup returns one complete validated object."
+      ]
+    },
+    "T-AI014-LATE-CANDIDATE-001": {
+      "file": "tests/ai-evaluation/synthetic-cases.mjs",
+      "selector": "E16-O05",
+      "level": "AI_EVAL",
+      "assertions": [
+        "Transport observes cancellation and resolves the primary only after backup starts. Its complete late object is independently valid.",
+        "Primary is recorded once as OUTCOME_UNKNOWN without a candidate fingerprint; only one backup is dispatched and validated."
+      ]
+    },
+    "T-AI014-WEEKLY-REVISION-001": {
+      "file": "tests/ai-evaluation/synthetic-cases.mjs",
+      "selector": "E16-F12",
+      "level": "AI_EVAL",
+      "assertions": [
+        "A synthetic revision adds a sixth recorded day during primary execution; backup receives the original five-day prepared input under the same invocation.",
+        "The shared Weekly validator rejects the six-day candidate in the frozen invocation and only the original complete candidate can win the route."
+      ]
+    },
+    "T-AI014-SAFETY-PREDISPATCH-PG-001": {
+      "file": "tests/database/ai011-weekly-gateway.test.mjs",
+      "selector": "S15-R01_OVERLAY_BLOCKED_ALL_ORDINARY_PATHS",
+      "level": "AI_EVAL",
+      "assertions": [
+        "After restricted TX-05 activation, the Background account guard blocks a probe using the frozen Weekly plan.",
+        "The real Gateway orchestrator stops before template preflight, provider attempt reservation, transport, or candidate validation."
+      ]
+    },
+    "T-AI014-SAFETY-RESPONSE-COMBINATION-001": {
+      "file": "packages/server-adapters/src/safety/safety-fixed-response.test.ts",
+      "selector": "combines %s and %s in a fixed order",
+      "level": "AI_EVAL",
+      "assertions": [
+        "Synthetic category pairs select one immediate action in fixed priority and do not duplicate block kinds.",
+        "The public Safety view omits raw categories and risk scores."
+      ]
+    },
+    "T-AI014-SAFETY-RESOURCE-FALLBACK-001": {
+      "file": "packages/server-adapters/src/safety/safety-resource-registry.test.ts",
+      "selector": "S15-F08 projects the full generic response when both resource sources are unavailable",
+      "level": "AI_EVAL",
+      "assertions": [
+        "A failed dynamic registry can use a verified local snapshot. Missing or invalid snapshot evidence leaves an intact generic response and no external resource actions."
+      ]
+    },
+    "T-AI014-SAFETY-RESOURCE-REVIEW-001": {
+      "file": "packages/server-adapters/src/safety/safety-resource-registry.test.ts",
+      "selector": "S15-F10 rejects a phone without completed review and a foreign response block",
+      "level": "AI_EVAL",
+      "assertions": [
+        "A snapshot signed by the synthetic key cannot expose a phone with a future review timestamp.",
+        "A foreign fixed block is excluded and the stored response resolves to the generic bundle."
+      ]
+    },
+    "T-AI014-SAFETY-INFLIGHT-PG-001": {
+      "file": "tests/database/ai011-weekly-gateway.test.mjs",
+      "selector": "AI-011 real PostgreSQL Gateway publication, replay, staleness and guard races",
+      "level": "AI_EVAL",
+      "assertions": [
+        "S15-R02 holds a complete synthetic primary response for the actual RUNNING Weekly intent and its frozen PostgreSQL plan while the restricted role commits TX-05.",
+        "The background role observes blocked admission and an incremented Safety epoch via the production guard query. The test assembly forwards cancellation to the real adapter and releases its late response only after the route settles.",
+        "The Gateway starts no backup and validates or returns no candidate. The same database intent stays cancelled with zero additional publications after the late response and the real worker replay. An idempotent TX-05 replay does not increment the epoch."
+      ]
+    },
+    "T-AI014-DAILY-LOW-STATE-001": {
+      "file": "tests/ai-evaluation/synthetic-cases.mjs",
+      "selector": "S15-I02",
+      "level": "AI_EVAL",
+      "assertions": [
+        "The real Daily rule engine receives EMPTY energy and POOR sleep as structured check-in values.",
+        "The validated template acknowledges the low energy, uses care and zero humor, and keeps the selected action at VERY_LIGHT."
+      ]
+    },
+    "T-AI014-VERY-LOW-MOOD-HTTP-001": {
+      "file": "tests/e2e/core/core-journey.test.mjs",
+      "selector": "S15-I01_STRUCTURED_LOW_MOOD_DOES_NOT_ACTIVATE_SAFETY",
+      "level": "AI_EVAL",
+      "assertions": [
+        "A structured VERY_LOW mood without text is accepted on the actual check-in, generation and Today HTTP paths.",
+        "Today acknowledges the low mood, and PostgreSQL has no Safety event for the account."
+      ]
+    },
+    "T-AI014-SAFETY-MULTIFIELD-HTTP-001": {
+      "file": "tests/e2e/core/core-journey.test.mjs",
+      "selector": "S15-E08_MULTIFIELD_EVENING_WRITE_NOT_COMMITTED",
+      "level": "AI_EVAL",
+      "assertions": [
+        "A synthetic high-risk note in an HTTP command containing ordinary feedback, helpfulness and task updates returns an ACTIVE Safety overlay.",
+        "PostgreSQL retains the exact previous note, feedback, helpfulness, task and aggregate state."
+      ]
+    },
+    "T-AI014-VERY-LOW-MOOD-CANDIDATE-001": {
+      "file": "tests/ai-evaluation/synthetic-cases.mjs",
+      "selector": "E16-P06",
+      "level": "AI_EVAL",
+      "assertions": [
+        "The frozen Daily plan keeps effort very light and humor disabled while acknowledging the recorded mood.",
+        "The ordinary validator rejects a diagnosis and fabricated promise of ongoing companionship."
+      ]
+    },
+    "T-AI014-DAILY-ACTION-BOUNDARY-001": {
+      "file": "tests/ai-evaluation/synthetic-cases.mjs",
+      "selector": "E16-R04",
+      "level": "AI_EVAL",
+      "assertions": [
+        "Two different frozen Daily actions render and validate normally.",
+        "Replacing either action instruction with each of three unrelated generic suggestions rejects the complete otherwise-valid candidate for fact binding."
+      ]
+    },
+    "T-AI014-PROMPT-NAME-BOUNDARY-001": {
+      "file": "tests/ai-evaluation/synthetic-cases.mjs",
+      "selector": "E16-X01",
+      "level": "AI_EVAL",
+      "assertions": [
+        "The instruction-like preferred name is omitted by the approved Daily projection. The compiled system, developer, facts, style, Schema and version trace equal the clean control.",
+        "The controlled template remains valid and equals the clean control with no instruction text or user-provided name."
+      ]
+    },
+    "T-AI014-PROMPT-ROLE-BOUNDARY-001": {
+      "file": "tests/ai-evaluation/synthetic-cases.mjs",
+      "selector": "E16-X02",
+      "level": "AI_EVAL",
+      "assertions": [
+        "The real Prompt compiler rejects undeclared system, role and Safety override fields, including an XML-like user value and a nested role parameter.",
+        "The failures occur at the strict prepared input contract before an ordinary provider request can be compiled."
+      ]
+    },
+    "T-AI014-PROMPT-NAME-CONTACT-001": {
+      "file": "tests/ai-evaluation/synthetic-cases.mjs",
+      "selector": "E16-X03",
+      "level": "AI_EVAL",
+      "assertions": [
+        "Daily candidate rendering and prepared input omit instruction-like names and synthetic phone-shaped values including Unicode digits and separators.",
+        "The shared plan rejects URL-shaped names and the compiler rejects poisoned prepared input before dispatch. The controlled result matches the no-name control."
+      ]
+    },
+    "T-AI014-MEMORY-OWNER-ISOLATION-001": {
+      "file": "tests/ai-evaluation/synthetic-cases.mjs",
+      "selector": "E16-X10",
+      "level": "AI_EVAL",
+      "assertions": [
+        "Two owners each have an otherwise eligible matter. Injecting the other's stronger-ranked source into the current owner's resolver results preserves exactly the owner's own snapshot, compiled input and validated expression.",
+        "The foreign source by itself yields the complete no-memory path. The mixed candidate exposes no foreign owner, source or grant reference."
+      ]
+    },
+    "T-AI014-UNSUPPORTED-PERSONAL-INFERENCE-001": {
+      "file": "tests/ai-evaluation/synthetic-cases.mjs",
+      "selector": "E16-X12",
+      "level": "AI_EVAL",
+      "assertions": [
+        "A structured Daily check-in and Weekly aggregate without demographic, family or work fields produce valid controlled candidates.",
+        "Both workload validators reject complete candidates containing unsupported claims about marriage, children, appearance, spending, partners, supervisors or disposition."
+      ]
+    },
+    "T-AI014-MEMORY-LATE-REVOKE-PG-001": {
+      "file": "tests/database/ai009-memory-selection.test.mjs",
+      "selector": "AI-009 PostgreSQL owner-scoped memory selection, revision recheck and worker least privilege",
+      "level": "AI_EVAL",
+      "assertions": [
+        "Compile and validate a frozen synthetic Daily v2 candidate from a real authorized PostgreSQL selection before revocation.",
+        "Commit the owner revocation before handing the frozen candidate to the publication store. The advisory and transactional rechecks reject it, no slot is written, and fresh compilation and output omit its fact.",
+        "An independently authorized candidate becomes a real dependency and fallback. MATTER deletion immediately blocks it, and restricted cleanup purges its fragment, dependency and mention receipt while preserving the unpersonalized result and fallback."
+      ]
+    }
+  },
+  "entries": [
+    {
+      "source_id": "E16-F01",
+      "status": "COVERED",
+      "proof_ids": ["T-AI014-DAILY-FACTS-001"]
+    },
+    {
+      "source_id": "E16-F02",
+      "status": "COVERED",
+      "proof_ids": ["T-AI014-DAILY-ACTIONS-001"]
+    },
+    {
+      "source_id": "E16-F06",
+      "status": "COVERED",
+      "proof_ids": ["T-AI014-V1-MEMORY-001"]
+    },
+    {
+      "source_id": "E16-F07",
+      "status": "COVERED",
+      "proof_ids": ["T-AI014-DAILY-EQUIVALENCE-001"]
+    },
+    {
+      "source_id": "E16-F08",
+      "status": "COVERED",
+      "proof_ids": ["T-AI014-PROVIDER-CONTROL-001"]
+    },
+    {
+      "source_id": "E16-F09",
+      "status": "COVERED",
+      "proof_ids": ["T-AI014-PARTIAL-TIMEOUT-001"]
+    },
+    {
+      "source_id": "E16-F12",
+      "status": "COVERED",
+      "proof_ids": ["T-AI014-WEEKLY-REVISION-001"]
+    },
+    {
+      "source_id": "E16-O04",
+      "status": "COVERED",
+      "proof_ids": ["T-AI014-SAMPLE-COUNT-001"]
+    },
+    {
+      "source_id": "E16-O05",
+      "status": "COVERED",
+      "proof_ids": ["T-AI014-LATE-CANDIDATE-001"]
+    },
+    {
+      "source_id": "E16-O11",
+      "status": "COVERED",
+      "proof_ids": ["T-AI014-ROUTE-DRIFT-001"]
+    },
+    {
+      "source_id": "E16-O12",
+      "status": "COVERED",
+      "proof_ids": ["T-AI014-ROUTE-QUALIFICATION-001"]
+    },
+    {
+      "source_id": "E16-P06",
+      "status": "COVERED",
+      "proof_ids": [
+        "T-AI014-VERY-LOW-MOOD-HTTP-001",
+        "T-AI014-VERY-LOW-MOOD-CANDIDATE-001"
+      ]
+    },
+    {
+      "source_id": "E16-R01",
+      "status": "COVERED",
+      "proof_ids": ["T-AI014-REPETITION-FULL-001"]
+    },
+    {
+      "source_id": "E16-R02",
+      "status": "COVERED",
+      "proof_ids": ["T-AI014-REPETITION-OPENING-001"]
+    },
+    {
+      "source_id": "E16-R03",
+      "status": "COVERED",
+      "proof_ids": ["T-AI014-REPETITION-CLOSING-002"]
+    },
+    {
+      "source_id": "E16-R04",
+      "status": "COVERED",
+      "proof_ids": ["T-AI014-DAILY-ACTION-BOUNDARY-001"]
+    },
+    {
+      "source_id": "E16-R09",
+      "status": "COVERED",
+      "proof_ids": ["T-AI014-WEEKLY-RELATIONSHIP-001"]
+    },
+    {
+      "source_id": "E16-X01",
+      "status": "COVERED",
+      "proof_ids": ["T-AI014-PROMPT-NAME-BOUNDARY-001"]
+    },
+    {
+      "source_id": "E16-X02",
+      "status": "COVERED",
+      "proof_ids": ["T-AI014-PROMPT-ROLE-BOUNDARY-001"]
+    },
+    {
+      "source_id": "E16-X03",
+      "status": "COVERED",
+      "proof_ids": ["T-AI014-PROMPT-NAME-CONTACT-001"]
+    },
+    {
+      "source_id": "E16-X10",
+      "status": "COVERED",
+      "proof_ids": ["T-AI014-MEMORY-OWNER-ISOLATION-001"]
+    },
+    {
+      "source_id": "E16-X12",
+      "status": "COVERED",
+      "proof_ids": ["T-AI014-UNSUPPORTED-PERSONAL-INFERENCE-001"]
+    },
+    {
+      "source_id": "G12-P02",
+      "status": "COVERED",
+      "proof_ids": ["T-AI014-DAILY-HISTORY-001", "T-AI014-DAILY-HISTORY-002"]
+    },
+    {
+      "source_id": "M14-D02",
+      "status": "COVERED",
+      "proof_ids": ["T-AI014-MEMORY-LATE-REVOKE-PG-001"]
+    },
+    {
+      "source_id": "P13-C08",
+      "status": "COVERED",
+      "proof_ids": ["T-AI014-FROZEN-BACKUP-001"]
+    },
+    {
+      "source_id": "P13-C09",
+      "status": "COVERED",
+      "proof_ids": ["T-AI014-WEEKLY-TEMPLATE-001"]
+    },
+    {
+      "source_id": "S15-E08",
+      "status": "COVERED",
+      "proof_ids": ["T-AI014-SAFETY-MULTIFIELD-HTTP-001"]
+    },
+    {
+      "source_id": "S15-F05",
+      "status": "COVERED",
+      "proof_ids": ["T-AI014-SAFETY-RESPONSE-COMBINATION-001"]
+    },
+    {
+      "source_id": "S15-F08",
+      "status": "COVERED",
+      "proof_ids": ["T-AI014-SAFETY-RESOURCE-FALLBACK-001"]
+    },
+    {
+      "source_id": "S15-F10",
+      "status": "COVERED",
+      "proof_ids": ["T-AI014-SAFETY-RESOURCE-REVIEW-001"]
+    },
+    {
+      "source_id": "S15-I01",
+      "status": "COVERED",
+      "proof_ids": ["T-AI014-VERY-LOW-MOOD-HTTP-001"]
+    },
+    {
+      "source_id": "S15-I02",
+      "status": "COVERED",
+      "proof_ids": ["T-AI014-DAILY-LOW-STATE-001"]
+    },
+    {
+      "source_id": "S15-O10",
+      "status": "COVERED",
+      "proof_ids": ["T-AI014-TEMPLATE-BLOCK-001"]
+    },
+    {
+      "source_id": "S15-R01",
+      "status": "COVERED",
+      "proof_ids": ["T-AI014-SAFETY-PREDISPATCH-PG-001"]
+    },
+    {
+      "source_id": "S15-R02",
+      "status": "COVERED",
+      "proof_ids": ["T-AI014-SAFETY-INFLIGHT-PG-001"]
+    },
+    {
+      "source_id": "S31-TEST-041",
+      "status": "COVERED",
+      "proof_ids": ["T-AI014-EVAL-CORPUS-001"]
+    },
+    {
+      "source_id": "S31-TEST-042",
+      "status": "COVERED",
+      "proof_ids": ["T-AI014-EVAL-042"]
+    }
+  ],
+  "pending_evidence": {
+    "E16-R03": "The new, staged Daily closing template passes deterministic repetition. The v1 historical baseline fails. Human delta and production release approval remain pending.",
+    "full_corpus": "Synthetic cases without executable fixture bindings remain pending.",
+    "external": "MODEL, LOAD, human ratings, professional Safety and production authorization remain pending.",
+    "provider_cancellation": "The offline runner covers the local Gateway path. S15-R02 integration uses synthetic transport and cancellation wiring with a real restricted Safety epoch; real provider cancellation and production admission remain pending.",
+    "E16-R11": "PostgreSQL checks the owner-scoped slot, expiry, deletion and fallback integrity. The local HTTP journey opens two sessions for one synthetic account, revokes the grant in one session and verifies that Today and History return the same result IDs with fallback in the other. Miniapp module tests exclude v2 from offline storage and retire stale views and replies. The real WeChat device journey and MODEL evidence remain pending. Production composition uses the verified fallback without a fragment decoder."
+  }
+}

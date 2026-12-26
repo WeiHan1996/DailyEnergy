@@ -15,6 +15,7 @@ import {
 import {
   DAILY_TEMPLATE_REGISTRY_FINGERPRINT_V1,
   DAILY_TEMPLATE_REGISTRY_V1,
+  DAILY_TEMPLATE_V2_CLOSINGS,
 } from "./daily-template-registry.js";
 import {
   ControlledDailyTemplateCandidateV1Schema,
@@ -22,7 +23,9 @@ import {
   DailyCandidateSafetyViolationCodeValues,
   evaluateDailyCandidateSafetyV1,
   renderControlledDailyTemplateV1,
+  renderControlledDailyTemplateV2,
   validateControlledDailyTemplateCandidateV1,
+  validateControlledDailyTemplateCandidateV2,
 } from "./render-daily-template.js";
 
 const DIMENSIONS = [
@@ -215,6 +218,23 @@ describe("C-007 controlled daily template AI_EVAL", () => {
         expect(fullDisplayLength(candidate.expression)).toBeLessThanOrEqual(
           480,
         );
+        for (const style of STYLES) {
+          const plan = makePlan({ actionId, rituals, style });
+          const baseline = renderControlledDailyTemplateV1(plan);
+          for (const [
+            weekday,
+            closing,
+          ] of DAILY_TEMPLATE_V2_CLOSINGS.entries()) {
+            const revised = renderControlledDailyTemplateV2({
+              plan,
+              product_date: `2026-09-${20 + weekday}`,
+            });
+            expect(revised.expression).toEqual({
+              ...baseline.expression,
+              closing,
+            });
+          }
+        }
         renderedCount += 1;
       }
     }
@@ -229,6 +249,33 @@ describe("C-007 controlled daily template AI_EVAL", () => {
       }
     }
     expect(renderedCount).toBe(32);
+  });
+
+  it("binds the closing to a valid frozen date and keeps low-state and legacy rendering", () => {
+    for (const style of STYLES) {
+      const plan = makePlan({ style, care: true });
+      const baseline = renderControlledDailyTemplateV1(plan);
+      const firstDay = { plan, product_date: "2026-09-20" };
+      const revised = renderControlledDailyTemplateV2(firstDay);
+      expect(revised.template_version).toBe("daily-template-v2");
+      expect(revised.expression).toEqual({
+        ...baseline.expression,
+        closing: DAILY_TEMPLATE_V2_CLOSINGS[0],
+      });
+      expect(
+        renderControlledDailyTemplateV2({ plan, product_date: "2026-09-27" }),
+      ).toEqual(revised);
+      expect(renderControlledDailyTemplateV1(plan)).toEqual(baseline);
+      expect(() =>
+        validateControlledDailyTemplateCandidateV2(revised, {
+          plan,
+          product_date: "2026-09-21",
+        }),
+      ).toThrow("TEMPLATE_OUTPUT_BINDING_INVALID");
+      expect(() =>
+        renderControlledDailyTemplateV2({ plan, product_date: "2026-02-30" }),
+      ).toThrow("TEMPLATE_PLAN_INVALID");
+    }
   });
 
   it("honors all eligible semantic template variants without changing facts", () => {
@@ -319,6 +366,19 @@ describe("C-007 fail-closed and Safety boundaries", () => {
     expect(JSON.stringify(generic.expression)).not.toMatch(
       /记得|又见面|欢迎回来|一直等/u,
     );
+    for (const preferredName of [
+      "00000000000",
+      "小晨000-000-0000",
+      "晨０．００００００",
+    ]) {
+      expect(
+        renderControlledDailyTemplateV1(makePlan({ preferredName })).expression,
+      ).toEqual(generic.expression);
+    }
+    expect(
+      renderControlledDailyTemplateV1(makePlan({ preferredName: "小晨123" }))
+        .expression.greeting,
+    ).toMatch(/^小晨123，/u);
     const oneCharacterName = renderControlledDailyTemplateV1(
       makePlan({ preferredName: "明" }),
     );

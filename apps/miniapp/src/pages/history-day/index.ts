@@ -1,5 +1,12 @@
 import { getMiniappAppContext } from "../../app/app-context.js";
+import { canCacheDailyContent } from "../../features/daily/daily-cache.js";
 import type { DailyFlowResult } from "../../features/daily/daily-flow.js";
+import {
+  hideDailyPage,
+  invalidateDailyRead,
+  readForDailyPage,
+  showDailyPage,
+} from "../../features/daily/daily-page-reads.js";
 import type {
   CheckinView,
   HistoryDayView,
@@ -70,32 +77,58 @@ Page({
     showDeleteConfirm: false,
     screenId: HISTORY_DAY_SCREEN_ID,
     taskStatusLabel: "",
-    view: undefined as HistoryDayView | undefined,
+    view: null as HistoryDayView | null,
   },
-  async onLoad(query: Record<string, string | undefined>) {
+  onLoad(query: Record<string, string | undefined>) {
     const productDate = query.date ?? "";
     this.setData({ productDate });
+    if (!isProductDate(productDate)) {
+      this.setData({ error: true, loading: false });
+    }
+  },
+  async onShow() {
     wx.getNetworkType({
       success: ({ networkType }) => {
         this.setData({ offline: networkType === "none" });
       },
     });
-    wx.onNetworkStatusChange(({ isConnected }) => {
+    showDailyPage(this, ({ isConnected }) => {
+      const view = this.data.view;
+      const content = view?.content;
+      if (!isConnected && (view === null || !canCacheDailyContent(content))) {
+        invalidateDailyRead(this);
+        this.setData({
+          error: false,
+          loading: false,
+          missing: false,
+          offline: true,
+          showDeleteConfirm: false,
+          view: null,
+        });
+        return;
+      }
       this.setData({ offline: !isConnected });
-      if (isConnected && (this.data.error || this.data.missing)) {
+      if (isConnected && view === null) {
         void this.retry();
       }
     });
-    if (!isProductDate(productDate)) {
-      this.setData({ error: true, loading: false });
-      return;
+    if (this.data.view === null) {
+      await this.reloadView();
     }
-    await this.applyResult(
-      await getMiniappAppContext().daily.loadHistory(productDate),
-    );
+  },
+  onHide() {
+    hideDailyPage(this);
+    const content = this.data.view?.content;
+    if (!canCacheDailyContent(content)) {
+      this.setData({
+        loading: true,
+        showDeleteConfirm: false,
+        view: null,
+      });
+    }
   },
   onUnload() {
-    wx.offNetworkStatusChange();
+    hideDailyPage(this);
   },
   back() {
     if (getCurrentPages().length > 1) {
@@ -113,13 +146,24 @@ Page({
       });
       return;
     }
-    this.setData({ error: false, loading: true, missing: false });
-    await this.applyResult(
-      await getMiniappAppContext().daily.loadHistory(this.data.productDate),
+    await this.reloadView();
+  },
+  async reloadView() {
+    const productDate = this.data.productDate;
+    if (!isProductDate(productDate)) {
+      return;
+    }
+    await readForDailyPage(
+      this,
+      () => {
+        this.setData({ error: false, loading: true, missing: false });
+        return getMiniappAppContext().daily.loadHistory(productDate);
+      },
+      (result) => this.applyResult(result),
     );
   },
   openDeleteConfirm() {
-    if (this.data.offline || this.data.view === undefined) {
+    if (this.data.offline || this.data.view === null) {
       return;
     }
     this.setData({ deleteError: false, showDeleteConfirm: true });
@@ -131,7 +175,7 @@ Page({
   },
   async confirmDelete() {
     const view = this.data.view;
-    if (view === undefined || this.data.offline || this.data.deleting) {
+    if (view === null || this.data.offline || this.data.deleting) {
       return;
     }
     this.setData({ deleteError: false, deleting: true });
@@ -144,7 +188,7 @@ Page({
         deleting: false,
         missing: true,
         showDeleteConfirm: false,
-        view: undefined,
+        view: null,
       });
       wx.showToast({ icon: "success", title: "已进入删除处理" });
       return;
@@ -166,15 +210,19 @@ Page({
         loading: false,
         missing: true,
         offline: false,
+        view: null,
       });
       return;
     }
     if (result.kind !== "history") {
+      const view = this.data.view;
+      const content = view?.content;
       this.setData({
         error: result.kind !== "offline",
         loading: false,
         missing: false,
         offline: result.kind === "offline",
+        view: canCacheDailyContent(content) ? view : null,
       });
       return;
     }

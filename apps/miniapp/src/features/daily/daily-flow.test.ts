@@ -84,6 +84,78 @@ describe("C-009 daily coordinator", () => {
     ).resolves.toEqual(todayFixture);
   });
 
+  it("shows a Daily v2 response online without making it replayable offline", async () => {
+    const state = storage();
+    const cache = new DailyViewCache(state.port, "scope");
+    await cache.saveToday(todayFixture);
+    await cache.saveHistory(historyFixture);
+
+    const memoryText = "你还留着一件在意的事，今天先给它一个不着急的小位置。";
+    const onlineOnlyToday = {
+      ...todayFixture,
+      content: {
+        ...todayFixture.content,
+        result_version: "daily-v2",
+        state_response: memoryText,
+      },
+    };
+    const onlineOnlyHistory = {
+      ...historyFixture,
+      content: {
+        ...onlineOnlyToday.content,
+        product_date: historyFixture.product_date,
+      },
+    };
+    const coordinator = new DailyCoordinator(
+      state.port,
+      fakeApi({
+        getToday: async () => ({
+          productDate: "2026-08-24",
+          today: onlineOnlyToday,
+        }),
+        getHistoryDay: async () => ({
+          productDate: "2026-08-24",
+          history: onlineOnlyHistory,
+        }),
+      }),
+      "scope",
+    );
+    await expect(coordinator.loadToday()).resolves.toMatchObject({
+      kind: "today",
+      offline: false,
+      view: onlineOnlyToday,
+    });
+    await expect(
+      coordinator.loadHistory(historyFixture.product_date),
+    ).resolves.toMatchObject({
+      kind: "history",
+      offline: false,
+      view: onlineOnlyHistory,
+    });
+    expect(JSON.stringify(state.values.get("daily:views"))).not.toContain(
+      memoryText,
+    );
+
+    const restartedOffline = new DailyCoordinator(
+      state.port,
+      fakeApi({
+        getToday: async () => {
+          throw new MiniappPlatformError("NETWORK_FAILED");
+        },
+        getHistoryDay: async () => {
+          throw new MiniappPlatformError("NETWORK_FAILED");
+        },
+      }),
+      "scope",
+    );
+    await expect(restartedOffline.loadToday()).resolves.toMatchObject({
+      kind: "offline",
+    });
+    await expect(
+      restartedOffline.loadHistory(historyFixture.product_date),
+    ).resolves.toMatchObject({ kind: "offline" });
+  });
+
   it("persists one command across an unknown start outcome and resumes it", async () => {
     const state = storage();
     const startGeneration = vi

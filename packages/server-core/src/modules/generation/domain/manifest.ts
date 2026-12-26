@@ -63,6 +63,13 @@ export const DAILY_V1_GENERATION_MANIFEST: GenerationManifest = deepFreeze({
   template_compatibility_version: "daily-template-v1",
 });
 
+export const DAILY_CLOSING_V2_GENERATION_MANIFEST: GenerationManifest =
+  deepFreeze({
+    ...DAILY_V1_GENERATION_MANIFEST,
+    result_version: "daily-closing-v2",
+    template_compatibility_version: "daily-template-v2",
+  });
+
 const MANIFEST_KEYS = Object.freeze(
   Object.keys(DAILY_V1_GENERATION_MANIFEST).sort(),
 );

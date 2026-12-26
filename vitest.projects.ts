@@ -60,6 +60,7 @@ export default defineConfig({
     projects: [
       nodeProject("test-harness", ".", [
         "tests/fixtures/**/*.test.mjs",
+        "tests/ai-evaluation/**/*.test.mjs",
         "tests/registry/runner-policy.test.mjs",
         "tests/registry/test-policy.test.mjs",
       ]),

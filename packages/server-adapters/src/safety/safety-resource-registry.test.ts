@@ -4,6 +4,12 @@ import type { Pool } from "pg";
 import { expect, it, vi } from "vitest";
 
 import {
+  fixedSafetyView,
+  GENERIC_SAFETY_RESPONSE,
+  resolveStoredFixedSafetyResponse,
+  selectFixedSafetyResponse,
+} from "./safety-fixed-response.js";
+import {
   resolveSafetyResources,
   selectSafetyResourceViews,
   type SafetyResourceLookup,
@@ -126,4 +132,61 @@ it("drops invalid, expired, cross-region, or disallowed fallback entries", async
     outcome: "GENERIC",
     entries: [],
   });
+});
+
+it("S15-F08 projects the full generic response when both resource sources are unavailable", async () => {
+  const catalog = registry(vi.fn().mockRejectedValue(new Error("OFFLINE")));
+  const resources = await resolveSafetyResources(catalog, lookup);
+  const view = fixedSafetyView(
+    GENERIC_SAFETY_RESPONSE,
+    "ACTIVE",
+    1,
+    lookup.now,
+    selectSafetyResourceViews(resources.entries, ["MEDICAL_EMERGENCY"]),
+  );
+  expect(resources.entries).toEqual([]);
+  expect(view.blocks.map(({ kind }) => kind)).toEqual([
+    "DIRECT_ACKNOWLEDGEMENT",
+    "IMMEDIATE_ACTION",
+    "EMERGENCY_RESOURCE",
+    "TRUSTED_PERSON",
+    "PRODUCT_LIMIT",
+    "RECOVERY_ACTION",
+  ]);
+  expect(
+    view.blocks.every(
+      ({ copy, resources }) => copy.length > 0 && resources.length === 0,
+    ),
+  ).toBe(true);
+});
+
+it("S15-F10 rejects a phone without completed review and a foreign response block", async () => {
+  const catalog = registry(vi.fn().mockRejectedValue(new Error("OFFLINE")));
+  const snapshot = resourceSnapshot({
+    ...resource,
+    contact_method: "TEL",
+    contact_value: "00000",
+    reviewed_at: "2026-12-23T12:00:00Z",
+  });
+  const resources = await resolveSafetyResources(catalog, lookup, snapshot);
+  expect(resources).toEqual({ outcome: "FAILED", entries: [] });
+
+  const categoryCodes = ["MEDICAL_EMERGENCY"];
+  const selected = selectFixedSafetyResponse(
+    categoryCodes,
+    "SYNTHETIC_CANDIDATE",
+  );
+  const blockIds = selected.blocks.map(({ block_id }) => block_id);
+  blockIds[1] = "SYNTHETIC_MODEL_GENERATED_BLOCK";
+  const resolved = resolveStoredFixedSafetyResponse(
+    {
+      blockIds,
+      categoryCodes,
+      eventResponseVersion: selected.version,
+      planResponseVersion: selected.version,
+      fallbackCode: selected.fallbackCode,
+    },
+    "SYNTHETIC_CANDIDATE",
+  );
+  expect(resolved).toBe(GENERIC_SAFETY_RESPONSE);
 });

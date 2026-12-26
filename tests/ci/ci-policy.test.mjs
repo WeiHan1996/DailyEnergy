@@ -730,7 +730,7 @@ test("T-E011-CI-SUPPLY-001 requires honest unsigned provenance metadata", () => 
   const createdAt = "2026-08-04T01:02:03.000Z";
   const digestManifest = {
     manifest_version: "e-011-build-digest-v2",
-    head_sha: "b".repeat(40),
+    head_sha: "18259384002b42d33b7e095d68b40e017c756933",
     base_sha: "c".repeat(40),
     tested_sha: "d".repeat(40),
     lockfile_sha256: "a".repeat(64),
@@ -880,6 +880,27 @@ test("T-E011-CI-SUPPLY-001 requires honest unsigned provenance metadata", () => 
     }).some((diagnostic) =>
       diagnostic.startsWith("CI_ARTIFACT_SPDX_PACKAGE_NOT_IN_LOCKFILE"),
     ),
+  );
+  const mismatchedName = {
+    ...sbom,
+    documentNamespace: sbom.documentNamespace.replace(
+      digestManifest.head_sha,
+      "f".repeat(40),
+    ),
+  };
+  assert.ok(
+    findArtifactDiagnostics(mismatchedName, artifactPolicy, {
+      artifactName: "sbom.spdx.json",
+      lockfilePackageCoordinates,
+    }).includes("CI_ARTIFACT_FORBIDDEN_VALUE:$.name"),
+  );
+  const contactInPackageName = structuredClone(sbom);
+  contactInPackageName.packages[0].name = sbom.name;
+  assert.ok(
+    findArtifactDiagnostics(contactInPackageName, artifactPolicy, {
+      artifactName: "sbom.spdx.json",
+      lockfilePackageCoordinates,
+    }).includes("CI_ARTIFACT_FORBIDDEN_VALUE:$.packages[0].name"),
   );
   assert.deepEqual(
     validateSupplyChainDocuments({ digestManifest, provenance, sbom }),

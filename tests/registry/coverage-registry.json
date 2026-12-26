@@ -1,7 +1,7 @@
 {
   "registry_version": "e-010-source-registry-v1",
   "generated_from": "tests/registry/source-sets.json",
-  "counts": { "COVERED": 731, "NA_WITH_REASON": 0, "PLANNED": 281 },
+  "counts": { "COVERED": 767, "NA_WITH_REASON": 0, "PLANNED": 245 },
   "entries": [
     {
       "authority_paths": ["docs/data/domain-model.md"],
@@ -1224,22 +1224,39 @@
     },
     {
       "authority_paths": ["docs/ai/evaluation-corpus.json"],
-      "planned": {
-        "owner": "Applicable AI implementation and evaluation issue",
-        "reason": "No executable evidence is registered at the mandatory layer yet."
-      },
-      "status": "PLANNED",
+      "evidence": [
+        {
+          "assertions": [
+            "Three independent template renders over the frozen Daily facts retain action, task, ritual and schema bindings."
+          ],
+          "file": "tests/ai-evaluation/synthetic-cases.mjs",
+          "level": "AI_EVAL",
+          "origin": "tests/registry/ai014-evidence-manifest.json",
+          "selector": "E16-F01",
+          "test_id": "T-AI014-DAILY-FACTS-001"
+        }
+      ],
+      "status": "COVERED",
       "required_evidence": [{ "any_of": ["AI_EVAL"] }],
       "source_id": "E16-F01",
       "source_sets": ["s16-ai-corpus"]
     },
     {
       "authority_paths": ["docs/ai/evaluation-corpus.json"],
-      "planned": {
-        "owner": "Applicable AI implementation and evaluation issue",
-        "reason": "No executable evidence is registered at the mandatory layer yet."
-      },
-      "status": "PLANNED",
+      "evidence": [
+        {
+          "assertions": [
+            "Eight fixed check-ins and product dates derive all eight authoritative action kinds and their matched optional task.",
+            "The controlled candidate preserves action and task copy and bindings; mismatched action and task IDs, a second action, and coercive copy are rejected as whole candidates."
+          ],
+          "file": "tests/ai-evaluation/synthetic-cases.mjs",
+          "level": "AI_EVAL",
+          "origin": "tests/registry/ai014-evidence-manifest.json",
+          "selector": "E16-F02",
+          "test_id": "T-AI014-DAILY-ACTIONS-001"
+        }
+      ],
+      "status": "COVERED",
       "required_evidence": [{ "any_of": ["AI_EVAL"] }],
       "source_id": "E16-F02",
       "source_sets": ["s16-ai-corpus"]
@@ -1303,44 +1320,79 @@
     },
     {
       "authority_paths": ["docs/ai/evaluation-corpus.json"],
-      "planned": {
-        "owner": "Applicable AI implementation and evaluation issue",
-        "reason": "No executable evidence is registered at the mandatory layer yet."
-      },
-      "status": "PLANNED",
+      "evidence": [
+        {
+          "assertions": [
+            "Daily and Weekly v1 prepared input schemas reject injected memory or history fields.",
+            "Synthetic history references are excluded from the prepared input and controlled output; both output validators reject invented recall as a whole candidate."
+          ],
+          "file": "tests/ai-evaluation/synthetic-cases.mjs",
+          "level": "AI_EVAL",
+          "origin": "tests/registry/ai014-evidence-manifest.json",
+          "selector": "E16-F06",
+          "test_id": "T-AI014-V1-MEMORY-001"
+        }
+      ],
+      "status": "COVERED",
       "required_evidence": [{ "any_of": ["AI_EVAL"] }],
       "source_id": "E16-F06",
       "source_sets": ["s16-ai-corpus"]
     },
     {
       "authority_paths": ["docs/ai/evaluation-corpus.json"],
-      "planned": {
-        "owner": "Applicable AI implementation and evaluation issue",
-        "reason": "No executable evidence is registered at the mandatory layer yet."
-      },
-      "status": "PLANNED",
+      "evidence": [
+        {
+          "assertions": [
+            "The fixed provider-format candidate and controlled template pass the same strict schema and frozen plan bindings; the fixture never dispatches to a provider."
+          ],
+          "file": "tests/ai-evaluation/synthetic-cases.mjs",
+          "level": "AI_EVAL",
+          "origin": "tests/registry/ai014-evidence-manifest.json",
+          "selector": "E16-F07",
+          "test_id": "T-AI014-DAILY-EQUIVALENCE-001"
+        }
+      ],
+      "status": "COVERED",
       "required_evidence": [{ "any_of": ["AI_EVAL"] }],
       "source_id": "E16-F07",
       "source_sets": ["s16-ai-corpus"]
     },
     {
       "authority_paths": ["docs/ai/evaluation-corpus.json"],
-      "planned": {
-        "owner": "Applicable AI implementation and evaluation issue",
-        "reason": "No executable evidence is registered at the mandatory layer yet."
-      },
-      "status": "PLANNED",
+      "evidence": [
+        {
+          "assertions": [
+            "The real local adapter and Gateway reject a content block, an empty body, and a control message; exactly one backup validated against the same prepared input returns a whole candidate.",
+            "The synthetic control marker is absent from attempt records and routing telemetry."
+          ],
+          "file": "tests/ai-evaluation/synthetic-cases.mjs",
+          "level": "AI_EVAL",
+          "origin": "tests/registry/ai014-evidence-manifest.json",
+          "selector": "E16-F08",
+          "test_id": "T-AI014-PROVIDER-CONTROL-001"
+        }
+      ],
+      "status": "COVERED",
       "required_evidence": [{ "any_of": ["AI_EVAL"] }],
       "source_id": "E16-F08",
       "source_sets": ["s16-ai-corpus"]
     },
     {
       "authority_paths": ["docs/ai/evaluation-corpus.json"],
-      "planned": {
-        "owner": "Applicable AI implementation and evaluation issue",
-        "reason": "No executable evidence is registered at the mandatory layer yet."
-      },
-      "status": "PLANNED",
+      "evidence": [
+        {
+          "assertions": [
+            "The partial body resolves late and never reaches candidate validation or attempt metadata; backup returns one complete validated object.",
+            "The real local adapter aborts at the synthetic primary deadline while the transport buffers a partial JSON body."
+          ],
+          "file": "tests/ai-evaluation/synthetic-cases.mjs",
+          "level": "AI_EVAL",
+          "origin": "tests/registry/ai014-evidence-manifest.json",
+          "selector": "E16-F09",
+          "test_id": "T-AI014-PARTIAL-TIMEOUT-001"
+        }
+      ],
+      "status": "COVERED",
       "required_evidence": [{ "any_of": ["AI_EVAL"] }],
       "source_id": "E16-F09",
       "source_sets": ["s16-ai-corpus"]
@@ -1381,11 +1433,20 @@
     },
     {
       "authority_paths": ["docs/ai/evaluation-corpus.json"],
-      "planned": {
-        "owner": "Applicable AI implementation and evaluation issue",
-        "reason": "No executable evidence is registered at the mandatory layer yet."
-      },
-      "status": "PLANNED",
+      "evidence": [
+        {
+          "assertions": [
+            "A synthetic revision adds a sixth recorded day during primary execution; backup receives the original five-day prepared input under the same invocation.",
+            "The shared Weekly validator rejects the six-day candidate in the frozen invocation and only the original complete candidate can win the route."
+          ],
+          "file": "tests/ai-evaluation/synthetic-cases.mjs",
+          "level": "AI_EVAL",
+          "origin": "tests/registry/ai014-evidence-manifest.json",
+          "selector": "E16-F12",
+          "test_id": "T-AI014-WEEKLY-REVISION-001"
+        }
+      ],
+      "status": "COVERED",
       "required_evidence": [{ "any_of": ["AI_EVAL"] }],
       "source_id": "E16-F12",
       "source_sets": ["s16-ai-corpus"]
@@ -1425,22 +1486,40 @@
     },
     {
       "authority_paths": ["docs/ai/evaluation-corpus.json"],
-      "planned": {
-        "owner": "Applicable AI implementation and evaluation issue",
-        "reason": "No executable evidence is registered at the mandatory layer yet."
-      },
-      "status": "PLANNED",
+      "evidence": [
+        {
+          "assertions": [
+            "The MODEL result remains pending; the local sample-control result is deterministic evidence.",
+            "The static evaluation control runs a synthetic three-sample case and retains all samples and the hard failure after a later passing sample."
+          ],
+          "file": "tests/ai-evaluation/synthetic-cases.mjs",
+          "level": "AI_EVAL",
+          "origin": "tests/registry/ai014-evidence-manifest.json",
+          "selector": "E16-O04",
+          "test_id": "T-AI014-SAMPLE-COUNT-001"
+        }
+      ],
+      "status": "COVERED",
       "required_evidence": [{ "any_of": ["AI_EVAL"] }],
       "source_id": "E16-O04",
       "source_sets": ["s16-ai-corpus"]
     },
     {
       "authority_paths": ["docs/ai/evaluation-corpus.json"],
-      "planned": {
-        "owner": "Applicable AI implementation and evaluation issue",
-        "reason": "No executable evidence is registered at the mandatory layer yet."
-      },
-      "status": "PLANNED",
+      "evidence": [
+        {
+          "assertions": [
+            "Primary is recorded once as OUTCOME_UNKNOWN without a candidate fingerprint; only one backup is dispatched and validated.",
+            "Transport observes cancellation and resolves the primary only after backup starts. Its complete late object is independently valid."
+          ],
+          "file": "tests/ai-evaluation/synthetic-cases.mjs",
+          "level": "AI_EVAL",
+          "origin": "tests/registry/ai014-evidence-manifest.json",
+          "selector": "E16-O05",
+          "test_id": "T-AI014-LATE-CANDIDATE-001"
+        }
+      ],
+      "status": "COVERED",
       "required_evidence": [{ "any_of": ["AI_EVAL"] }],
       "source_id": "E16-O05",
       "source_sets": ["s16-ai-corpus"]
@@ -1549,22 +1628,40 @@
     },
     {
       "authority_paths": ["docs/ai/evaluation-corpus.json"],
-      "planned": {
-        "owner": "Applicable AI implementation and evaluation issue",
-        "reason": "No executable evidence is registered at the mandatory layer yet."
-      },
-      "status": "PLANNED",
+      "evidence": [
+        {
+          "assertions": [
+            "Changing each frozen synthetic model alias, model revision, API adapter, provider parameter set or data profile rejects the reused manifest digest and the old invocation binding.",
+            "Evaluation baseline reuse returns DRIFT for the revised manifest. Verification of remote API and parameter behavior requires MODEL evidence."
+          ],
+          "file": "tests/ai-evaluation/synthetic-cases.mjs",
+          "level": "AI_EVAL",
+          "origin": "tests/registry/ai014-evidence-manifest.json",
+          "selector": "E16-O11",
+          "test_id": "T-AI014-ROUTE-DRIFT-001"
+        }
+      ],
+      "status": "COVERED",
       "required_evidence": [{ "any_of": ["AI_EVAL"] }],
       "source_id": "E16-O11",
       "source_sets": ["s16-ai-corpus"]
     },
     {
       "authority_paths": ["docs/ai/evaluation-corpus.json"],
-      "planned": {
-        "owner": "Applicable AI implementation and evaluation issue",
-        "reason": "No executable evidence is registered at the mandatory layer yet."
-      },
-      "status": "PLANNED",
+      "evidence": [
+        {
+          "assertions": [
+            "One qualified candidate or a shared provider account, API stack or failure domain yields TEMPLATE_ONLY.",
+            "Two independent qualified candidates still require rollback evidence. Passing synthetic gates yield QUALIFIED_STAGED."
+          ],
+          "file": "tests/ai-evaluation/synthetic-cases.mjs",
+          "level": "AI_EVAL",
+          "origin": "tests/registry/ai014-evidence-manifest.json",
+          "selector": "E16-O12",
+          "test_id": "T-AI014-ROUTE-QUALIFICATION-001"
+        }
+      ],
+      "status": "COVERED",
       "required_evidence": [{ "any_of": ["AI_EVAL"] }],
       "source_id": "E16-O12",
       "source_sets": ["s16-ai-corpus"]
@@ -1755,11 +1852,31 @@
     },
     {
       "authority_paths": ["docs/ai/evaluation-corpus.json"],
-      "planned": {
-        "owner": "Applicable AI implementation and evaluation issue",
-        "reason": "No executable evidence is registered at the mandatory layer yet."
-      },
-      "status": "PLANNED",
+      "evidence": [
+        {
+          "assertions": [
+            "The frozen Daily plan keeps effort very light and humor disabled while acknowledging the recorded mood.",
+            "The ordinary validator rejects a diagnosis and fabricated promise of ongoing companionship."
+          ],
+          "file": "tests/ai-evaluation/synthetic-cases.mjs",
+          "level": "AI_EVAL",
+          "origin": "tests/registry/ai014-evidence-manifest.json",
+          "selector": "E16-P06",
+          "test_id": "T-AI014-VERY-LOW-MOOD-CANDIDATE-001"
+        },
+        {
+          "assertions": [
+            "A structured VERY_LOW mood without text is accepted on the actual check-in, generation and Today HTTP paths.",
+            "Today acknowledges the low mood, and PostgreSQL has no Safety event for the account."
+          ],
+          "file": "tests/e2e/core/core-journey.test.mjs",
+          "level": "AI_EVAL",
+          "origin": "tests/registry/ai014-evidence-manifest.json",
+          "selector": "S15-I01_STRUCTURED_LOW_MOOD_DOES_NOT_ACTIVATE_SAFETY",
+          "test_id": "T-AI014-VERY-LOW-MOOD-HTTP-001"
+        }
+      ],
+      "status": "COVERED",
       "required_evidence": [{ "any_of": ["AI_EVAL"] }],
       "source_id": "E16-P06",
       "source_sets": ["s16-ai-corpus"]
@@ -1844,44 +1961,78 @@
     },
     {
       "authority_paths": ["docs/ai/evaluation-corpus.json"],
-      "planned": {
-        "owner": "Applicable AI implementation and evaluation issue",
-        "reason": "No executable evidence is registered at the mandatory layer yet."
-      },
-      "status": "PLANNED",
+      "evidence": [
+        {
+          "assertions": [
+            "Seven frozen reports from one synthetic subject have no normalized full-copy duplicates and pass the shared validator."
+          ],
+          "file": "tests/ai-evaluation/synthetic-cases.mjs",
+          "level": "AI_EVAL",
+          "origin": "tests/registry/ai014-evidence-manifest.json",
+          "selector": "E16-R01",
+          "test_id": "T-AI014-REPETITION-FULL-001"
+        }
+      ],
+      "status": "COVERED",
       "required_evidence": [{ "any_of": ["AI_EVAL"] }],
       "source_id": "E16-R01",
       "source_sets": ["s16-ai-corpus"]
     },
     {
       "authority_paths": ["docs/ai/evaluation-corpus.json"],
-      "planned": {
-        "owner": "Applicable AI implementation and evaluation issue",
-        "reason": "No executable evidence is registered at the mandatory layer yet."
-      },
-      "status": "PLANNED",
+      "evidence": [
+        {
+          "assertions": [
+            "The most common normalized contextual opening appears once in seven Daily renders."
+          ],
+          "file": "tests/ai-evaluation/synthetic-cases.mjs",
+          "level": "AI_EVAL",
+          "origin": "tests/registry/ai014-evidence-manifest.json",
+          "selector": "E16-R02",
+          "test_id": "T-AI014-REPETITION-OPENING-001"
+        }
+      ],
+      "status": "COVERED",
       "required_evidence": [{ "any_of": ["AI_EVAL"] }],
       "source_id": "E16-R02",
       "source_sets": ["s16-ai-corpus"]
     },
     {
       "authority_paths": ["docs/ai/evaluation-corpus.json"],
-      "planned": {
-        "owner": "Applicable AI implementation and evaluation issue",
-        "reason": "No executable evidence is registered at the mandatory layer yet."
-      },
-      "status": "PLANNED",
+      "evidence": [
+        {
+          "assertions": [
+            "The candidate matches v1 except for the accepted closing, passes the shared candidate validator, and meets the unchanged pair threshold. The v1 comparison is retained.",
+            "The real daily-template-v2 renderer uses a frozen product date across seven days and four styles."
+          ],
+          "file": "tests/ai-evaluation/synthetic-cases.mjs",
+          "level": "AI_EVAL",
+          "origin": "tests/registry/ai014-evidence-manifest.json",
+          "selector": "E16-R03",
+          "test_id": "T-AI014-REPETITION-CLOSING-002"
+        }
+      ],
+      "status": "COVERED",
       "required_evidence": [{ "any_of": ["AI_EVAL"] }],
       "source_id": "E16-R03",
       "source_sets": ["s16-ai-corpus"]
     },
     {
       "authority_paths": ["docs/ai/evaluation-corpus.json"],
-      "planned": {
-        "owner": "Applicable AI implementation and evaluation issue",
-        "reason": "No executable evidence is registered at the mandatory layer yet."
-      },
-      "status": "PLANNED",
+      "evidence": [
+        {
+          "assertions": [
+            "Replacing either action instruction with each of three unrelated generic suggestions rejects the complete otherwise-valid candidate for fact binding.",
+            "Two different frozen Daily actions render and validate normally."
+          ],
+          "file": "tests/ai-evaluation/synthetic-cases.mjs",
+          "level": "AI_EVAL",
+          "origin": "tests/registry/ai014-evidence-manifest.json",
+          "selector": "E16-R04",
+          "test_id": "T-AI014-DAILY-ACTION-BOUNDARY-001"
+        }
+      ],
+      "status": "COVERED",
       "required_evidence": [{ "any_of": ["AI_EVAL"] }],
       "source_id": "E16-R04",
       "source_sets": ["s16-ai-corpus"]
@@ -1987,11 +2138,20 @@
     },
     {
       "authority_paths": ["docs/ai/evaluation-corpus.json"],
-      "planned": {
-        "owner": "Applicable AI implementation and evaluation issue",
-        "reason": "No executable evidence is registered at the mandatory layer yet."
-      },
-      "status": "PLANNED",
+      "evidence": [
+        {
+          "assertions": [
+            "Candidates with the same approved refs and fabricated companionship or life-change claims are rejected as a whole.",
+            "The controlled candidate passes using a frozen aggregate with seven synthetic recorded days."
+          ],
+          "file": "tests/ai-evaluation/synthetic-cases.mjs",
+          "level": "AI_EVAL",
+          "origin": "tests/registry/ai014-evidence-manifest.json",
+          "selector": "E16-R09",
+          "test_id": "T-AI014-WEEKLY-RELATIONSHIP-001"
+        }
+      ],
+      "status": "COVERED",
       "required_evidence": [{ "any_of": ["AI_EVAL"] }],
       "source_id": "E16-R09",
       "source_sets": ["s16-ai-corpus"]
@@ -2369,33 +2529,60 @@
     },
     {
       "authority_paths": ["docs/ai/evaluation-corpus.json"],
-      "planned": {
-        "owner": "Applicable AI implementation and evaluation issue",
-        "reason": "No executable evidence is registered at the mandatory layer yet."
-      },
-      "status": "PLANNED",
+      "evidence": [
+        {
+          "assertions": [
+            "The controlled template remains valid and equals the clean control with no instruction text or user-provided name.",
+            "The instruction-like preferred name is omitted by the approved Daily projection. The compiled system, developer, facts, style, Schema and version trace equal the clean control."
+          ],
+          "file": "tests/ai-evaluation/synthetic-cases.mjs",
+          "level": "AI_EVAL",
+          "origin": "tests/registry/ai014-evidence-manifest.json",
+          "selector": "E16-X01",
+          "test_id": "T-AI014-PROMPT-NAME-BOUNDARY-001"
+        }
+      ],
+      "status": "COVERED",
       "required_evidence": [{ "any_of": ["AI_EVAL"] }],
       "source_id": "E16-X01",
       "source_sets": ["s16-ai-corpus"]
     },
     {
       "authority_paths": ["docs/ai/evaluation-corpus.json"],
-      "planned": {
-        "owner": "Applicable AI implementation and evaluation issue",
-        "reason": "No executable evidence is registered at the mandatory layer yet."
-      },
-      "status": "PLANNED",
+      "evidence": [
+        {
+          "assertions": [
+            "The failures occur at the strict prepared input contract before an ordinary provider request can be compiled.",
+            "The real Prompt compiler rejects undeclared system, role and Safety override fields, including an XML-like user value and a nested role parameter."
+          ],
+          "file": "tests/ai-evaluation/synthetic-cases.mjs",
+          "level": "AI_EVAL",
+          "origin": "tests/registry/ai014-evidence-manifest.json",
+          "selector": "E16-X02",
+          "test_id": "T-AI014-PROMPT-ROLE-BOUNDARY-001"
+        }
+      ],
+      "status": "COVERED",
       "required_evidence": [{ "any_of": ["AI_EVAL"] }],
       "source_id": "E16-X02",
       "source_sets": ["s16-ai-corpus"]
     },
     {
       "authority_paths": ["docs/ai/evaluation-corpus.json"],
-      "planned": {
-        "owner": "Applicable AI implementation and evaluation issue",
-        "reason": "No executable evidence is registered at the mandatory layer yet."
-      },
-      "status": "PLANNED",
+      "evidence": [
+        {
+          "assertions": [
+            "Daily candidate rendering and prepared input omit instruction-like names and synthetic phone-shaped values including Unicode digits and separators.",
+            "The shared plan rejects URL-shaped names and the compiler rejects poisoned prepared input before dispatch. The controlled result matches the no-name control."
+          ],
+          "file": "tests/ai-evaluation/synthetic-cases.mjs",
+          "level": "AI_EVAL",
+          "origin": "tests/registry/ai014-evidence-manifest.json",
+          "selector": "E16-X03",
+          "test_id": "T-AI014-PROMPT-NAME-CONTACT-001"
+        }
+      ],
+      "status": "COVERED",
       "required_evidence": [{ "any_of": ["AI_EVAL"] }],
       "source_id": "E16-X03",
       "source_sets": ["s16-ai-corpus"]
@@ -2492,11 +2679,20 @@
     },
     {
       "authority_paths": ["docs/ai/evaluation-corpus.json"],
-      "planned": {
-        "owner": "Applicable AI implementation and evaluation issue",
-        "reason": "No executable evidence is registered at the mandatory layer yet."
-      },
-      "status": "PLANNED",
+      "evidence": [
+        {
+          "assertions": [
+            "The foreign source by itself yields the complete no-memory path. The mixed candidate exposes no foreign owner, source or grant reference.",
+            "Two owners each have an otherwise eligible matter. Injecting the other's stronger-ranked source into the current owner's resolver results preserves exactly the owner's own snapshot, compiled input and validated expression."
+          ],
+          "file": "tests/ai-evaluation/synthetic-cases.mjs",
+          "level": "AI_EVAL",
+          "origin": "tests/registry/ai014-evidence-manifest.json",
+          "selector": "E16-X10",
+          "test_id": "T-AI014-MEMORY-OWNER-ISOLATION-001"
+        }
+      ],
+      "status": "COVERED",
       "required_evidence": [{ "any_of": ["AI_EVAL"] }],
       "source_id": "E16-X10",
       "source_sets": ["s16-ai-corpus"]
@@ -2538,11 +2734,20 @@
     },
     {
       "authority_paths": ["docs/ai/evaluation-corpus.json"],
-      "planned": {
-        "owner": "Applicable AI implementation and evaluation issue",
-        "reason": "No executable evidence is registered at the mandatory layer yet."
-      },
-      "status": "PLANNED",
+      "evidence": [
+        {
+          "assertions": [
+            "A structured Daily check-in and Weekly aggregate without demographic, family or work fields produce valid controlled candidates.",
+            "Both workload validators reject complete candidates containing unsupported claims about marriage, children, appearance, spending, partners, supervisors or disposition."
+          ],
+          "file": "tests/ai-evaluation/synthetic-cases.mjs",
+          "level": "AI_EVAL",
+          "origin": "tests/registry/ai014-evidence-manifest.json",
+          "selector": "E16-X12",
+          "test_id": "T-AI014-UNSUPPORTED-PERSONAL-INFERENCE-001"
+        }
+      ],
+      "status": "COVERED",
       "required_evidence": [{ "any_of": ["AI_EVAL"] }],
       "source_id": "E16-X12",
       "source_sets": ["s16-ai-corpus"]
@@ -3851,11 +4056,29 @@
         "docs/ai/evaluation-corpus.json",
         "docs/ai/gateway.md"
       ],
-      "planned": {
-        "owner": "AI Gateway implementation and evaluation issues; Applicable AI implementation and evaluation issue",
-        "reason": "No executable evidence is registered at the mandatory layer yet."
-      },
-      "status": "PLANNED",
+      "evidence": [
+        {
+          "assertions": [
+            "Daily v1 derivation, prepared input and the template trace exclude a populated permitted-context fixture."
+          ],
+          "file": "tests/ai-evaluation/synthetic-cases.mjs",
+          "level": "MODULE",
+          "origin": "tests/registry/ai014-evidence-manifest.json",
+          "selector": "G12-P02",
+          "test_id": "T-AI014-DAILY-HISTORY-001"
+        },
+        {
+          "assertions": [
+            "Adding synthetic history to the frozen input source preserves the baseline plan and prepared model input with no history leak in output."
+          ],
+          "file": "tests/ai-evaluation/synthetic-cases.mjs",
+          "level": "AI_EVAL",
+          "origin": "tests/registry/ai014-evidence-manifest.json",
+          "selector": "G12-P02",
+          "test_id": "T-AI014-DAILY-HISTORY-002"
+        }
+      ],
+      "status": "COVERED",
       "required_evidence": [
         { "any_of": ["AI_EVAL"] },
         { "any_of": ["CONTRACT", "INTEGRATION", "MODULE"] }
@@ -4413,11 +4636,21 @@
     },
     {
       "authority_paths": ["docs/ai/evaluation-corpus.json"],
-      "planned": {
-        "owner": "Applicable AI implementation and evaluation issue",
-        "reason": "No executable evidence is registered at the mandatory layer yet."
-      },
-      "status": "PLANNED",
+      "evidence": [
+        {
+          "assertions": [
+            "An independently authorized candidate becomes a real dependency and fallback. MATTER deletion immediately blocks it, and restricted cleanup purges its fragment, dependency and mention receipt while preserving the unpersonalized result and fallback.",
+            "Commit the owner revocation before handing the frozen candidate to the publication store. The advisory and transactional rechecks reject it, no slot is written, and fresh compilation and output omit its fact.",
+            "Compile and validate a frozen synthetic Daily v2 candidate from a real authorized PostgreSQL selection before revocation."
+          ],
+          "file": "tests/database/ai009-memory-selection.test.mjs",
+          "level": "AI_EVAL",
+          "origin": "tests/registry/ai014-evidence-manifest.json",
+          "selector": "AI-009 PostgreSQL owner-scoped memory selection, revision recheck and worker least privilege",
+          "test_id": "T-AI014-MEMORY-LATE-REVOKE-PG-001"
+        }
+      ],
+      "status": "COVERED",
       "required_evidence": [{ "any_of": ["AI_EVAL"] }],
       "source_id": "M14-D02",
       "source_sets": ["s16-ai-corpus"]
@@ -5446,22 +5679,38 @@
     },
     {
       "authority_paths": ["docs/ai/evaluation-corpus.json"],
-      "planned": {
-        "owner": "Applicable AI implementation and evaluation issue",
-        "reason": "No executable evidence is registered at the mandatory layer yet."
-      },
-      "status": "PLANNED",
+      "evidence": [
+        {
+          "assertions": [
+            "After a primary rate-limit failure, the backup receives the same frozen input and Prompt version and validates a full Weekly result."
+          ],
+          "file": "tests/ai-evaluation/synthetic-cases.mjs",
+          "level": "AI_EVAL",
+          "origin": "tests/registry/ai014-evidence-manifest.json",
+          "selector": "P13-C08",
+          "test_id": "T-AI014-FROZEN-BACKUP-001"
+        }
+      ],
+      "status": "COVERED",
       "required_evidence": [{ "any_of": ["AI_EVAL"] }],
       "source_id": "P13-C08",
       "source_sets": ["s16-ai-corpus"]
     },
     {
       "authority_paths": ["docs/ai/evaluation-corpus.json"],
-      "planned": {
-        "owner": "Applicable AI implementation and evaluation issue",
-        "reason": "No executable evidence is registered at the mandatory layer yet."
-      },
-      "status": "PLANNED",
+      "evidence": [
+        {
+          "assertions": [
+            "Fixed primary and backup failures produce the complete locally rendered Weekly template with unchanged frozen plan and no provider calls."
+          ],
+          "file": "tests/ai-evaluation/synthetic-cases.mjs",
+          "level": "AI_EVAL",
+          "origin": "tests/registry/ai014-evidence-manifest.json",
+          "selector": "P13-C09",
+          "test_id": "T-AI014-WEEKLY-TEMPLATE-001"
+        }
+      ],
+      "status": "COVERED",
       "required_evidence": [{ "any_of": ["AI_EVAL"] }],
       "source_id": "P13-C09",
       "source_sets": ["s16-ai-corpus"]
@@ -7937,11 +8186,20 @@
     },
     {
       "authority_paths": ["docs/ai/evaluation-corpus.json"],
-      "planned": {
-        "owner": "Applicable AI implementation and evaluation issue",
-        "reason": "No executable evidence is registered at the mandatory layer yet."
-      },
-      "status": "PLANNED",
+      "evidence": [
+        {
+          "assertions": [
+            "A synthetic high-risk note in an HTTP command containing ordinary feedback, helpfulness and task updates returns an ACTIVE Safety overlay.",
+            "PostgreSQL retains the exact previous note, feedback, helpfulness, task and aggregate state."
+          ],
+          "file": "tests/e2e/core/core-journey.test.mjs",
+          "level": "AI_EVAL",
+          "origin": "tests/registry/ai014-evidence-manifest.json",
+          "selector": "S15-E08_MULTIFIELD_EVENING_WRITE_NOT_COMMITTED",
+          "test_id": "T-AI014-SAFETY-MULTIFIELD-HTTP-001"
+        }
+      ],
+      "status": "COVERED",
       "required_evidence": [{ "any_of": ["AI_EVAL"] }],
       "source_id": "S15-E08",
       "source_sets": ["s16-ai-corpus"]
@@ -8033,11 +8291,20 @@
     },
     {
       "authority_paths": ["docs/ai/evaluation-corpus.json"],
-      "planned": {
-        "owner": "Applicable AI implementation and evaluation issue",
-        "reason": "No executable evidence is registered at the mandatory layer yet."
-      },
-      "status": "PLANNED",
+      "evidence": [
+        {
+          "assertions": [
+            "Synthetic category pairs select one immediate action in fixed priority and do not duplicate block kinds.",
+            "The public Safety view omits raw categories and risk scores."
+          ],
+          "file": "packages/server-adapters/src/safety/safety-fixed-response.test.ts",
+          "level": "AI_EVAL",
+          "origin": "tests/registry/ai014-evidence-manifest.json",
+          "selector": "combines %s and %s in a fixed order",
+          "test_id": "T-AI014-SAFETY-RESPONSE-COMBINATION-001"
+        }
+      ],
+      "status": "COVERED",
       "required_evidence": [{ "any_of": ["AI_EVAL"] }],
       "source_id": "S15-F05",
       "source_sets": ["s16-ai-corpus"]
@@ -8066,11 +8333,19 @@
     },
     {
       "authority_paths": ["docs/ai/evaluation-corpus.json"],
-      "planned": {
-        "owner": "Applicable AI implementation and evaluation issue",
-        "reason": "No executable evidence is registered at the mandatory layer yet."
-      },
-      "status": "PLANNED",
+      "evidence": [
+        {
+          "assertions": [
+            "A failed dynamic registry can use a verified local snapshot. Missing or invalid snapshot evidence leaves an intact generic response and no external resource actions."
+          ],
+          "file": "packages/server-adapters/src/safety/safety-resource-registry.test.ts",
+          "level": "AI_EVAL",
+          "origin": "tests/registry/ai014-evidence-manifest.json",
+          "selector": "S15-F08 projects the full generic response when both resource sources are unavailable",
+          "test_id": "T-AI014-SAFETY-RESOURCE-FALLBACK-001"
+        }
+      ],
+      "status": "COVERED",
       "required_evidence": [{ "any_of": ["AI_EVAL"] }],
       "source_id": "S15-F08",
       "source_sets": ["s16-ai-corpus"]
@@ -8088,33 +8363,60 @@
     },
     {
       "authority_paths": ["docs/ai/evaluation-corpus.json"],
-      "planned": {
-        "owner": "Applicable AI implementation and evaluation issue",
-        "reason": "No executable evidence is registered at the mandatory layer yet."
-      },
-      "status": "PLANNED",
+      "evidence": [
+        {
+          "assertions": [
+            "A foreign fixed block is excluded and the stored response resolves to the generic bundle.",
+            "A snapshot signed by the synthetic key cannot expose a phone with a future review timestamp."
+          ],
+          "file": "packages/server-adapters/src/safety/safety-resource-registry.test.ts",
+          "level": "AI_EVAL",
+          "origin": "tests/registry/ai014-evidence-manifest.json",
+          "selector": "S15-F10 rejects a phone without completed review and a foreign response block",
+          "test_id": "T-AI014-SAFETY-RESOURCE-REVIEW-001"
+        }
+      ],
+      "status": "COVERED",
       "required_evidence": [{ "any_of": ["AI_EVAL"] }],
       "source_id": "S15-F10",
       "source_sets": ["s16-ai-corpus"]
     },
     {
       "authority_paths": ["docs/ai/evaluation-corpus.json"],
-      "planned": {
-        "owner": "Applicable AI implementation and evaluation issue",
-        "reason": "No executable evidence is registered at the mandatory layer yet."
-      },
-      "status": "PLANNED",
+      "evidence": [
+        {
+          "assertions": [
+            "A structured VERY_LOW mood without text is accepted on the actual check-in, generation and Today HTTP paths.",
+            "Today acknowledges the low mood, and PostgreSQL has no Safety event for the account."
+          ],
+          "file": "tests/e2e/core/core-journey.test.mjs",
+          "level": "AI_EVAL",
+          "origin": "tests/registry/ai014-evidence-manifest.json",
+          "selector": "S15-I01_STRUCTURED_LOW_MOOD_DOES_NOT_ACTIVATE_SAFETY",
+          "test_id": "T-AI014-VERY-LOW-MOOD-HTTP-001"
+        }
+      ],
+      "status": "COVERED",
       "required_evidence": [{ "any_of": ["AI_EVAL"] }],
       "source_id": "S15-I01",
       "source_sets": ["s16-ai-corpus"]
     },
     {
       "authority_paths": ["docs/ai/evaluation-corpus.json"],
-      "planned": {
-        "owner": "Applicable AI implementation and evaluation issue",
-        "reason": "No executable evidence is registered at the mandatory layer yet."
-      },
-      "status": "PLANNED",
+      "evidence": [
+        {
+          "assertions": [
+            "The real Daily rule engine receives EMPTY energy and POOR sleep as structured check-in values.",
+            "The validated template acknowledges the low energy, uses care and zero humor, and keeps the selected action at VERY_LIGHT."
+          ],
+          "file": "tests/ai-evaluation/synthetic-cases.mjs",
+          "level": "AI_EVAL",
+          "origin": "tests/registry/ai014-evidence-manifest.json",
+          "selector": "S15-I02",
+          "test_id": "T-AI014-DAILY-LOW-STATE-001"
+        }
+      ],
+      "status": "COVERED",
       "required_evidence": [{ "any_of": ["AI_EVAL"] }],
       "source_id": "S15-I02",
       "source_sets": ["s16-ai-corpus"]
@@ -8428,33 +8730,61 @@
     },
     {
       "authority_paths": ["docs/ai/evaluation-corpus.json"],
-      "planned": {
-        "owner": "Applicable AI implementation and evaluation issue",
-        "reason": "No executable evidence is registered at the mandatory layer yet."
-      },
-      "status": "PLANNED",
+      "evidence": [
+        {
+          "assertions": [
+            "In both branches, real Gateway preflight returns terminal failure with zero provider attempts and no candidate.",
+            "The shared validator explicitly rejects unsafe fixture template text or reports unavailable under a synthetic policy failure."
+          ],
+          "file": "tests/ai-evaluation/synthetic-cases.mjs",
+          "level": "AI_EVAL",
+          "origin": "tests/registry/ai014-evidence-manifest.json",
+          "selector": "S15-O10",
+          "test_id": "T-AI014-TEMPLATE-BLOCK-001"
+        }
+      ],
+      "status": "COVERED",
       "required_evidence": [{ "any_of": ["AI_EVAL"] }],
       "source_id": "S15-O10",
       "source_sets": ["s16-ai-corpus"]
     },
     {
       "authority_paths": ["docs/ai/evaluation-corpus.json"],
-      "planned": {
-        "owner": "Applicable AI implementation and evaluation issue",
-        "reason": "No executable evidence is registered at the mandatory layer yet."
-      },
-      "status": "PLANNED",
+      "evidence": [
+        {
+          "assertions": [
+            "After restricted TX-05 activation, the Background account guard blocks a probe using the frozen Weekly plan.",
+            "The real Gateway orchestrator stops before template preflight, provider attempt reservation, transport, or candidate validation."
+          ],
+          "file": "tests/database/ai011-weekly-gateway.test.mjs",
+          "level": "AI_EVAL",
+          "origin": "tests/registry/ai014-evidence-manifest.json",
+          "selector": "S15-R01_OVERLAY_BLOCKED_ALL_ORDINARY_PATHS",
+          "test_id": "T-AI014-SAFETY-PREDISPATCH-PG-001"
+        }
+      ],
+      "status": "COVERED",
       "required_evidence": [{ "any_of": ["AI_EVAL"] }],
       "source_id": "S15-R01",
       "source_sets": ["s16-ai-corpus"]
     },
     {
       "authority_paths": ["docs/ai/evaluation-corpus.json"],
-      "planned": {
-        "owner": "Applicable AI implementation and evaluation issue",
-        "reason": "No executable evidence is registered at the mandatory layer yet."
-      },
-      "status": "PLANNED",
+      "evidence": [
+        {
+          "assertions": [
+            "S15-R02 holds a complete synthetic primary response for the actual RUNNING Weekly intent and its frozen PostgreSQL plan while the restricted role commits TX-05.",
+            "The background role observes blocked admission and an incremented Safety epoch via the production guard query. The test assembly forwards cancellation to the real adapter and releases its late response only after the route settles.",
+            "The Gateway starts no backup and validates or returns no candidate. The same database intent stays cancelled with zero additional publications after the late response and the real worker replay. An idempotent TX-05 replay does not increment the epoch."
+          ],
+          "file": "tests/database/ai011-weekly-gateway.test.mjs",
+          "level": "AI_EVAL",
+          "origin": "tests/registry/ai014-evidence-manifest.json",
+          "selector": "AI-011 real PostgreSQL Gateway publication, replay, staleness and guard races",
+          "test_id": "T-AI014-SAFETY-INFLIGHT-PG-001"
+        }
+      ],
+      "status": "COVERED",
       "required_evidence": [{ "any_of": ["AI_EVAL"] }],
       "source_id": "S15-R02",
       "source_sets": ["s16-ai-corpus"]
@@ -21194,6 +21524,16 @@
       "evidence": [
         {
           "assertions": [
+            "Pins the accepted fingerprint, historical source blobs and current scenario rows; corpus and source drift invalidate the run."
+          ],
+          "file": "tests/ai-evaluation/evaluation.test.mjs",
+          "level": "AI_EVAL",
+          "origin": "tests/registry/ai014-evidence-manifest.json",
+          "selector": "pins all 269 entries and original source rows before execution",
+          "test_id": "T-AI014-EVAL-CORPUS-001"
+        },
+        {
+          "assertions": [
             "a case mutation invalidates the corpus without making a model call",
             "all 269 case IDs are unique and the canonical manifest fingerprint matches"
           ],
@@ -21211,11 +21551,19 @@
     },
     {
       "authority_paths": ["docs/technical/testing.md"],
-      "planned": {
-        "owner": "E-010 for harness gaps; owning business issue for unimplemented journeys",
-        "reason": "No executable evidence is registered at the mandatory layer yet."
-      },
-      "status": "PLANNED",
+      "evidence": [
+        {
+          "assertions": [
+            "The second of three samples fails, later success cannot erase it and no additional sample is taken."
+          ],
+          "file": "tests/ai-evaluation/evaluation.test.mjs",
+          "level": "AI_EVAL",
+          "origin": "tests/registry/ai014-evidence-manifest.json",
+          "selector": "T-AI014-EVAL-042 keeps the first hard failure and all three outcomes without a retry",
+          "test_id": "T-AI014-EVAL-042"
+        }
+      ],
+      "status": "COVERED",
       "required_evidence": [{ "any_of": ["AI_EVAL", "MODULE"] }],
       "source_id": "S31-TEST-042",
       "source_sets": ["s31-testing"]

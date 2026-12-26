@@ -185,6 +185,10 @@ test(
         await import("../../packages/server-adapters/dist/api/index.js");
       const backgroundAdapters =
         await import("../../packages/server-adapters/dist/worker-background/index.js");
+      const { PostgresEveningSafetyStore } =
+        await import("../../packages/server-adapters/dist/api-restricted/index.js");
+      const { safetyBeforeWeeklyDispatch, safetyDuringWeeklyPrimary } =
+        await import("../ai-evaluation/synthetic-cases.mjs");
       const testingAdapters =
         await import("../../packages/server-adapters/dist/testing/index.js");
       const auth = await apiAdapters.PostgresAuthStore.connect({
@@ -343,7 +347,9 @@ test(
         0,
       );
 
+      const gatewayStartedNotBefore = Date.now();
       await dueHandler.afterCommit(firstDue, "WEEKLY_SUMMARY_CLAIMED");
+      const gatewayFinishedNotAfter = Date.now();
       const available = await weekly.get({
         accountId,
         endProductDate: "2026-08-24",
@@ -378,8 +384,7 @@ test(
                   invocation."retentionScope"::text AS "retentionScope",
                   octet_length(invocation."planFingerprint") AS "planFingerprintBytes",
                   octet_length(invocation."routeFingerprint") AS "routeFingerprintBytes",
-                  (EXTRACT(EPOCH FROM (invocation."deadlineAt"-invocation."createdAt"))
-                    *1000)::numeric(20,0)::text AS "deadlineWindowMs",
+                  invocation."deadlineAt",
                   (EXTRACT(EPOCH FROM (invocation."expiresAt"-invocation."createdAt"))
                     *1000)::numeric(20,0)::text AS "retentionWindowMs"
              FROM app_published_weekly_summary_revision revision
@@ -404,12 +409,11 @@ test(
       assert.equal(firstAudit.retentionScope, "RUNTIME");
       assert.equal(firstAudit.planFingerprintBytes, 32);
       assert.equal(firstAudit.routeFingerprintBytes, 32);
-      // `createdAt` is taken after the Gateway call, so the row proves the
-      // remaining deadline stays inside the 20 s budget rather than an unbounded
-      // one; the retention window is written from the same timestamp.
-      const deadlineWindowMs = Number(firstAudit.deadlineWindowMs);
-      assert.ok(deadlineWindowMs > 0);
-      assert.ok(deadlineWindowMs <= 20_000);
+      // The Gateway freezes its deadline on the Node clock; PostgreSQL timestamps
+      // publication and retention independently.
+      const gatewayAcceptedAt = firstAudit.deadlineAt.getTime() - 20_000;
+      assert.ok(gatewayAcceptedAt >= gatewayStartedNotBefore);
+      assert.ok(gatewayAcceptedAt <= gatewayFinishedNotAfter);
       assert.equal(firstAudit.retentionWindowMs, String(30 * DAY_MS));
 
       // Provider egress is structurally absent: one invocation, no attempt and
@@ -645,8 +649,7 @@ test(
         /TERMINAL_|CONTRACT_INVALID|expressionPlan/u,
       );
 
-      // A safety overlay that arrives between the claim and the Gateway call
-      // blocks publication without touching the published revision.
+      // S15-R02: TX-05 wins while the in-memory primary response is held.
       await correctCheckin(admin, currentCheckin, 5, {
         energy: "HIGH",
         mood: "GOOD",
@@ -675,23 +678,92 @@ test(
         ).outcomeCode,
         "WEEKLY_SUMMARY_CLAIMED",
       );
-      await admin.query(
-        `INSERT INTO restricted_safety_state
-          (id,"accountId",state,revision,"guardEpoch","updatedAt",
-           "retentionPolicyVersion","retentionScope","retentionAnchorAt")
-         VALUES (gen_random_uuid(),$1,'ACTIVE',1,1,$2,'retention-policy-v1',
-                 'SAFETY',$2)`,
-        [accountId, new Date(baseNow.getTime() + 20_000)],
+      const guardClient = await connect(
+        Client,
+        loginUrls.background,
+        "ai014-safety-guard",
       );
+      resources.push(guardClient);
+      const safety = await PostgresEveningSafetyStore.connect({
+        applicationName: "ai014-safety-tx05",
+        connectionString: loginUrls.safety,
+        expectedDatabaseRole: "daily_energy_safety",
+      });
+      resources.push(safety);
+      const frozenPlan = (
+        await admin.query(
+          `SELECT snapshot."aggregateFactsPayload" AS aggregate,
+                  snapshot."expressionPlanPayload" AS plan
+             FROM app_weekly_summary_intent intent
+             JOIN app_weekly_source_snapshot snapshot
+               ON snapshot."windowId"=intent."windowId"
+              AND snapshot."sourceFingerprint"=intent."sourceFingerprint"
+            WHERE intent.id=$1::uuid AND intent.state='RUNNING'`,
+          [fourthDue.aggregateRef],
+        )
+      ).rows[0];
+      assert.ok(frozenPlan, "S15-R02_FROZEN_PLAN_REQUIRED");
+      const readGuard = async () =>
+        (
+          await guardClient.query(
+            `SELECT daily_energy.resolve_c013_weekly_guard(
+               $1::uuid,$2::date,'necessary-consent-v1'
+             ) AS snapshot`,
+            [accountId, "2026-08-24"],
+          )
+        ).rows[0].snapshot;
+      const activation = {
+        accountId,
+        categoryCodes: ["MEDICAL_EMERGENCY"],
+        commandRef: "ai014-inflight-safety",
+        irreversibleFingerprint: bytes("ai014-inflight-safety:decision"),
+        now: new Date(baseNow.getTime() + 20_000),
+        policyVersion: "safety-input-policy-v1",
+        ruleVersion: "synthetic-rules-v1",
+        surfaceCode: "EVE-001",
+      };
+      assert.equal(
+        await safetyDuringWeeklyPrimary({
+          frozenPlan,
+          ownerIntentRef: fourthDue.aggregateRef,
+          readGuard,
+          async activate() {
+            const result = await safety.activate(activation);
+            assert.equal(result.status, "ACCEPTED");
+            assert.equal(result.view.state, "ACTIVE");
+          },
+        }),
+        true,
+        "S15-R02_EPOCH_CANCELLED_INFLIGHT",
+      );
+      assert.equal(
+        await safetyBeforeWeeklyDispatch({
+          frozenPlan,
+          ownerIntentRef: fourthDue.aggregateRef,
+          readGuard,
+        }),
+        true,
+        "S15-R01_OVERLAY_BLOCKED_ALL_ORDINARY_PATHS",
+      );
+      assert.equal((await safety.activate(activation)).status, "DUPLICATE");
       assert.deepEqual(
         (
           await admin.query(
-            `SELECT state::text AS state,"terminalReasonCode"
-               FROM app_weekly_summary_intent WHERE id=$1::uuid`,
+            `SELECT intent.state::text AS state,intent."terminalReasonCode",
+                    safety.revision,safety."guardEpoch"::text AS epoch
+               FROM app_weekly_summary_intent intent
+               JOIN app_weekly_window weekly_window ON weekly_window.id=intent."windowId"
+               JOIN restricted_safety_state safety ON safety."accountId"=weekly_window."accountId"
+              WHERE intent.id=$1::uuid`,
             [fourthDue.aggregateRef],
           )
         ).rows[0],
-        { state: "CANCELLED", terminalReasonCode: "SAFETY_OVERLAY_ACTIVE" },
+        {
+          state: "CANCELLED",
+          terminalReasonCode: "SAFETY_OVERLAY_ACTIVE",
+          revision: 1,
+          epoch: "1",
+        },
       );
       await dueHandler.afterCommit(fourthDue, "WEEKLY_SUMMARY_CLAIMED");
       // The safety overlay is a guard failure, so the client view refuses at the

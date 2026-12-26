@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 import assert from "node:assert/strict";
-import { createHash, randomUUID } from "node:crypto";
+import { createHash } from "node:crypto";
 import path from "node:path";
 import test from "node:test";
 
@@ -12,11 +12,17 @@ import {
   runNode,
 } from "./container-harness.mjs";
 
+import {
+  createSyntheticDailyMemoryResult,
+  syntheticMemoryPublication,
+} from "../fixtures/daily-memory-result.mjs";
+
 const enabled = process.env.DATABASE_INTEGRATION === "1";
 const prismaBin = path.resolve("node_modules/.bin/prisma");
 const productDate = "2026-09-18";
 const now = new Date("2026-09-18T05:00:00Z");
 const bytes = (value) => createHash("sha256").update(value).digest();
+const stateResponsePath = "expression.state_response";
 
 function command(accountId, ref) {
   return {
@@ -71,89 +77,33 @@ async function createAccount(auth, consent, label) {
   return accountId;
 }
 
-async function createPublishedResult(admin, accountId) {
-  const checkinId = randomUUID();
-  const intentId = randomUUID();
-  const snapshotId = randomUUID();
-  const resultId = randomUUID();
-  await admin.query("BEGIN");
-  try {
-    await admin.query(
-      `INSERT INTO app_morning_checkin
-        (id,"accountId","productDate","productDatePolicyVersion",revision,
-         mood,energy,sleep,"firstSubmittedAt","updatedAt","sourceCommandRef",
-         "retentionPolicyVersion","retentionScope","retentionAnchorAt")
-       VALUES ($1,$2,$3::date,'product-date-v1',1,'STEADY','STEADY','OKAY',
-         $4,$4,$5,'retention-policy-v1','DAY',$4)`,
-      [checkinId, accountId, productDate, now, randomUUID()],
-    );
-    await admin.query(
-      `INSERT INTO app_morning_checkin_revision
-        (id,"checkinId",revision,mood,energy,sleep,"commandRef",
-         "retentionPolicyVersion","retentionScope","retentionAnchorAt")
-       VALUES (gen_random_uuid(),$1,1,'STEADY','STEADY','OKAY',$2,
-         'retention-policy-v1','DAY',$3)`,
-      [checkinId, randomUUID(), now],
-    );
-    await admin.query(
-      `INSERT INTO app_generation_intent
-        (id,"accountId","targetProductDate","productDatePolicyVersion",
-         "acceptedAt",revision,state,"resultVersion","manifestRef",
-         "manifestFingerprint","inputSnapshotFingerprint","rootSeedMaterialRef",
-         "completionGrantVersion","createdAt","updatedAt","retentionPolicyVersion",
-         "retentionScope","retentionAnchorAt")
-       VALUES ($1,$2,$3::date,'product-date-v1',$4,1,'RUNNING','daily-v2',
-         'manifest-v2',$5,$6,'seed-v1','grant-v1',$4,$4,'retention-policy-v1',
-         'DAY',$4)`,
-      [
-        intentId,
-        accountId,
-        productDate,
-        now,
-        bytes("manifest"),
-        bytes("input"),
-      ],
-    );
-    await admin.query(
-      `INSERT INTO app_generation_input_snapshot
-        (id,"generationIntentId","checkinId","checkinRevision","schemaVersion",
-         "snapshotPayload","snapshotFingerprint","createdAt","retentionPolicyVersion",
-         "retentionScope","retentionAnchorAt")
-       VALUES ($1,$2,$3,1,'snapshot-v1','{}',$4,$5,
-         'retention-policy-v1','DAY',$5)`,
-      [snapshotId, intentId, checkinId, bytes("snapshot"), now],
-    );
-    await admin.query(
-      `INSERT INTO app_published_daily_result
-        (id,"accountId","generationIntentId","inputSnapshotId","productDate",
-         "resultVersion","schemaVersion","generatedAt","ruleFactsPayload",
-         "expressionCorePayload","provenancePayload","validationReceipt",
-         "resultFingerprint","retentionPolicyVersion","retentionScope",
-         "retentionAnchorAt")
-       VALUES ($1,$2,$3,$4,$5::date,'daily-v2','2.0.0',$6,
-         '{}','{}','{}','{}',$7,'retention-policy-v1','DAY',$6)`,
-      [
-        resultId,
-        accountId,
-        intentId,
-        snapshotId,
-        productDate,
-        now,
-        bytes("result"),
-      ],
-    );
-    await admin.query(
-      `UPDATE app_generation_intent
-       SET state='SUCCEEDED',"publishedResultRef"=$2,revision=2,"updatedAt"=$3
-       WHERE id=$1`,
-      [intentId, resultId, now],
-    );
-    await admin.query("COMMIT");
-    return resultId;
-  } catch (error) {
-    await admin.query("ROLLBACK");
-    throw error;
-  }
+function createPublishedResult(admin, accountId) {
+  return createSyntheticDailyMemoryResult(admin, {
+    accountId,
+    productDate,
+    now,
+  });
+}
+
+function memoryPublication(run, resultId) {
+  return syntheticMemoryPublication(run, { resultId, productDate, now });
+}
+
+async function publishedFallback(admin, resultId) {
+  const {
+    rows: [row],
+  } = await admin.query(
+    `SELECT slot."fallbackPayload"->>'text' AS fallback,
+            (SELECT count(*)::int FROM app_personalized_content_fragment
+              WHERE "slotId"=slot.id) AS fragments,
+            (SELECT count(*)::int FROM app_source_dependency dep
+               JOIN app_personalized_content_fragment frag ON frag.id=dep."fragmentId"
+              WHERE frag."slotId"=slot.id) AS dependencies
+       FROM app_result_content_slot slot
+      WHERE slot."resultId"=$1 AND slot."segmentPath"=$2`,
+    [resultId, stateResponsePath],
+  );
+  return row;
 }
 
 test(
@@ -189,6 +139,14 @@ test(
         await import("../../packages/server-adapters/dist/worker-interactive/index.js");
       const restricted =
         await import("../../packages/server-adapters/dist/api-restricted/index.js");
+      const { createDataTaskHandlers } =
+        await import("../../packages/server-adapters/dist/worker-restricted/index.js");
+      const { PostgresQueueStore } =
+        await import("../../packages/server-adapters/dist/testing/index.js");
+      const { resolveDailyMemoryStateResponseV2 } =
+        await import("../../packages/server-core/dist/modules/memory/public/index.js");
+      const { renderMatterSelection } =
+        await import("../ai-evaluation/synthetic-cases.mjs");
       const auth = await api.PostgresAuthStore.connect({
         applicationName: "ai009-auth",
         connectionString: loginUrls.api,
@@ -220,6 +178,47 @@ test(
         expectedDatabaseRole: "daily_energy_safety",
       });
       resources.push(auth, consent, matters, memory, rights, safety);
+      const apiRole = new Client({ connectionString: loginUrls.api });
+      await apiRole.connect();
+      resources.push(apiRole);
+      await assert.rejects(
+        apiRole.query(
+          'SELECT "payloadCiphertext" FROM daily_energy.app_personalized_content_fragment LIMIT 1',
+        ),
+        /permission denied/u,
+      );
+      let decodeCalls = 0;
+      const protectedResponse = { ciphertext: Buffer.alloc(0), text: "" };
+      const readConfig = {
+        applicationName: "ai014-daily-read",
+        connectionString: loginUrls.api,
+        expectedDatabaseRole: "daily_energy_api",
+        cache: {
+          async get() {
+            throw new Error("DAILY_V2_MUST_BYPASS_CACHE");
+          },
+          async set() {
+            throw new Error("DAILY_V2_MUST_BYPASS_CACHE");
+          },
+          async close() {},
+        },
+      };
+      const read = await api.PostgresDailyGenerationStore.connect({
+        ...readConfig,
+        revealDailyMemoryFragment({ ciphertext, keyVersion }) {
+          decodeCalls++;
+          if (
+            keyVersion !== "synthetic-memory-key-v1" ||
+            !ciphertext.equals(protectedResponse.ciphertext)
+          ) {
+            throw new Error("DAILY_V2_WRONG_SYNTHETIC_FRAGMENT");
+          }
+          return protectedResponse.text;
+        },
+      });
+      const readWithoutDecoder =
+        await api.PostgresDailyGenerationStore.connect(readConfig);
+      resources.push(read, readWithoutDecoder);
 
       const owner = await createAccount(auth, consent, "ai009-owner");
       const other = await createAccount(auth, consent, "ai009-other");
@@ -406,6 +405,9 @@ test(
         throw new Error("AI009_PUBLISHABLE_SELECTION_FAILED");
       }
       const resultId = await createPublishedResult(admin, owner);
+      assert.deepEqual(await read.getToday({ accountId: owner, productDate }), {
+        status: "NOT_FOUND",
+      });
       let commitFailureDiagnostic;
       const commitOutcome = await memory.commitDailyUse({
         selected: publishable.candidate,
@@ -576,6 +578,256 @@ test(
       ).rows[0];
       assert.deepEqual(rolledBack, { mentions: 0, slots: 0 });
 
+      const otherQuery = { ownerRef: other, productDate };
+      const frozen = renderMatterSelection(secondSelection, productDate);
+      assert.equal(frozen.candidate.memory_bindings.length, 1);
+      const nextDay = renderMatterSelection(
+        await memory.resolveDaily({ ...otherQuery, productDate: "2026-09-22" }),
+        "2026-09-22",
+      );
+      assert.deepEqual(nextDay.candidate.memory_bindings, []);
+      assert.deepEqual(nextDay.candidate.expression, nextDay.baseExpression);
+
+      // The candidate is frozen before the grant is revoked.
+      const revokedDuringExpression = await matters.update({
+        ...command(other, "ai014-revoke-during-expression"),
+        clearTargetDate: false,
+        expectedRevision: secondMatter.value.revision,
+        matterRef: secondMatter.value.matterRef,
+        dailyUseGranted: false,
+      });
+      assert.equal(revokedDuringExpression.status, "ACCEPTED");
+      assert.equal(
+        await memory.recheckDaily(frozen.selection.candidate, productDate),
+        false,
+      );
+      assert.equal(
+        await memory.commitDailyUse(memoryPublication(frozen, failedResultId)),
+        "FALLBACK_REQUIRED",
+      );
+      assert.equal(await publishedFallback(admin, failedResultId), undefined);
+      const withoutGrant = renderMatterSelection(
+        await memory.resolveDaily(otherQuery),
+        productDate,
+      );
+      assert.deepEqual(withoutGrant.candidate.memory_bindings, []);
+      assert.deepEqual(
+        withoutGrant.candidate.expression,
+        withoutGrant.baseExpression,
+      );
+      const oldFact =
+        frozen.candidate.memory_bindings[0].exact_memory_fact_refs[0];
+      assert.ok(frozen.compiled.inputJson.includes(oldFact));
+      assert.ok(!withoutGrant.compiled.inputJson.includes(oldFact));
+
+      const newlyAuthorized = await matters.update({
+        ...command(other, "ai014-reauthorize-for-delete"),
+        clearTargetDate: false,
+        expectedRevision: revokedDuringExpression.value.revision,
+        matterRef: revokedDuringExpression.value.matterRef,
+        dailyUseGranted: true,
+        memorySafetyProof: {
+          classifierVersion: "synthetic-classifier-v1",
+          irreversibleFingerprint: bytes("ai014:fresh-source-clear"),
+          policyVersion: "safety-v1",
+          ruleVersion: "safety-rules-v1",
+        },
+      });
+      assert.equal(newlyAuthorized.status, "ACCEPTED");
+      const active = renderMatterSelection(
+        await memory.resolveDaily(otherQuery),
+        productDate,
+      );
+      assert.equal(active.selection.status, "SELECTED");
+      const publication = memoryPublication(active, failedResultId);
+      protectedResponse.ciphertext =
+        publication.protectedStateResponse.ciphertext;
+      protectedResponse.text = active.candidate.expression.state_response;
+      assert.equal(await memory.commitDailyUse(publication), "COMMITTED");
+      const published = { ...otherQuery, resultId: failedResultId };
+      assert.equal(await memory.isDailyDependencyValid(published), true);
+      const ready = await publishedFallback(admin, failedResultId);
+      assert.deepEqual(ready, {
+        fallback: active.baseExpression.state_response,
+        fragments: 1,
+        dependencies: 1,
+      });
+      const readQuery = { accountId: other, productDate };
+      const today = await read.getToday(readQuery);
+      assert.equal(today.status, "FOUND");
+      assert.equal(today.value.content.schema_version, "1.0.0");
+      assert.equal(today.value.content.result_id, failedResultId);
+      assert.equal(today.value.content.state_response, protectedResponse.text);
+      const liveHistory = await read.getByDate({
+        ...readQuery,
+        currentProductDate: "2026-09-19",
+      });
+      assert.equal(liveHistory.status, "FOUND");
+      assert.deepEqual(liveHistory.value.content, today.value.content);
+      assert.doesNotMatch(
+        JSON.stringify(liveHistory.value),
+        /synthetic-second-private-title|synthetic-memory-key|source_ref|grant_ref/u,
+      );
+      assert.equal(decodeCalls, 2);
+      const expired = await read.getByDate({
+        ...readQuery,
+        currentProductDate: "2026-09-22",
+      });
+      assert.equal(expired.status, "FOUND");
+      assert.deepEqual(expired.value.content, {
+        ...today.value.content,
+        state_response: ready.fallback,
+      });
+      assert.equal(decodeCalls, 2);
+      const disabledDecoder = await readWithoutDecoder.getToday(readQuery);
+      assert.equal(disabledDecoder.status, "FOUND");
+      assert.deepEqual(disabledDecoder.value.content, expired.value.content);
+      const foreignSlot = await apiRole.query(
+        "SELECT * FROM daily_energy.read_daily_memory_slot($1,$2,$3,$3,'necessary-consent-v1',true)",
+        [owner, failedResultId, productDate],
+      );
+      assert.equal(foreignSlot.rowCount, 0);
+      await assert.rejects(
+        interactive.query(
+          "SELECT * FROM daily_energy.read_daily_memory_slot($1,$2,$3,$3,'necessary-consent-v1',true)",
+          [other, failedResultId, productDate],
+        ),
+        /permission denied/u,
+      );
+      protectedResponse.text = "今天先把手上的安排缩小一点，再给自己留个停顿。";
+      assert.deepEqual(
+        (await read.getToday(readQuery)).value?.content,
+        expired.value.content,
+      );
+      const callsAfterMismatch = decodeCalls;
+      assert.equal(callsAfterMismatch, 3);
+      await admin.query(
+        'UPDATE app_result_content_slot SET "fallbackFingerprint"=$2 WHERE "resultId"=$1',
+        [failedResultId, bytes("synthetic-invalid-fallback")],
+      );
+      assert.deepEqual(await read.getToday(readQuery), { status: "NOT_FOUND" });
+      await admin.query(
+        'UPDATE app_result_content_slot SET "fallbackFingerprint"=$2 WHERE "resultId"=$1',
+        [failedResultId, bytes(ready.fallback)],
+      );
+
+      const deletedAt = new Date(now.getTime() + 1_000);
+      const cleanupAt = new Date(deletedAt.getTime() + 1_000);
+      const deletionTask = await rights.deleteMatter({
+        accountId: other,
+        commandRef: "ai014-delete-after-publication",
+        confirmationVersion: "data-rights-matter-v1",
+        expectedRevision: newlyAuthorized.value.revision,
+        fingerprint: bytes("ai014:delete-after-publication"),
+        matterRef: newlyAuthorized.value.matterRef,
+        now: deletedAt,
+      });
+      assert.equal(deletionTask.scope, "MATTER");
+      assert.deepEqual(
+        (await read.getToday(readQuery)).value?.content,
+        expired.value.content,
+      );
+      assert.deepEqual(
+        (
+          await read.getByDate({
+            ...readQuery,
+            currentProductDate: "2026-09-19",
+          })
+        ).value?.content,
+        expired.value.content,
+      );
+      assert.equal(decodeCalls, callsAfterMismatch);
+      assert.equal(await memory.isDailyDependencyValid(published), false);
+      assert.equal(
+        await memory.recheckDaily(active.selection.candidate, productDate),
+        false,
+      );
+      const afterDelete = renderMatterSelection(
+        await memory.resolveDaily(otherQuery),
+        productDate,
+      );
+      assert.deepEqual(afterDelete.candidate, withoutGrant.candidate);
+      assert.equal(
+        afterDelete.compiled.inputJson,
+        withoutGrant.compiled.inputJson,
+      );
+      assert.deepEqual(
+        resolveDailyMemoryStateResponseV2({
+          dependencyValid: await memory.isDailyDependencyValid(published),
+          personalizedStateResponse: active.candidate.expression.state_response,
+          fallbackStateResponse: ready.fallback,
+        }),
+        {
+          mode: "FALLBACK",
+          stateResponse: active.baseExpression.state_response,
+        },
+      );
+
+      const queue = await PostgresQueueStore.connect({
+        applicationName: "ai014-memory-delete",
+        connectionString: loginUrls.deletion,
+        expectedDatabaseRole: "daily_energy_deletion",
+        profile: "worker-restricted",
+      });
+      resources.push(queue);
+      const due = (await queue.listDataTasksDue(20, cleanupAt)).find(
+        (item) => item.aggregateRef === deletionTask.task_ref,
+      );
+      const cleanup = createDataTaskHandlers(() => cleanupAt).find(
+        (handler) => handler.eventType === "DataTaskDue",
+      );
+      assert.ok(due && cleanup);
+      const completed = await queue.consumeInbox(
+        "restricted-data-task",
+        due,
+        (transaction) => cleanup.handle(due, transaction),
+      );
+      assert.equal(completed.outcomeCode, "SUCCEEDED");
+      assert.deepEqual(await publishedFallback(admin, failedResultId), {
+        fallback: ready.fallback,
+        fragments: 0,
+        dependencies: 0,
+      });
+      assert.equal(await memory.isDailyDependencyValid(published), false);
+      assert.deepEqual(await memory.resolveDaily(otherQuery), {
+        status: "NO_ELIGIBLE_MEMORY",
+      });
+      const cleanedSource = (
+        await admin.query(
+          `SELECT
+             (SELECT count(*)::int FROM app_important_matter WHERE id=$1) AS matters,
+             (SELECT count(*)::int FROM app_memory_mention_receipt
+               WHERE "resultId"=$2) AS mentions,
+             (SELECT count(*)::int FROM app_published_daily_result WHERE id=$2) AS results`,
+          [newlyAuthorized.value.matterRef, failedResultId],
+        )
+      ).rows[0];
+      assert.deepEqual(cleanedSource, { matters: 0, mentions: 0, results: 1 });
+      assert.deepEqual(
+        (await read.getToday(readQuery)).value?.content,
+        expired.value.content,
+      );
+
+      const revokePublishedGrant = await matters.update({
+        ...command(owner, "ai014-revoke-published-matter"),
+        clearTargetDate: false,
+        expectedRevision: restored.value.revision,
+        matterRef: sourceRef,
+        dailyUseGranted: false,
+      });
+      assert.equal(revokePublishedGrant.status, "ACCEPTED");
+      const revokedHistory = await read.getByDate({
+        accountId: owner,
+        productDate,
+        currentProductDate: "2026-09-19",
+      });
+      assert.equal(revokedHistory.status, "FOUND");
+      assert.equal(
+        revokedHistory.value.content.state_response,
+        "今天先按自己的节奏，稳稳放下一个清楚的小步骤。",
+      );
+      assert.equal(decodeCalls, callsAfterMismatch);
+
       assert.equal(
         (
           await safety.activate({
@@ -611,7 +863,7 @@ test(
         accountId: owner,
         commandRef: "ai009-delete-matter",
         confirmationVersion: "data-rights-matter-v1",
-        expectedRevision: restored.value.revision,
+        expectedRevision: revokePublishedGrant.value.revision,
         fingerprint: bytes("ai009:delete"),
         matterRef: sourceRef,
         now,

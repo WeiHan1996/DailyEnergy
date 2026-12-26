@@ -88,6 +88,10 @@
     {
       "name": "20261223020000_ai013_recovery_receipt_retention",
       "sha256": "9e713723ec21a1521603061e39573ed0ea6ad5652f5d7d63a408e26170b03cb5"
+    },
+    {
+      "name": "20261226000000_ai014_daily_memory_read",
+      "sha256": "42eac9d24e3d11e8d8e865cb0b84ce07f80910091d9bdeed2652580c3a002244"
     }
   ]
 }
