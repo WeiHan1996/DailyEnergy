@@ -1,7 +1,7 @@
 SET search_path TO "daily_energy", pg_catalog;
 
 -- The API reads one checked slot, never the source title or the dependency graph.
-CREATE FUNCTION "daily_energy"."read_daily_memory_slot"(
+CREATE OR REPLACE FUNCTION "daily_energy"."read_daily_memory_slot"(
   target_account_id uuid,
   target_result_id uuid,
   result_product_date date,
