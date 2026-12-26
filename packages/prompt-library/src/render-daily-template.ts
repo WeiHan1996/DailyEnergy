@@ -3,6 +3,7 @@ import * as z from "zod";
 import {
   ControlledExpressionPlanV1Schema,
   ExpressionPayloadSchema,
+  ProductDateSchema,
   countDisplayCharacters,
   type ControlledExpressionPlanV1,
   type ExpressionPayload,
@@ -12,9 +13,13 @@ import {
 
 import {
   DAILY_TEMPLATE_REGISTRY_FINGERPRINT_V1,
+  DAILY_TEMPLATE_REGISTRY_FINGERPRINT_V2,
   DAILY_TEMPLATE_REGISTRY_V1,
   DAILY_TEMPLATE_RENDERER_VERSION,
   DAILY_TEMPLATE_VERSION,
+  DAILY_TEMPLATE_V2_CLOSINGS,
+  DAILY_TEMPLATE_V2_RENDERER_VERSION,
+  DAILY_TEMPLATE_V2_VERSION,
   type DailyTemplateActionCopyV1,
 } from "./daily-template-registry.js";
 import { resolveEffectiveExpressionStyleV1 } from "./expression-style-policy.js";
@@ -96,6 +101,20 @@ export const ControlledDailyTemplateCandidateV1Schema = z
   .strict();
 export type ControlledDailyTemplateCandidateV1 = z.infer<
   typeof ControlledDailyTemplateCandidateV1Schema
+>;
+
+const DailyTemplateInputV2Schema = z.strictObject({
+  plan: ControlledExpressionPlanV1Schema,
+  product_date: ProductDateSchema,
+});
+const ControlledDailyTemplateCandidateV2Schema =
+  ControlledDailyTemplateCandidateV1Schema.extend({
+    template_version: z.literal(DAILY_TEMPLATE_V2_VERSION),
+    renderer_version: z.literal(DAILY_TEMPLATE_V2_RENDERER_VERSION),
+    registry_fingerprint: z.literal(DAILY_TEMPLATE_REGISTRY_FINGERPRINT_V2),
+  });
+type ControlledDailyTemplateCandidateV2 = z.infer<
+  typeof ControlledDailyTemplateCandidateV2Schema
 >;
 
 const DIMENSION_LABELS: Readonly<Record<StableDimensionId, string>> =
@@ -306,8 +325,72 @@ export function validateControlledDailyTemplateCandidateV1(
     throw new ControlledTemplateError("TEMPLATE_PLAN_INVALID");
   }
   const plan = parsedPlan.data;
-  const value = parsedCandidate.data;
-  const expression = value.expression;
+  validateTemplateExpression(parsedCandidate.data.expression, plan, () =>
+    renderExpectedExpression(plan),
+  );
+  return deepFreeze(parsedCandidate.data);
+}
+
+export function renderControlledDailyTemplateV2(
+  input: unknown,
+): ControlledDailyTemplateCandidateV2 {
+  const binding = DailyTemplateInputV2Schema.safeParse(input);
+  if (!binding.success) {
+    throw new ControlledTemplateError("TEMPLATE_PLAN_INVALID");
+  }
+  const { plan, product_date } = binding.data;
+  const base = renderControlledDailyTemplateV1(plan);
+  const expression = {
+    ...base.expression,
+    closing: closingForProductDate(product_date),
+  };
+  return validateControlledDailyTemplateCandidateV2(
+    {
+      ...base,
+      expression,
+      template_version: DAILY_TEMPLATE_V2_VERSION,
+      renderer_version: DAILY_TEMPLATE_V2_RENDERER_VERSION,
+      registry_fingerprint: DAILY_TEMPLATE_REGISTRY_FINGERPRINT_V2,
+    },
+    binding.data,
+  );
+}
+
+export function validateControlledDailyTemplateCandidateV2(
+  candidate: unknown,
+  input: unknown,
+): ControlledDailyTemplateCandidateV2 {
+  const parsed = ControlledDailyTemplateCandidateV2Schema.safeParse(candidate);
+  if (!parsed.success) {
+    throw new ControlledTemplateError("TEMPLATE_OUTPUT_SCHEMA_INVALID");
+  }
+  const binding = DailyTemplateInputV2Schema.safeParse(input);
+  if (!binding.success) {
+    throw new ControlledTemplateError("TEMPLATE_PLAN_INVALID");
+  }
+  const { plan, product_date } = binding.data;
+  validateDailyPlanCatalogBindingsV1(plan);
+  validateTemplateExpression(parsed.data.expression, plan, () => ({
+    ...renderExpectedExpression(plan),
+    closing: closingForProductDate(product_date),
+  }));
+  return deepFreeze(parsed.data);
+}
+
+function closingForProductDate(productDate: string): string {
+  const weekday = new Date(productDate + "T00:00:00Z").getUTCDay();
+  const closing = DAILY_TEMPLATE_V2_CLOSINGS[weekday];
+  if (closing === undefined) {
+    throw new ControlledTemplateError("TEMPLATE_PLAN_INVALID");
+  }
+  return closing;
+}
+
+function validateTemplateExpression(
+  expression: ExpressionPayload,
+  plan: ControlledExpressionPlanV1,
+  expected: () => ExpressionPayload,
+): void {
   const action = plan.semantic_slots.selected_action;
   const task = plan.semantic_slots.optional_task;
   const expectedRitualIds = plan.semantic_slots.rituals
@@ -364,9 +447,7 @@ export function validateControlledDailyTemplateCandidateV1(
   ) {
     throw new ControlledTemplateError("TEMPLATE_OUTPUT_SAFETY_REJECTED");
   }
-  const expectedExpression = ExpressionPayloadSchema.parse(
-    renderExpectedExpression(plan),
-  );
+  const expectedExpression = ExpressionPayloadSchema.parse(expected());
   if (JSON.stringify(expression) !== JSON.stringify(expectedExpression)) {
     throw new ControlledTemplateError("TEMPLATE_OUTPUT_BINDING_INVALID");
   }
@@ -378,7 +459,6 @@ export function validateControlledDailyTemplateCandidateV1(
   if (expression.greeting !== expectedGreeting) {
     throw new ControlledTemplateError("TEMPLATE_OUTPUT_BINDING_INVALID");
   }
-  return deepFreeze(value);
 }
 
 function renderExpectedExpression(

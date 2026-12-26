@@ -7,11 +7,12 @@ import {
 import { parseProductDate } from "../../product-time/public/index.js";
 import { DeterministicGenerationError } from "../domain/deterministic-error.js";
 import {
+  DAILY_CLOSING_V2_GENERATION_MANIFEST,
   DAILY_V1_GENERATION_MANIFEST,
-  canonicalGenerationManifestJson,
   generationManifestFingerprintHex,
   parseGenerationManifest,
   type FrozenGenerationManifest,
+  type GenerationManifest,
 } from "../domain/manifest.js";
 import {
   deriveControlledExpressionPlanV1,
@@ -37,7 +38,7 @@ export function deriveDailyRulesV1(
 ): DailyRuleDerivation {
   const manifest = validateManifest(input.manifest);
   const stableSubjectId = parseStableSubjectId(input.stableSubjectId);
-  const snapshot = validateSnapshot(input.snapshot, manifest.result_version);
+  const snapshot = validateSnapshot(input.snapshot, manifest);
   if (
     !(input.rootSeed instanceof Uint8Array) ||
     input.rootSeed.byteLength !== 32
@@ -67,41 +68,36 @@ export function deriveDailyRulesV1(
 
 function validateManifest(
   frozen: FrozenGenerationManifest,
-): typeof DAILY_V1_GENERATION_MANIFEST {
+): GenerationManifest {
   const manifest = parseGenerationManifest(frozen.manifest);
   if (generationManifestFingerprintHex(manifest) !== frozen.fingerprintHex) {
     throw new DeterministicGenerationError("MANIFEST_FINGERPRINT_MISMATCH");
   }
   if (
     frozen.resultVersion !== manifest.result_version ||
-    manifest.result_version !== DAILY_V1_GENERATION_MANIFEST.result_version ||
-    canonicalGenerationManifestJson(manifest) !==
-      canonicalGenerationManifestJson(DAILY_V1_GENERATION_MANIFEST)
+    ![DAILY_V1_GENERATION_MANIFEST, DAILY_CLOSING_V2_GENERATION_MANIFEST].some(
+      (supported) =>
+        generationManifestFingerprintHex(supported) === frozen.fingerprintHex,
+    )
   ) {
     throw new DeterministicGenerationError("MANIFEST_DEPENDENCY_INVALID");
   }
-  return DAILY_V1_GENERATION_MANIFEST;
+  return manifest;
 }
 
 function validateSnapshot(
   value: unknown,
-  resultVersion: string,
+  manifest: GenerationManifest,
 ): DailyRuleSnapshot {
   const parsed = GenerationInputSnapshotSchema.safeParse(value);
   if (!parsed.success) {
     throw new DeterministicGenerationError("SNAPSHOT_FIELD_INVALID");
   }
   const snapshot: GenerationInputSnapshot = parsed.data;
-  if (
-    snapshot.snapshot_version !==
-    DAILY_V1_GENERATION_MANIFEST.input_snapshot_version
-  ) {
+  if (snapshot.snapshot_version !== manifest.input_snapshot_version) {
     throw new DeterministicGenerationError("SNAPSHOT_VERSION_MISMATCH");
   }
-  if (
-    snapshot.result_version !== resultVersion ||
-    snapshot.result_version !== DAILY_V1_GENERATION_MANIFEST.result_version
-  ) {
+  if (snapshot.result_version !== manifest.result_version) {
     throw new DeterministicGenerationError("SNAPSHOT_BINDING_MISMATCH");
   }
   const expressionStyle = ExpressionStyleSchema.safeParse(

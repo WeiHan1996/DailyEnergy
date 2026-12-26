@@ -9,8 +9,21 @@ import type {
 } from "@daily-energy/shared-schemas";
 
 export const DAILY_TEMPLATE_VERSION = "daily-template-v1";
+export const DAILY_TEMPLATE_V2_VERSION = "daily-template-v2";
 export const DAILY_TEMPLATE_RENDERER_VERSION =
   "controlled-daily-template-renderer-v1";
+export const DAILY_TEMPLATE_V2_RENDERER_VERSION =
+  "controlled-daily-template-renderer-v2";
+
+export const DAILY_TEMPLATE_V2_CLOSINGS = Object.freeze([
+  "留一点余地，照眼前这一步的节奏来。",
+  "做到哪儿算哪儿，安排可以简单些。",
+  "给手头这一项留位置，其余可以往后放。",
+  "做到力所能及的部分，就可以先停下来。",
+  "如果余量有限，少做一些也可以。",
+  "给自己留个停下来的余地，不急着继续。",
+  "把下一步放在够得着的地方就好。",
+] as const);
 
 export interface DailyTemplateActionCopyV1 {
   readonly actionId: string;
@@ -307,7 +320,21 @@ export const DAILY_TEMPLATE_REGISTRY_V1 = deepFreeze(
   DAILY_TEMPLATE_REGISTRY_SOURCE_V1,
 );
 
-function fingerprintRegistry(value: DailyTemplateRegistryV1): string {
+export const DAILY_TEMPLATE_REGISTRY_FINGERPRINT_V2 = fingerprintRegistry({
+  templateVersion: DAILY_TEMPLATE_V2_VERSION,
+  rendererVersion: DAILY_TEMPLATE_V2_RENDERER_VERSION,
+  baseRegistryFingerprint: DAILY_TEMPLATE_REGISTRY_FINGERPRINT_V1,
+  selection: "product-date-utc-weekday-sunday-zero",
+  closings: DAILY_TEMPLATE_V2_CLOSINGS,
+});
+if (
+  DAILY_TEMPLATE_REGISTRY_FINGERPRINT_V2 !==
+  "5a9d89e97d5a9ccdbcbf66a741e5de55588b954c864fc352730a4aa97523ab0c"
+) {
+  throw new Error("DAILY_TEMPLATE_REGISTRY_V2_FINGERPRINT_MISMATCH");
+}
+
+function fingerprintRegistry(value: unknown): string {
   return createHash("sha256")
     .update(canonicalJson(value), "utf8")
     .digest("hex");

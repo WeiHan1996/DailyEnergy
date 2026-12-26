@@ -3,7 +3,7 @@
 - **文档状态**：Active
 - **最后更新**：2026-12-23
 - **当前阶段**：Phase 3 — AI 陪伴层
-- **当前任务**：[AI-014 自动人格评价](./current.md) In Review（Daily v2 双会话撤销）。AI-013 合成开发已合并。真实资源、专业评审、自动平台和真机证据待验。C-015 的 Production/Privacy/Legal 证据独立 Blocked。
+- **当前任务**：[AI-014 自动人格评价](./current.md) In Review（Daily 收尾 v2）。AI-013 合成开发已合并。真实资源、专业评审、自动平台和真机证据待验。C-015 的 Production/Privacy/Legal 证据独立 Blocked。
 - **路线图**：[ROADMAP.md](../ROADMAP.md)
 
 ## 1. Backlog 规则
@@ -238,7 +238,7 @@ on-call/delivery/TTL、微信 DevTools/真机和完整 incident/manual RC 仍为
 | [AI-011](https://github.com/WeiHan1996/DailyEnergy/issues/84) | 七天 AI 总结       | Done    | #219、#222、#224 已合并，示例与回归已修正，外部评测待验                          |
 | [AI-012](https://github.com/WeiHan1996/DailyEnergy/issues/82) | 内容安全分类       | Done    | #227、#228、#229 合并，四入口及跨层合成开发验证通过，真实评测待验                |
 | [AI-013](https://github.com/WeiHan1996/DailyEnergy/issues/86) | 高风险固定响应     | Done    | #230、#231、#233 合入 main；合成验证完成，真实资源、专业文案与平台证据待验       |
-| [AI-014](https://github.com/WeiHan1996/DailyEnergy/issues/81) | 自动人格评价       | In Review | #235 补 Daily v2 双会话 HTTP 撤销。微信验收、新收尾版本和外部证据待处理。 |
+| [AI-014](https://github.com/WeiHan1996/DailyEnergy/issues/81) | 自动人格评价       | In Review | #235 补 Daily 收尾 v2 和旧意图兼容。微信、MODEL、LOAD 和人工证据待验。 |
 | [AI-015](https://github.com/WeiHan1996/DailyEnergy/issues/85) | 人工内容抽检       | Planned | 样本和问题分类                                                                   |
 | [AI-016](https://github.com/WeiHan1996/DailyEnergy/issues/80) | 延迟、Token 和成本 | Planned | 达到 MVP 工程目标                                                                |
 | [AI-017](https://github.com/WeiHan1996/DailyEnergy/issues/83) | Phase 3 Gate       | Planned | AI 稳定、安全、可降级                                                            |

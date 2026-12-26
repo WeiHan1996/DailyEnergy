@@ -25,6 +25,7 @@ export type {
 } from "../domain/seed.js";
 
 export {
+  DAILY_CLOSING_V2_GENERATION_MANIFEST,
   DAILY_V1_GENERATION_MANIFEST,
   canonicalGenerationManifestJson,
   generationManifestFingerprintHex,

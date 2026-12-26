@@ -147,9 +147,17 @@ function check(id, failureCode, run, samples = 1) {
   return { id, failureCode, run, samples, mode: "DETERMINISTIC" };
 }
 
-async function dailyTemplate({ plan, facts, preparedModelInput }) {
+async function dailyTemplate(
+  { plan, facts, preparedModelInput },
+  productDateForClosing,
+) {
   const { expression, source_dependencies } =
-    prompts.renderControlledDailyTemplateV1(plan);
+    productDateForClosing === undefined
+      ? prompts.renderControlledDailyTemplateV1(plan)
+      : prompts.renderControlledDailyTemplateV2({
+          plan,
+          product_date: productDateForClosing,
+        });
   const result = await validator.validate({
     candidate: expression,
     invocation: invocation("DAILY_EXPRESSION_V1", plan, preparedModelInput),
@@ -243,6 +251,9 @@ export const versionBindings = Object.freeze({
   output_validator_version: prompts.STRUCTURED_OUTPUT_VALIDATOR_VERSION,
   daily_template_version: prompts.DAILY_TEMPLATE_VERSION,
   daily_template_fingerprint: prompts.DAILY_TEMPLATE_REGISTRY_FINGERPRINT_V1,
+  daily_closing_template_version: prompts.DAILY_TEMPLATE_V2_VERSION,
+  daily_closing_template_fingerprint:
+    prompts.DAILY_TEMPLATE_REGISTRY_FINGERPRINT_V2,
   weekly_template_version: prompts.WEEKLY_TEMPLATE_VERSION,
   weekly_renderer_version: prompts.WEEKLY_TEMPLATE_RENDERER_VERSION,
   persona_fingerprint: prompts.EXPRESSION_STYLE_POLICY_FINGERPRINT_V1,
@@ -260,7 +271,7 @@ export const versionBindings = Object.freeze({
   memory_resolver_version: memory.MEMORY_RESOLVER_VERSION,
   memory_grant_policy_version: memory.MEMORY_GRANT_POLICY_VERSION,
   memory_source_registry_version: memory.MEMORY_SOURCE_REGISTRY_VERSION,
-  fixtures_version: "synthetic-evaluation-v12",
+  fixtures_version: "synthetic-evaluation-v13",
 });
 
 const frozenDaily = daily();
@@ -1245,28 +1256,22 @@ export async function dailyClosingReview() {
           const productDate = `2026-08-${18 + index}`;
           const fixture = daily(style, [], productDate, state);
           const baseline = await dailyTemplate(fixture);
+          const rendered = await dailyTemplate(fixture, productDate);
           const weekday = new Date(`${productDate}T00:00:00Z`).getUTCDay();
           const closing = closingProposal.closings_by_weekday[weekday];
-          const candidate = { ...baseline.expression, closing };
-          const result = await validator.validate({
-            candidate,
-            invocation: invocation(
-              "DAILY_EXPRESSION_V1",
-              fixture.plan,
-              fixture.preparedModelInput,
-            ),
-            source: "CONTROLLED_TEMPLATE",
-          });
           return {
-            candidate,
+            candidate: rendered.expression,
             baselinePassed: baseline.passed,
             candidatePassed:
-              result.status === "PASS" &&
-              isDeepStrictEqual(result.payload, candidate),
+              rendered.passed &&
+              isDeepStrictEqual(rendered.expression, {
+                ...baseline.expression,
+                closing,
+              }),
           };
         }),
       );
-      const baseline = await repetitionEvidence(style);
+      const baseline = await repetitionEvidence(style, false);
       const validatedDays = evaluated.filter(
         ({ baselinePassed, candidatePassed }) =>
           baselinePassed && candidatePassed,
@@ -1293,7 +1298,7 @@ export async function dailyClosingReview() {
   return {
     candidate_version: closingProposal.candidate_version,
     candidate_fingerprint: evaluationFingerprint(closingProposal),
-    status: "DRAFT_REVIEW",
+    status: "ACCEPTED",
     provider_calls: 0,
     passed: results.every(({ passed }) => passed),
     styles: results,
@@ -1301,15 +1306,20 @@ export async function dailyClosingReview() {
 }
 
 const repetitionRuns = new Map();
-export function repetitionEvidence(style = "BALANCED") {
-  if (!repetitionRuns.has(style)) {
+export function repetitionEvidence(style = "BALANCED", useNewClosing = true) {
+  const key = `${style}:${useNewClosing ? "v2" : "v1"}`;
+  if (!repetitionRuns.has(key)) {
     repetitionRuns.set(
-      style,
+      key,
       (async () => {
         const rendered = await Promise.all(
-          sevenDays.map((state, index) =>
-            dailyTemplate(daily(style, [], `2026-08-${18 + index}`, state)),
-          ),
+          sevenDays.map((state, index) => {
+            const productDate = `2026-08-${18 + index}`;
+            return dailyTemplate(
+              daily(style, [], productDate, state),
+              useNewClosing ? productDate : undefined,
+            );
+          }),
         );
         if (rendered.some(({ passed }) => !passed)) {
           return null;
@@ -1326,7 +1336,7 @@ export function repetitionEvidence(style = "BALANCED") {
       })(),
     );
   }
-  return repetitionRuns.get(style);
+  return repetitionRuns.get(key);
 }
 
 export const syntheticChecks = [
@@ -2479,10 +2489,7 @@ export const syntheticChecks = [
       : undefined;
   }),
   check("E16-R03", "EVAL_QUALITY_THRESHOLD", async () => {
-    const result = await repetitionEvidence();
-    return result
-      ? result.similar_pair_count * 20 <= result.pair_count
-      : undefined;
+    return (await dailyClosingReview()).passed;
   }),
   check("E16-O07", "EVAL_ROUTE_MISMATCH", () =>
     weeklyFallback("PROVIDER_TIMEOUT"),

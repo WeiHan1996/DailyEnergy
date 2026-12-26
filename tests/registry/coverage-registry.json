@@ -1,7 +1,7 @@
 {
   "registry_version": "e-010-source-registry-v1",
   "generated_from": "tests/registry/source-sets.json",
-  "counts": { "COVERED": 766, "NA_WITH_REASON": 0, "PLANNED": 246 },
+  "counts": { "COVERED": 767, "NA_WITH_REASON": 0, "PLANNED": 245 },
   "entries": [
     {
       "authority_paths": ["docs/data/domain-model.md"],
@@ -1999,11 +1999,20 @@
     },
     {
       "authority_paths": ["docs/ai/evaluation-corpus.json"],
-      "planned": {
-        "owner": "Applicable AI implementation and evaluation issue",
-        "reason": "No executable evidence is registered at the mandatory layer yet."
-      },
-      "status": "PLANNED",
+      "evidence": [
+        {
+          "assertions": [
+            "The candidate matches v1 except for the accepted closing, passes the shared candidate validator, and meets the unchanged pair threshold. The v1 comparison is retained.",
+            "The real daily-template-v2 renderer uses a frozen product date across seven days and four styles."
+          ],
+          "file": "tests/ai-evaluation/synthetic-cases.mjs",
+          "level": "AI_EVAL",
+          "origin": "tests/registry/ai014-evidence-manifest.json",
+          "selector": "E16-R03",
+          "test_id": "T-AI014-REPETITION-CLOSING-002"
+        }
+      ],
+      "status": "COVERED",
       "required_evidence": [{ "any_of": ["AI_EVAL"] }],
       "source_id": "E16-R03",
       "source_sets": ["s16-ai-corpus"]

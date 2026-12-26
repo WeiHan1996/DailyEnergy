@@ -4,13 +4,13 @@
 - **最后更新**：2026-12-26
 - **当前阶段**：Phase 3 — AI 陪伴层
 - **当前任务**：AI-014 — 建立自动人格与内容质量评价
-- **任务状态**：In Review（Daily v2 双会话撤销）
+- **任务状态**：In Review（Daily 收尾 v2）
 - **任务 Profile**：`security`
 - **工作分支**：`agent/ai014-synthetic-evaluation`，基于 `main@b7a25e0`。
 - **任务 Issue**：[AI-014 Issue #81](https://github.com/WeiHan1996/DailyEnergy/issues/81)
 - **当前 PR**：[Draft PR #235](https://github.com/WeiHan1996/DailyEnergy/pull/235)。
 - **上一完成任务**：AI-013 合成开发 Done，完成固定响应、合成资源与受控恢复。真实资源、专业文案、DevTools 自动化与真机证据独立待验。
-- **下一动作**：按 #81 补齐本地可验证场景和真实证据索引。E16-R11 待微信开发者工具可启动并连接本地项目后，用合成 Daily v2 结果验证跨设备撤销及离线读取；MODEL 仍待独立授权。E16-R03 [收尾候选](../docs/ai/daily-template-v2-closing.md) 待项目所有者审核。
+- **下一动作**：按 #81 补齐本地可验证场景和真实证据索引。E16-R11 待微信开发者工具可启动并连接本地项目后，用合成 Daily v2 结果验证跨设备撤销及离线读取。MODEL 和新版收尾的人工变更评审仍待独立证据。
 - **验收后下一项**：AI-015 保持 Planned，届时核对依赖和人工抽检授权。
 - **环境边界**：`DEV_LITE_ACCEPTED / LOCAL_SYNTHETIC_OBJECT_ONLY / REAL_USER_DATA_PROHIBITED / PRODUCTION_INELIGIBLE`
 - **Phase Gate 结论**：`GO_FOR_PHASE_3_DEVELOPMENT / PRODUCTION_AND_RC_NO_GO`。C-015 #68 的生产、隐私和法律证据独立阻塞，未授权真实 provider、真实用户、RC、生产或 Alpha。
@@ -18,7 +18,7 @@
 ## AI-014 当前验收摘要
 
 - #235 已有版本化评测、固定 269 场景、合成 Gateway、PostgreSQL、HTTP 和小程序模块证据。E16-R11 的两会话 HTTP 旅程证明撤销后今日与历史保留结果 ID 并切回无源文案。现行服务使用无源回退，个性化片段仅由本地合成测试显式装配。
-- E16-R03 现行模板仍因收尾重复失败。项目所有者确认七句文案和产品日期轮换后，接入独立模板版本并验证历史兼容。
+- 项目所有者已确认 [七句收尾](../docs/ai/daily-template-v2-closing.md)。E16-R03 通过新版模板的确定性验证，v1 的失败结果保留为历史对照。启用新清单仍需既有发布门禁。
 - E16-R11 仍需微信运行时完成跨设备在线撤销和离线重开；DevTools 启动握手超时，仍需本机打开 DailyEnergy 并完成所需登录。其他剩余本地场景按评测清单和来源登记继续执行。
 - 完整验收还需获批的合成 MODEL/LOAD、专业 Safety、双人盲评及威胁边界审核。待独立证据与项目所有者的合并批准后收尾 AI-014；AI-015 保持 Planned，发布保持 BLOCKED。
 
@@ -174,6 +174,11 @@
 ## 2026-12-26 AI-014 候选格式、运行守卫与专业边界
 
 - 接入 G12-C02、G12-L06 的真实仓库用例，分别覆盖非法候选格式与进行中变更的 Safety、删除和发布守卫。P13-D22 与 E16-T11 另使用三种可选风格的固定签到，证明相同验证器在有效模板通过的同时整份拒绝越界诊断、投资、法律与关系推断。四项均本地通过，覆盖登记总数不变。
+
+## 2026-12-26 AI-014 Daily 收尾版本
+
+- 项目所有者确认七句收尾文案。按草稿中的冻结产品日星期轮换，实现 `daily-template-v2`，由独立的 `daily-closing-v2` GenerationManifest 固定模板和既有规则。正常运行入口传入意图冻结日期。当前启用清单未切换。
+- 四种风格 28/28 通过候选验证，对比收尾相似对均为 0/21，E16-R03 登记确定性覆盖，总计 767/1012。合成 PostgreSQL 验证旧意图跨清单启用仍使用 v1，新意图使用 v2，重试与读取复用同一已发布结果。新版无记忆结果兼容小程序离线缓存。人工评审、微信记忆验收、真实 MODEL/LOAD 与威胁边界审核仍待验，发布保持 BLOCKED。
 
 ## 2026-12-23 AI-013 开发收尾
 

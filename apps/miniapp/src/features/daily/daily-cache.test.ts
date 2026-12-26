@@ -24,6 +24,17 @@ function storage() {
 }
 
 describe("C-009 daily view cache", () => {
+  it("allows the closing-only template version in offline storage", async () => {
+    const state = storage();
+    const cache = new DailyViewCache(state.port, "scope", () => 1_000);
+    const today = {
+      ...todayFixture,
+      content: { ...todayFixture.content, result_version: "daily-closing-v2" },
+    };
+    await cache.saveToday(today);
+    await expect(cache.loadToday()).resolves.toEqual(today);
+  });
+
   it("keeps only validated session-scoped views and seven history days", async () => {
     const state = storage();
     const cache = new DailyViewCache(state.port, "scope-one", () => 1_000);

@@ -1,4 +1,5 @@
 import { getMiniappAppContext } from "../../app/app-context.js";
+import { canCacheDailyContent } from "../../features/daily/daily-cache.js";
 import type { DailyFlowResult } from "../../features/daily/daily-flow.js";
 import {
   hideDailyPage,
@@ -94,10 +95,7 @@ Page({
     showDailyPage(this, ({ isConnected }) => {
       const view = this.data.view;
       const content = view?.content;
-      if (
-        !isConnected &&
-        (view === null || (content && content.result_version !== "daily-v1"))
-      ) {
+      if (!isConnected && (view === null || !canCacheDailyContent(content))) {
         invalidateDailyRead(this);
         this.setData({
           error: false,
@@ -121,7 +119,7 @@ Page({
   onHide() {
     hideDailyPage(this);
     const content = this.data.view?.content;
-    if (content && content.result_version !== "daily-v1") {
+    if (!canCacheDailyContent(content)) {
       this.setData({
         loading: true,
         showDeleteConfirm: false,
@@ -224,7 +222,7 @@ Page({
         loading: false,
         missing: false,
         offline: result.kind === "offline",
-        view: content && content.result_version !== "daily-v1" ? null : view,
+        view: canCacheDailyContent(content) ? view : null,
       });
       return;
     }

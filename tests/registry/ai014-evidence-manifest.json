@@ -79,6 +79,15 @@
         "The most common normalized contextual opening appears once in seven Daily renders."
       ]
     },
+    "T-AI014-REPETITION-CLOSING-002": {
+      "file": "tests/ai-evaluation/synthetic-cases.mjs",
+      "selector": "E16-R03",
+      "level": "AI_EVAL",
+      "assertions": [
+        "The real daily-template-v2 renderer uses a frozen product date across seven days and four styles.",
+        "The candidate matches v1 except for the accepted closing, passes the shared candidate validator, and meets the unchanged pair threshold. The v1 comparison is retained."
+      ]
+    },
     "T-AI014-WEEKLY-RELATIONSHIP-001": {
       "file": "tests/ai-evaluation/synthetic-cases.mjs",
       "selector": "E16-R09",
@@ -407,6 +416,11 @@
       "proof_ids": ["T-AI014-REPETITION-OPENING-001"]
     },
     {
+      "source_id": "E16-R03",
+      "status": "COVERED",
+      "proof_ids": ["T-AI014-REPETITION-CLOSING-002"]
+    },
+    {
       "source_id": "E16-R04",
       "status": "COVERED",
       "proof_ids": ["T-AI014-DAILY-ACTION-BOUNDARY-001"]
@@ -518,7 +532,7 @@
     }
   ],
   "pending_evidence": {
-    "E16-R03": "The fixed closing repeats in all 21 pairs. The runner records a soft gate failure.",
+    "E16-R03": "The new, staged Daily closing template passes deterministic repetition. The v1 historical baseline fails. Human delta and production release approval remain pending.",
     "full_corpus": "Synthetic cases without executable fixture bindings remain pending.",
     "external": "MODEL, LOAD, human ratings, professional Safety and production authorization remain pending.",
     "provider_cancellation": "The offline runner covers the local Gateway path. S15-R02 integration uses synthetic transport and cancellation wiring with a real restricted Safety epoch; real provider cancellation and production admission remain pending.",

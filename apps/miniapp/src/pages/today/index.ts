@@ -1,4 +1,5 @@
 import { getMiniappAppContext } from "../../app/app-context.js";
+import { canCacheDailyContent } from "../../features/daily/daily-cache.js";
 import type {
   DailyFlowResult,
   DailyNoticeCode,
@@ -77,7 +78,7 @@ Page({
       const view = this.data.view;
       if (
         !isConnected &&
-        (view === null || view.content.result_version !== "daily-v1")
+        (view === null || !canCacheDailyContent(view.content))
       ) {
         invalidateDailyRead(this);
         this.setData({
@@ -99,10 +100,7 @@ Page({
   },
   onHide() {
     hideDailyPage(this);
-    if (
-      this.data.view &&
-      this.data.view.content.result_version !== "daily-v1"
-    ) {
+    if (this.data.view && !canCacheDailyContent(this.data.view.content)) {
       this.setData({ loading: true, view: null });
     }
   },
@@ -291,7 +289,7 @@ Page({
         error: result.kind !== "offline",
         loading: false,
         offline: result.kind === "offline",
-        view: view?.content.result_version === "daily-v1" ? view : null,
+        view: canCacheDailyContent(view?.content) ? view : null,
       });
       return;
     }

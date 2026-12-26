@@ -188,9 +188,9 @@ E16-R11 的微信验收需要两端使用同一合成测试账号。先在线打
 另一端撤销事项的每日内容授权。返回原页面在线读取，应显示同一结果的无源回退。也要在原端离线时
 重开，确认旧记忆不出现；重新联网后再次验证无源回退。设备缓存只检查是否含合成标记，验收记录保留
 结果、提交和微信版本。DevTools 启动失败时记录为 `INFRA_BLOCKED`，真机和 MODEL 各自待验。
-当前七日模板在四种表达设置下都超过 `E16-R03` 收尾相似度门槛。真实 MODEL/LOAD、外部 judge、
+七日评测用真实新版模板验证 `E16-R03`，四种表达设置的收尾相似对均为 0/21。真实 MODEL/LOAD、外部 judge、
 专业统计和人工盲评仍待独立证据。路线资格无法判定，发布门禁保持 `BLOCKED`。
-新模板收尾的本地对照见 [待审提案](../docs/ai/daily-template-v2-closing.md)。构建依赖后运行
+新模板收尾和 v1 失败记录见 [已接受方案](../docs/ai/daily-template-v2-closing.md)。构建依赖后运行
 `node tests/ai-evaluation/daily-closing-review.mjs` 复核四种风格的 28 份候选和相似对计数。
 
 ## 合成与 artifact 边界

@@ -83,9 +83,15 @@ function storageValue(value: unknown): StorageValue {
   return JSON.parse(JSON.stringify(value)) as StorageValue;
 }
 
-function canCacheDailyContent(content: HistoryDayView["content"]): boolean {
+export function canCacheDailyContent(
+  content: HistoryDayView["content"],
+): boolean {
   // Offline reads cannot recheck a memory grant revoked on another device.
-  return content === undefined || content.result_version === "daily-v1";
+  return (
+    content === undefined ||
+    content.result_version === "daily-v1" ||
+    content.result_version === "daily-closing-v2"
+  );
 }
 
 export class DailyViewCache {
