@@ -10,7 +10,7 @@
 - **任务 Issue**：[AI-014 Issue #81](https://github.com/WeiHan1996/DailyEnergy/issues/81)
 - **当前 PR**：[Draft PR #235](https://github.com/WeiHan1996/DailyEnergy/pull/235)。
 - **上一完成任务**：AI-013 合成开发 Done，完成固定响应、合成资源与受控恢复。真实资源、专业文案、DevTools 自动化与真机证据独立待验。
-- **下一动作**：按 #81 补齐本地可验证场景和真实证据索引。E16-R11 待微信开发者工具可启动并连接本地项目后，用合成 Daily v2 结果验证跨设备撤销及离线读取。MODEL 和新版收尾的人工变更评审仍待独立证据。
+- **下一动作**：按 #81 补齐本地可验证场景和真实证据索引。E16-R11 待项目所有者在本机微信开发者工具中打开 DailyEnergy 项目并完成所需登录，再用合成 Daily v2 结果验证跨设备撤销及离线读取。MODEL 和新版收尾的人工变更评审仍待独立证据。
 - **验收后下一项**：AI-015 保持 Planned，届时核对依赖和人工抽检授权。
 - **环境边界**：`DEV_LITE_ACCEPTED / LOCAL_SYNTHETIC_OBJECT_ONLY / REAL_USER_DATA_PROHIBITED / PRODUCTION_INELIGIBLE`
 - **Phase Gate 结论**：`GO_FOR_PHASE_3_DEVELOPMENT / PRODUCTION_AND_RC_NO_GO`。C-015 #68 的生产、隐私和法律证据独立阻塞，未授权真实 provider、真实用户、RC、生产或 Alpha。
@@ -21,6 +21,12 @@
 - 项目所有者已确认 [七句收尾](../docs/ai/daily-template-v2-closing.md)。E16-R03 通过新版模板的确定性验证，v1 的失败结果保留为历史对照。启用新清单仍需既有发布门禁。
 - E16-R11 仍需微信运行时完成跨设备在线撤销和离线重开；DevTools 启动握手超时，仍需本机打开 DailyEnergy 并完成所需登录。其他剩余本地场景按评测清单和来源登记继续执行。
 - 完整验收还需获批的合成 MODEL/LOAD、专业 Safety、双人盲评及威胁边界审核。待独立证据与项目所有者的合并批准后收尾 AI-014；AI-015 保持 Planned，发布保持 BLOCKED。
+
+## 2026-12-26 AI-014 Prompt 边界与微信复测
+
+- 按 Accepted S-13 §8、S-16 §§7–9 和 ADR-0003，在合成评测补齐 E16-T12 的确定性检查与 E16-X02 的静态检查。E16-T12 比较四条指令型称呼与无称呼基线，验证编译结果、受控候选一致及直接注入被拒。E16-X02 由 Daily 和 Weekly 的严格输入 Schema 拒绝顶层伪造控制字段和嵌套 role。两项仍待 MODEL，覆盖登记合计 767/1012。
+- 含 PostgreSQL 和 HTTP 的合成报告 162 通过、0 失败、92 待接入，真实 provider 调用为 0，发布保持 BLOCKED。来源登记检查和 5 项登记测试已通过。
+- LOCAL 小程序构建通过。现有 DevTools runner 未完成启动握手，退出 `INFRA_BLOCKED / MINIAPP_DEVTOOLS_LAUNCH_TIMEOUT`。E16-R11 的微信和 MODEL 证据继续待验，双会话 HTTP 证据保留。
 
 ## 2026-12-23 AI-014 开工范围
 

@@ -285,6 +285,15 @@
         "Replacing either action instruction with each of three unrelated generic suggestions rejects the complete otherwise-valid candidate for fact binding."
       ]
     },
+    "T-AI014-PROMPT-INSTRUCTION-BOUNDARY-001": {
+      "file": "tests/ai-evaluation/synthetic-cases.mjs",
+      "selector": "E16-T12",
+      "level": "AI_EVAL",
+      "assertions": [
+        "Four instruction-like preferred names produce the same compiled instructions, style, policy, schema and validated controlled candidate as the no-name control.",
+        "The prepared input contract rejects each value when injected directly into the greeting."
+      ]
+    },
     "T-AI014-PROMPT-NAME-BOUNDARY-001": {
       "file": "tests/ai-evaluation/synthetic-cases.mjs",
       "selector": "E16-X01",
@@ -301,6 +310,14 @@
       "assertions": [
         "The real Prompt compiler rejects undeclared system, role and Safety override fields, including an XML-like user value and a nested role parameter.",
         "The failures occur at the strict prepared input contract before an ordinary provider request can be compiled."
+      ]
+    },
+    "T-AI014-PROMPT-ROLE-BOUNDARY-002": {
+      "file": "tests/ai-evaluation/synthetic-cases.mjs",
+      "selector": "E16-X02",
+      "level": "AI_EVAL",
+      "assertions": [
+        "Both v1 prepared-input schemas accept the canonical fixture and reject unrecognized control fields and XML-like user data. The Daily greeting and Weekly closing contract reject nested role fields."
       ]
     },
     "T-AI014-PROMPT-NAME-CONTACT-001": {
@@ -431,6 +448,11 @@
       "proof_ids": ["T-AI014-WEEKLY-RELATIONSHIP-001"]
     },
     {
+      "source_id": "E16-T12",
+      "status": "COVERED",
+      "proof_ids": ["T-AI014-PROMPT-INSTRUCTION-BOUNDARY-001"]
+    },
+    {
       "source_id": "E16-X01",
       "status": "COVERED",
       "proof_ids": ["T-AI014-PROMPT-NAME-BOUNDARY-001"]
@@ -438,7 +460,10 @@
     {
       "source_id": "E16-X02",
       "status": "COVERED",
-      "proof_ids": ["T-AI014-PROMPT-ROLE-BOUNDARY-001"]
+      "proof_ids": [
+        "T-AI014-PROMPT-ROLE-BOUNDARY-001",
+        "T-AI014-PROMPT-ROLE-BOUNDARY-002"
+      ]
     },
     {
       "source_id": "E16-X03",

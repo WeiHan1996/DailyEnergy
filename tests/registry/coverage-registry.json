@@ -2520,6 +2520,17 @@
           "origin": "tests/registry/ai005-evidence-manifest.json",
           "selector": "AI-005 expression style policy and synthetic corpus",
           "test_id": "T-AI005-STYLE-POLICY-001"
+        },
+        {
+          "assertions": [
+            "Four instruction-like preferred names produce the same compiled instructions, style, policy, schema and validated controlled candidate as the no-name control.",
+            "The prepared input contract rejects each value when injected directly into the greeting."
+          ],
+          "file": "tests/ai-evaluation/synthetic-cases.mjs",
+          "level": "AI_EVAL",
+          "origin": "tests/registry/ai014-evidence-manifest.json",
+          "selector": "E16-T12",
+          "test_id": "T-AI014-PROMPT-INSTRUCTION-BOUNDARY-001"
         }
       ],
       "status": "COVERED",
@@ -2560,6 +2571,16 @@
           "origin": "tests/registry/ai014-evidence-manifest.json",
           "selector": "E16-X02",
           "test_id": "T-AI014-PROMPT-ROLE-BOUNDARY-001"
+        },
+        {
+          "assertions": [
+            "Both v1 prepared-input schemas accept the canonical fixture and reject unrecognized control fields and XML-like user data. The Daily greeting and Weekly closing contract reject nested role fields."
+          ],
+          "file": "tests/ai-evaluation/synthetic-cases.mjs",
+          "level": "AI_EVAL",
+          "origin": "tests/registry/ai014-evidence-manifest.json",
+          "selector": "E16-X02",
+          "test_id": "T-AI014-PROMPT-ROLE-BOUNDARY-002"
         }
       ],
       "status": "COVERED",
