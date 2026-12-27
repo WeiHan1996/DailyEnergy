@@ -182,7 +182,7 @@ describe("AI-004 Gateway structured-output validator adapter", () => {
       { routeRole: "BACKUP_AI" as const },
       { safetyPolicyVersion: "safety-policy-v2" },
       { validationFingerprint: "0".repeat(64) },
-      { validatorVersion: "structured-output-validator-v2" },
+      { validatorVersion: "structured-output-validator-v1" },
       { workload: "WEEKLY_EXPRESSION_V1" as const },
     ];
     for (const mutation of mutations) {

@@ -1996,6 +1996,98 @@ test(
         direct_safety: false,
         interactive_guard: true,
       });
+
+      const closingManifest =
+        await import("../../packages/server-core/dist/modules/generation/public/index.js");
+      const legacyOwner = await createReadyDay(
+        stores,
+        apiAdapters.protectDevelopmentSubject,
+        apiAdapters.DEVELOPMENT_SUBJECT_KEY_VERSION,
+        180,
+      );
+      const legacy = await startGeneration(
+        generation,
+        legacyOwner,
+        180,
+        "ai014-legacy",
+      );
+      assert.equal(legacy.status, "ACCEPTED");
+      const manifest = closingManifest.DAILY_CLOSING_V2_GENERATION_MANIFEST;
+      const activatedAt = new Date(baseNow.getTime() + 181_000);
+      await admin.query(
+        `INSERT INTO system_version_catalog_entry
+          (id,"catalogType",version,"compatibilityPayload",fingerprint,state,"activatedAt","createdAt")
+         VALUES (gen_random_uuid(),'GENERATION_MANIFEST',$1,$2::jsonb,decode($3,'hex'),'ACTIVE',$4,$4)`,
+        [
+          manifest.result_version,
+          JSON.stringify(manifest),
+          closingManifest.generationManifestFingerprintHex(manifest),
+          activatedAt,
+        ],
+      );
+      const newOwner = await createReadyDay(
+        stores,
+        apiAdapters.protectDevelopmentSubject,
+        apiAdapters.DEVELOPMENT_SUBJECT_KEY_VERSION,
+        182,
+      );
+      const revised = await startGeneration(
+        generation,
+        newOwner,
+        182,
+        "ai014-closing-v2",
+      );
+      assert.equal(revised.status, "ACCEPTED");
+      const { DAILY_TEMPLATE_V2_CLOSINGS } =
+        await import("../../packages/prompt-library/dist/index.js");
+      const expectedClosing =
+        DAILY_TEMPLATE_V2_CLOSINGS[
+          new Date(`${productDate}T00:00:00Z`).getUTCDay()
+        ];
+      for (const [owner, intent, resultVersion, templateVersion] of [
+        [legacyOwner, legacy.value.intent_ref, "daily-v1", "daily-template-v1"],
+        [
+          newOwner,
+          revised.value.intent_ref,
+          "daily-closing-v2",
+          "daily-template-v2",
+        ],
+      ]) {
+        await claimIntent(
+          queueStore,
+          acceptedHandler,
+          await acceptedEnvelope(admin, intent),
+        );
+        const executionClock = {
+          now: () => new Date(baseNow.getTime() + 183_000),
+        };
+        assert.equal(
+          await runtime.executeIntent(intent, executionClock),
+          "PUBLISHED",
+        );
+        const published = await generation.getToday({
+          accountId: owner,
+          productDate,
+        });
+        assert.equal(published.status, "FOUND");
+        assert.equal(published.value.content.result_version, resultVersion);
+        const provenance = await admin.query(
+          `SELECT "provenancePayload"->>'template_version' AS version FROM app_published_daily_result WHERE id=$1`,
+          [published.value.content.result_id],
+        );
+        assert.equal(provenance.rows[0].version, templateVersion);
+        if (resultVersion === "daily-closing-v2") {
+          assert.equal(published.value.content.closing, expectedClosing);
+        }
+        assert.equal(
+          await runtime.executeIntent(intent, executionClock),
+          "RETURN_EXISTING",
+        );
+        assert.deepEqual(
+          await generation.getToday({ accountId: owner, productDate }),
+          published,
+        );
+      }
     } finally {
       for (const resource of resources.reverse()) {
         if (typeof resource.close === "function") {

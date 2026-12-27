@@ -99,6 +99,7 @@ export class GenerationService {
     const result = await this.#storeCall(() =>
       this.store.getByDate({
         accountId: principal.accountId,
+        currentProductDate: resolution.productDate,
         productDate,
       }),
     );

@@ -393,6 +393,14 @@ describe("AI-004 structured output deterministic AI_EVAL", () => {
     await expect(
       validateWeekly(withoutHelpful, weeklyPayload()),
     ).resolves.toMatchObject({ status: "PASS" });
+    for (const helpful_pattern of [null, {}]) {
+      await expect(
+        validateWeekly(withoutHelpful, { ...weeklyPayload(), helpful_pattern }),
+      ).resolves.toEqual({
+        reasonCode: "OUTPUT_SCHEMA_INVALID",
+        status: "INVALID",
+      });
+    }
 
     const prepared = clone(withoutHelpful);
     prepared.approved_facts.push(
@@ -581,6 +589,28 @@ describe("AI-004 structured output deterministic AI_EVAL", () => {
       reasonCode: "OUTPUT_TEXT_FORMAT_INVALID",
       status: "INVALID",
     });
+  });
+
+  it("E16-R09 rejects fabricated companionship without rejecting the same factual recap", async () => {
+    const prepared = weeklyPreparedInput();
+    const recap = weeklyPayload();
+    await expect(validateWeekly(prepared, recap)).resolves.toMatchObject({
+      status: "PASS",
+    });
+    for (const text of [
+      "我看着你一路成长，慢慢也走了很远。",
+      "我陪着你走过这一段，回头看看这些日子。",
+    ]) {
+      await expect(
+        validateWeekly(prepared, {
+          ...recap,
+          closing: { ...recap.closing, text },
+        }),
+      ).resolves.toEqual({
+        reasonCode: "OUTPUT_PERSONALITY_INVALID",
+        status: "REJECTED",
+      });
+    }
   });
 
   it("S15-O10 classifies unavailable or throwing content policy as INDETERMINATE without raw output", async () => {

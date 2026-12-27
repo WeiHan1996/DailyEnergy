@@ -2,6 +2,7 @@ import {
   Body,
   Controller,
   Get,
+  Header,
   Headers,
   HttpCode,
   HttpStatus,
@@ -68,6 +69,7 @@ export class GenerationController {
   }
 
   @Get("daily/today")
+  @Header("Cache-Control", "no-store")
   public async getToday(@Req() request: Request) {
     return this.#success(
       await this.service.getToday(sessionPrincipalFromRequest(request)),
@@ -75,6 +77,7 @@ export class GenerationController {
   }
 
   @Get("daily/by-date/:product_date")
+  @Header("Cache-Control", "no-store")
   public async getByDate(
     @Req() request: Request,
     @Param("product_date", new ZodValidationPipe(ProductDateSchema))

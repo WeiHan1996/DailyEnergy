@@ -6,8 +6,10 @@ export {
   evaluateDailyCandidateSafetyV1,
   projectPreferredNameV1,
   renderControlledDailyTemplateV1,
+  renderControlledDailyTemplateV2,
   validateDailyPlanCatalogBindingsV1,
   validateControlledDailyTemplateCandidateV1,
+  validateControlledDailyTemplateCandidateV2,
 } from "./render-daily-template.js";
 export type {
   ControlledDailyTemplateCandidateV1,
@@ -24,8 +26,11 @@ export {
 export {
   DAILY_TEMPLATE_REGISTRY_FINGERPRINT_V1,
   DAILY_TEMPLATE_REGISTRY_V1,
+  DAILY_TEMPLATE_REGISTRY_FINGERPRINT_V2,
   DAILY_TEMPLATE_RENDERER_VERSION,
   DAILY_TEMPLATE_VERSION,
+  DAILY_TEMPLATE_V2_CLOSINGS,
+  DAILY_TEMPLATE_V2_VERSION,
 } from "./daily-template-registry.js";
 export type {
   DailyTemplateActionCopyV1,

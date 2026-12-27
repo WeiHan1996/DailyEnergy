@@ -38,6 +38,7 @@
     "registry:test": "node --test tests/registry/source-registry.test.mjs",
     "analytics:test": "node --test tests/analytics/static.test.mjs",
     "testing:policy": "node tooling/testing/check-test-policy.mjs",
+    "ai:evaluate": "pnpm --filter @daily-energy/server-adapters... build && node tooling/testing/run-ai-evaluation.mjs",
     "testing:playwright-policy": "node tooling/testing/test-sticky-playwright.mjs",
     "ci:check": "node tooling/ci/check-policy.mjs",
     "ci:test": "node --test tests/ci/ci-policy.test.mjs",
@@ -97,7 +98,7 @@
     "test": "pnpm run config:fixtures && pnpm run typecheck:fixtures && pnpm run lint:fixtures && pnpm run architecture:fixtures && pnpm run contract:fixtures && pnpm run design-tokens:test && pnpm run admin:bundle:fixtures && pnpm run agent:fixtures && pnpm run registry:check && pnpm run registry:test && pnpm run analytics:test && pnpm run testing:policy && pnpm run testing:playwright-policy && pnpm run ci:test && pnpm run deployment:test && pnpm run phase-gate:validate && pnpm run test:harness && pnpm run database:test && pnpm run queue:evidence && turbo run test",
     "build": "turbo run build",
     "clean": "node tooling/clean.mjs",
-    "validate": "pnpm run format:check && pnpm run lint && pnpm run typecheck && pnpm run test && pnpm run build && pnpm run ci:audit && pnpm run ci:supply-chain:evidence && pnpm run database:validate && pnpm run queue:test && pnpm run test:core:e2e"
+    "validate": "pnpm run format:check && pnpm run lint && pnpm run typecheck && pnpm run test && pnpm run build && node tooling/testing/run-ai-evaluation.mjs --check-hard && pnpm run ci:audit && pnpm run ci:supply-chain:evidence && pnpm run database:validate && pnpm run queue:test && pnpm run test:core:e2e"
   },
   "devDependencies": {
     "@babel/core": "catalog:",

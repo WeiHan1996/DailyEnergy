@@ -14,7 +14,6 @@ import {
   dailyResultFingerprintV1,
 } from "@daily-energy/server-core/content-publication";
 import {
-  DAILY_V1_GENERATION_MANIFEST,
   DeterministicGenerationError,
   decideGenerationPublishV1,
   deriveDailyRulesV1,
@@ -170,6 +169,11 @@ export class PostgresDailyGenerationRuntime {
       });
       const candidate = renderControlledDailyTemplate(
         derivation.controlledExpressionPlan,
+        {
+          templateVersion:
+            loaded.manifest.manifest.template_compatibility_version,
+          productDate: loaded.row.targetProductDate,
+        },
       );
       await input.hooks?.beforePublish?.(intentRef);
       const resultId = randomUUID();
@@ -242,6 +246,7 @@ export class PostgresDailyGenerationRuntime {
     const snapshot = parseGenerationInputSnapshot(row.snapshotPayload);
     const snapshotFingerprint = fingerprintJson(snapshot);
     if (
+      snapshot.product_date !== row.targetProductDate ||
       !row.snapshotFingerprint.equals(snapshotFingerprint) ||
       !row.inputSnapshotFingerprint.equals(snapshotFingerprint)
     ) {
@@ -276,8 +281,7 @@ export class PostgresDailyGenerationRuntime {
     if (
       manifest.resultVersion !== row.resultVersion ||
       manifest.manifestRef !== row.manifestRef ||
-      !row.manifestFingerprint.equals(manifestRow.fingerprint) ||
-      manifest.resultVersion !== DAILY_V1_GENERATION_MANIFEST.result_version
+      !row.manifestFingerprint.equals(manifestRow.fingerprint)
     ) {
       throw new DeterministicGenerationError("MANIFEST_FINGERPRINT_MISMATCH");
     }

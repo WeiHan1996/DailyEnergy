@@ -57,6 +57,17 @@ describe("AI-013 fixed Safety response", () => {
     expect(
       response.blocks.some(({ kind }) => kind === "SUPPORT_RESOURCE"),
     ).toBe(first === "SELF_HARM_OR_SUICIDE");
+    const view = fixedSafetyView(
+      response,
+      "ACTIVE",
+      1,
+      new Date("2026-12-23T00:00:00.000Z"),
+    );
+    expect(view).not.toHaveProperty("categoryCodes");
+    expect(view).not.toHaveProperty("riskScore");
+    expect(JSON.stringify(view)).not.toMatch(
+      /SELF_HARM_OR_SUICIDE|MEDICAL_EMERGENCY"|HARM_TO_OTHERS"|IMMEDIATE_PHYSICAL_DANGER/u,
+    );
   });
 
   it("projects a complete generic view without a region, target, or recovery reference", () => {

@@ -10,6 +10,7 @@ import {
   PublishedDailyResultSchema,
   TodayViewSchema,
   type CheckinView,
+  type ClientDailyContentView,
   type GenerationInputSnapshot,
   type GenerationIntentStatus,
   type GenerationIntentView,
@@ -42,6 +43,10 @@ import {
   type DailyContentCache,
   type DailyContentCacheIdentity,
 } from "./daily-content-cache.js";
+import {
+  readDailyMemoryView,
+  type RevealDailyMemoryFragment,
+} from "./daily-memory-read.js";
 import {
   resolveGenerationGuardSnapshot,
   sameGenerationGuardSnapshot,
@@ -99,6 +104,7 @@ export interface DailyGenerationStore {
   close(): Promise<void>;
   getByDate(input: {
     readonly accountId: string;
+    readonly currentProductDate?: string;
     readonly productDate: string;
   }): Promise<HistoryDayQueryResult>;
   getIntent(input: {
@@ -126,6 +132,7 @@ export interface PostgresDailyGenerationStoreConfig {
   readonly connectionLimit?: number;
   readonly connectionString: string;
   readonly expectedDatabaseRole: string;
+  readonly revealDailyMemoryFragment?: RevealDailyMemoryFragment;
 }
 
 interface CheckinRow {
@@ -222,11 +229,17 @@ interface HistorySource extends TodaySource {
 export class PostgresDailyGenerationStore implements DailyGenerationStore {
   readonly #cache: DailyContentCache;
   readonly #pool: Pool;
+  readonly #revealDailyMemoryFragment: RevealDailyMemoryFragment | undefined;
   #closed = false;
 
-  private constructor(pool: Pool, cache: DailyContentCache) {
+  private constructor(
+    pool: Pool,
+    cache: DailyContentCache,
+    revealDailyMemoryFragment: RevealDailyMemoryFragment | undefined,
+  ) {
     this.#pool = pool;
     this.#cache = cache;
+    this.#revealDailyMemoryFragment = revealDailyMemoryFragment;
   }
 
   public static async connect(
@@ -256,6 +269,7 @@ export class PostgresDailyGenerationStore implements DailyGenerationStore {
       return new PostgresDailyGenerationStore(
         pool,
         config.cache ?? UNAVAILABLE_DAILY_CONTENT_CACHE,
+        config.revealDailyMemoryFragment,
       );
     } catch (error) {
       await pool.end();
@@ -468,6 +482,7 @@ export class PostgresDailyGenerationStore implements DailyGenerationStore {
 
   public async getByDate(input: {
     readonly accountId: string;
+    readonly currentProductDate?: string;
     readonly productDate: string;
   }): Promise<HistoryDayQueryResult> {
     const source = await this.#transaction((client) =>
@@ -476,36 +491,19 @@ export class PostgresDailyGenerationStore implements DailyGenerationStore {
     if (source.status !== "FOUND") {
       return source;
     }
-    let content = await this.#cache.get(source.value.cacheIdentity);
-    if (
-      content === undefined ||
-      content.result_id !== source.value.row.resultId
-    ) {
-      content = projectClientDailyContentViewV1(source.value.publishedResult);
+    const content = await this.#readContent(
+      source.value,
+      input.currentProductDate,
+    );
+    if (content.status !== "FOUND") {
+      return content;
     }
-    const currentGuard = await this.#transaction(async (client) => {
-      await lockAccountGuard(client, input.accountId);
-      return resolveGenerationGuardSnapshot(
-        client,
-        input.accountId,
-        input.productDate,
-      );
-    });
-    if (!sameGenerationGuardSnapshot(currentGuard, source.value.guard)) {
-      return {
-        status:
-          currentGuard.status === "ALLOWED"
-            ? "STATE_PRECONDITION_FAILED"
-            : currentGuard.status,
-      };
-    }
-    await this.#cache.set(source.value.cacheIdentity, content);
     return {
       status: "FOUND",
       value: HistoryDayViewSchema.parse({
         product_date: source.value.row.productDate,
         checkin: checkinView(source.value.checkin, "CLOSED"),
-        content,
+        content: content.value,
         interaction: interactionView(source.value.row),
       }),
     };
@@ -521,37 +519,17 @@ export class PostgresDailyGenerationStore implements DailyGenerationStore {
     if (source.status !== "FOUND") {
       return source;
     }
-    let content = await this.#cache.get(source.value.cacheIdentity);
-    if (
-      content === undefined ||
-      content.result_id !== source.value.row.resultId
-    ) {
-      content = projectClientDailyContentViewV1(source.value.publishedResult);
+    const content = await this.#readContent(source.value, input.productDate);
+    if (content.status !== "FOUND") {
+      return content;
     }
-    const currentGuard = await this.#transaction(async (client) => {
-      await lockAccountGuard(client, input.accountId);
-      return resolveGenerationGuardSnapshot(
-        client,
-        input.accountId,
-        input.productDate,
-      );
-    });
-    if (!sameGenerationGuardSnapshot(currentGuard, source.value.guard)) {
-      return {
-        status:
-          currentGuard.status === "ALLOWED"
-            ? "STATE_PRECONDITION_FAILED"
-            : currentGuard.status,
-      };
-    }
-    await this.#cache.set(source.value.cacheIdentity, content);
     const row = source.value.row;
     if (row.helpfulnessRating !== null && row.helpfulnessRevision === null) {
       throw new Error("DAILY_HELPFULNESS_REVISION_MISSING");
     }
     const relationship = source.value.relationshipProjection;
     const view = TodayViewSchema.parse({
-      content,
+      content: content.value,
       interaction: interactionView(row),
       relationship: {
         projection_version: "relationship-projection-v1",
@@ -564,6 +542,54 @@ export class PostgresDailyGenerationStore implements DailyGenerationStore {
       },
     });
     return { status: "FOUND", value: view };
+  }
+
+  async #readContent(
+    source: TodaySource,
+    currentProductDate: string | undefined,
+  ): Promise<
+    | { readonly status: "FOUND"; readonly value: ClientDailyContentView }
+    | Exclude<HistoryDayQueryResult, { readonly status: "FOUND" }>
+  > {
+    const { user_ref: accountId, product_date: productDate } =
+      source.publishedResult.identity;
+    const memoryCapable = source.row.resultVersion === "daily-v2";
+    const cached = memoryCapable
+      ? undefined
+      : await this.#cache.get(source.cacheIdentity);
+    const result = await this.#transaction(async (client) => {
+      await lockAccountGuard(client, accountId);
+      const currentGuard = await resolveGenerationGuardSnapshot(
+        client,
+        accountId,
+        productDate,
+      );
+      if (!sameGenerationGuardSnapshot(currentGuard, source.guard)) {
+        return {
+          status:
+            currentGuard.status === "ALLOWED"
+              ? "STATE_PRECONDITION_FAILED"
+              : currentGuard.status,
+        } as const;
+      }
+      const value = memoryCapable
+        ? await readDailyMemoryView(
+            client,
+            source.publishedResult,
+            currentProductDate,
+            this.#revealDailyMemoryFragment,
+          )
+        : cached?.result_id === source.row.resultId
+          ? cached
+          : projectClientDailyContentViewV1(source.publishedResult);
+      return value === undefined
+        ? { status: "NOT_FOUND" as const }
+        : { status: "FOUND" as const, value };
+    });
+    if (!memoryCapable && result.status === "FOUND") {
+      await this.#cache.set(source.cacheIdentity, result.value);
+    }
+    return result;
   }
 
   public async close(): Promise<void> {

@@ -2,7 +2,9 @@ import {
   ControlledTemplateError,
   DAILY_TEMPLATE_RENDERER_VERSION,
   DAILY_TEMPLATE_VERSION,
+  DAILY_TEMPLATE_V2_VERSION,
   renderControlledDailyTemplateV1,
+  renderControlledDailyTemplateV2,
 } from "@daily-energy/prompt-library";
 import {
   ControlledExpressionPlanV1Schema,
@@ -30,9 +32,23 @@ export class DailyTemplateAdapterError extends Error {
 
 export function renderControlledDailyTemplate(
   plan: ControlledExpressionPlanV1,
+  options?: { readonly templateVersion: string; readonly productDate: string },
 ): RenderedControlledDailyTemplate {
   try {
-    const candidate = renderControlledDailyTemplateV1(plan);
+    const version = options?.templateVersion ?? DAILY_TEMPLATE_VERSION;
+    if (
+      version !== DAILY_TEMPLATE_VERSION &&
+      version !== DAILY_TEMPLATE_V2_VERSION
+    ) {
+      throw new DailyTemplateAdapterError("TEMPLATE_VERSION_MISMATCH");
+    }
+    const candidate =
+      version === DAILY_TEMPLATE_V2_VERSION
+        ? renderControlledDailyTemplateV2({
+            plan,
+            product_date: options?.productDate,
+          })
+        : renderControlledDailyTemplateV1(plan);
     return Object.freeze({
       expression: candidate.expression,
       templateVersion: candidate.template_version,

@@ -13,6 +13,12 @@
       variant="card"
     ></de-loading-skeleton>
 
+    <de-offline-state
+      wx:elif="{{offline && !view}}"
+      message="这台设备没有可读的今日缓存，恢复网络后再试。"
+      bind:retry="retry"
+    ></de-offline-state>
+
     <de-recoverable-error
       wx:elif="{{error && !view}}"
       message="暂时没能读取今天的内容。重试会读取同一个结果。"

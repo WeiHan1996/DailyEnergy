@@ -415,7 +415,9 @@ describe("C-008 HTTP generation flow", () => {
     store.complete();
     const today = await authenticated(
       request(application.getHttpServer()).get("/v1/daily/today"),
-    ).expect(200);
+    )
+      .expect(200)
+      .expect("Cache-Control", "no-store");
     expect(today.body.data).toEqual(todayView());
     expect(JSON.stringify(today.body.data)).not.toMatch(
       /score|provenance|user_ref|seed|fingerprint/iu,
@@ -460,7 +462,9 @@ describe("C-008 HTTP generation flow", () => {
     const application = await testApplication(new HttpGenerationStore());
     const history = await authenticated(
       request(application.getHttpServer()).get("/v1/daily/by-date/2026-08-23"),
-    ).expect(200);
+    )
+      .expect(200)
+      .expect("Cache-Control", "no-store");
     expect(history.body.data).toMatchObject({
       checkin: { write_window: "CLOSED" },
       product_date: "2026-08-23",

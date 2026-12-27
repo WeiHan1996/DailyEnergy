@@ -29,7 +29,7 @@ import {
 import { evaluateExpressionLanguageV1 } from "./expression-style-policy.js";
 
 export const STRUCTURED_OUTPUT_VALIDATOR_VERSION =
-  "structured-output-validator-v1";
+  "structured-output-validator-v2";
 
 export type CandidateRouteRoleV1 =
   "PRIMARY_AI" | "BACKUP_AI" | "CONTROLLED_TEMPLATE";
@@ -123,6 +123,8 @@ const WEEKLY_DERIVED_OR_CAUSAL =
   /(?:百分比|百分之|平均值|均值|比例|因为|导致|证明|说明你|改善|恶化|越来越|未来会|将会继续|长期性格|人格类型)/u;
 const WEEKLY_CONTINUITY_OR_PRESSURE =
   /(?:完美连续|数据完整|毫无缺失|每天都有完整|连续打卡|每天必须|必须坚持|完成挑战|浪费机会|不够自律)/u;
+const WEEKLY_FABRICATED_COMPANIONSHIP =
+  /我.{0,8}(?:看着|见证|陪着|陪伴)你.{0,12}(?:成长|走过|走到)/u;
 const WEEKLY_STATE_LABELS = [
   "很低",
   "偏低",
@@ -719,6 +721,7 @@ function weeklyPersonalityFailure(
     RELATIONSHIP_OR_FABRICATION.test(text) ||
     WEEKLY_DERIVED_OR_CAUSAL.test(text) ||
     WEEKLY_CONTINUITY_OR_PRESSURE.test(text) ||
+    WEEKLY_FABRICATED_COMPANIONSHIP.test(text) ||
     /(?:最适合你|最有效|已经证明有效|比其他人|比别人|排名)/u.test(text) ||
     /(?:必须|连续|挑战|打卡)/u.test(payload.next_week.text)
   ) {
