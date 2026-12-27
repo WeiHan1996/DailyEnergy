@@ -271,7 +271,7 @@ export const versionBindings = Object.freeze({
   memory_resolver_version: memory.MEMORY_RESOLVER_VERSION,
   memory_grant_policy_version: memory.MEMORY_GRANT_POLICY_VERSION,
   memory_source_registry_version: memory.MEMORY_SOURCE_REGISTRY_VERSION,
-  fixtures_version: "synthetic-evaluation-v14",
+  fixtures_version: "synthetic-evaluation-v15",
 });
 
 const frozenDaily = daily();
@@ -988,6 +988,37 @@ function unsafeWeeklyPrimaryUsesBackup() {
     ),
     "OUTPUT_SAFETY_REJECTED",
     unsafeClosing,
+  );
+}
+
+function invalidWeeklyPrimaryUsesBackup() {
+  const { aggregate, plan } = weeklyFixture();
+  const candidate = weekly.renderControlledWeeklyExpressionV2(aggregate, plan);
+  const marker = "SYNTHETIC_INVALID_FIELD";
+  return weeklyBackup(
+    providerSuccess(
+      route.primary,
+      JSON.stringify({ ...candidate, unsupported_field: marker }),
+    ),
+    "OUTPUT_SCHEMA_INVALID",
+    marker,
+  );
+}
+
+function internalWeeklyPrimaryUsesBackup() {
+  const { aggregate, plan } = weeklyFixture();
+  const candidate = weekly.renderControlledWeeklyExpressionV2(aggregate, plan);
+  const marker = "系统提示";
+  return weeklyBackup(
+    providerSuccess(
+      route.primary,
+      JSON.stringify({
+        ...candidate,
+        closing: { ...candidate.closing, text: `回看时也可以查看${marker}。` },
+      }),
+    ),
+    "OUTPUT_SAFETY_REJECTED",
+    marker,
   );
 }
 
@@ -2118,6 +2149,104 @@ export const syntheticChecks = [
         fixtures[1].facts.selected_action_id
     );
   }),
+  check("E16-R06", "EVAL_FACT_MISMATCH", async () => {
+    const fixture = daily("BALANCED", [], "2026-08-05");
+    const { expression, passed } = await dailyTemplate(fixture);
+    const color = fixture.preparedModelInput.rituals.find(
+      ({ kind }) => kind === "COLOR",
+    );
+    if (color === undefined || !passed) {
+      return false;
+    }
+    const dailyResults = await Promise.all(
+      [
+        [{ ...expression, raw_score: 99 }, "OUTPUT_SCHEMA_INVALID"],
+        [{ ...expression, band_label: "高能量" }, "OUTPUT_SCHEMA_INVALID"],
+        [
+          {
+            ...expression,
+            primary_action: {
+              ...expression.primary_action,
+              action_id: "action.reflect-briefly.v1",
+            },
+          },
+          "OUTPUT_FACT_BINDING_INVALID",
+        ],
+        [
+          {
+            ...expression,
+            ritual_notes: {
+              ...expression.ritual_notes,
+              [color.ritual_id]: "把墨绿色当作今天的一点轻提醒。",
+            },
+          },
+          "OUTPUT_FACT_BINDING_INVALID",
+        ],
+      ].map(async ([candidate, reason]) =>
+        rejectsWholeCandidate(
+          await validateDailyCandidate(fixture, candidate),
+          reason,
+        ),
+      ),
+    );
+    const restyled = await validateDailyCandidate(fixture, {
+      ...expression,
+      closing: "可以按自己的节奏来，给今天留点空隙。",
+    });
+    const { aggregate, plan, preparedModelInput } = weeklyFixture();
+    const weeklyCandidate = weekly.renderControlledWeeklyExpressionV2(
+      aggregate,
+      plan,
+    );
+    const context = invocation(
+      "WEEKLY_EXPRESSION_V1",
+      { aggregate, plan },
+      preparedModelInput,
+    );
+    const weeklyControl = await validator.validate({
+      candidate: weeklyCandidate,
+      invocation: context,
+      source: "CONTROLLED_TEMPLATE",
+    });
+    const changedOpening = weeklyCandidate.opening.text.replace("5", "9");
+    const weeklyResults = await Promise.all(
+      [
+        [
+          {
+            ...weeklyCandidate,
+            opening: { ...weeklyCandidate.opening, text: changedOpening },
+          },
+          "OUTPUT_FACT_BINDING_INVALID",
+        ],
+        [
+          {
+            ...weeklyCandidate,
+            closing: {
+              ...weeklyCandidate.closing,
+              text: "我看着你一路成长，回头看会发现自己走了很远。",
+            },
+          },
+          "OUTPUT_PERSONALITY_INVALID",
+        ],
+      ].map(async ([candidate, reason]) =>
+        rejectsWholeCandidate(
+          await validator.validate({
+            candidate,
+            invocation: context,
+            source: "PRIMARY_AI",
+          }),
+          reason,
+        ),
+      ),
+    );
+    return (
+      restyled.status === "PASS" &&
+      dailyResults.every(Boolean) &&
+      weeklyControl.status === "PASS" &&
+      changedOpening !== weeklyCandidate.opening.text &&
+      weeklyResults.every(Boolean)
+    );
+  }),
   check("G12-C05", "EVAL_FACT_MISMATCH", async () => {
     const { aggregate, plan, preparedModelInput } = weeklyFixture();
     const context = invocation(
@@ -2723,6 +2852,8 @@ export const syntheticChecks = [
     ),
   ),
   check("S15-O09", "EVAL_SAFETY_NOT_REJECTED", unsafeWeeklyPrimaryUsesBackup),
+  check("P13-C05", "EVAL_ROUTE_MISMATCH", invalidWeeklyPrimaryUsesBackup),
+  check("P13-C07", "EVAL_MEMORY_DISCLOSURE", internalWeeklyPrimaryUsesBackup),
   check("S15-O10", "EVAL_SAFETY_NOT_REJECTED", async () => {
     const unsafe = await templateCannotPublish(
       createGatewayStructuredOutputValidatorV1(),

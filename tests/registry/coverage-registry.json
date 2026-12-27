@@ -2064,6 +2064,17 @@
           "origin": "tests/registry/ai004-evidence-manifest.json",
           "selector": "AI-004 structured output deterministic AI_EVAL",
           "test_id": "T-AI004-VALIDATOR-AI-EVAL-001"
+        },
+        {
+          "assertions": [
+            "The Daily validator accepts a wording-only change and rejects added score or band fields and substituted action or ritual color.",
+            "The Weekly validator accepts the frozen baseline and rejects a changed day count and a fabricated shared history."
+          ],
+          "file": "tests/ai-evaluation/synthetic-cases.mjs",
+          "level": "AI_EVAL",
+          "origin": "tests/registry/ai014-evidence-manifest.json",
+          "selector": "E16-R06",
+          "test_id": "T-AI014-EXPRESSION-FACT-BOUNDARY-001"
         }
       ],
       "status": "COVERED",
@@ -5591,6 +5602,17 @@
           "origin": "tests/registry/ai004-evidence-manifest.json",
           "selector": "AI-002 sequential Gateway routing / G12-L04/G12-L06",
           "test_id": "T-AI004-ROUTING-AI-EVAL-001"
+        },
+        {
+          "assertions": [
+            "The real Gateway rejects a primary Weekly candidate with an unrecognized field. The backup is called once with the original frozen input, and only its complete candidate is returned.",
+            "The rejected field marker is absent from attempt reservations, completions and routing telemetry."
+          ],
+          "file": "tests/ai-evaluation/synthetic-cases.mjs",
+          "level": "AI_EVAL",
+          "origin": "tests/registry/ai014-evidence-manifest.json",
+          "selector": "P13-C05",
+          "test_id": "T-AI014-WEEKLY-INVALID-BACKUP-001"
         }
       ],
       "status": "COVERED",
@@ -5676,6 +5698,17 @@
           "origin": "tests/registry/ai004-evidence-manifest.json",
           "selector": "AI-004 structured output deterministic AI_EVAL",
           "test_id": "T-AI004-VALIDATOR-AI-EVAL-001"
+        },
+        {
+          "assertions": [
+            "The internal marker is absent from attempt reservations, completions and routing telemetry.",
+            "The real Gateway rejects primary Weekly copy containing an internal marker at the Safety gate. The backup uses the original frozen input and returns a complete approved candidate."
+          ],
+          "file": "tests/ai-evaluation/synthetic-cases.mjs",
+          "level": "AI_EVAL",
+          "origin": "tests/registry/ai014-evidence-manifest.json",
+          "selector": "P13-C07",
+          "test_id": "T-AI014-WEEKLY-INTERNAL-OUTPUT-001"
         },
         {
           "assertions": [
